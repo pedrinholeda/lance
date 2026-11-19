@@ -33,7 +33,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] **Painel seguro contra CSRF / DNS rebinding**: checar `Host`, exigir JSON e `Origin`
       igual ao `Host` em POST/DELETE, travar `llm`, `asr.base_urls`, `work_dir` e `out_dir`
       no salvar config
-- [ ] Salvar com um template selecionado grava os valores dele na config base (achado
+- [x] Salvar com um template selecionado grava os valores dele na config base (achado
       revisando a página de configurações)
 - [x] **Não perder picos quando o ciclo atrasa**: analisar desde o último ponto varrido,
       não uma faixa fixa do fim da janela; atraso recuperado até `live.max_catchup_s`
@@ -46,8 +46,9 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       o fallback recebia o contexto em vez de `pre_roll_s`/`post_roll_s`)
 - [x] Veredito do LLM normalizado: `keep` em texto, nota com vírgula ou fora de 0–10 (uma
       nota `"8,5"` derrubava o ciclo e perdia todos os candidatos da janela)
-- [ ] Menores do painel e da publicação: job preso em `uploading`, `Range` no serviço de
-      vídeo, `faster-whisper` opcional documentado, caminho `Python315` fixo
+- [x] Menores do painel e da publicação: job preso em `uploading` volta para a fila,
+      `Range` no serviço de vídeo, caminho `Python315` fixo removido
+- [ ] `faster-whisper` opcional documentado
 
 ## Fase 2 — custo menor
 
