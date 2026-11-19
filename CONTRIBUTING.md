@@ -88,7 +88,11 @@ e um parágrafo `BREAKING CHANGE:` explicando a migração.
 ## Branches e releases
 
 - Uma branch por mudança: `feat/media-longa`, `fix/anuncio-twitch`, `docs/...`.
-- PR para `main`; merge com o CI verde.
+- PR para `main`; merge **só com o CI verde** (`python` e `selftest`). O repositório é
+  privado no plano Free do GitHub, que não tem proteção de branch nem auto-merge: nada
+  impede um merge no vermelho, então confira os checks antes.
+- Merge com **merge commit**, não squash: assim cada commit convencional do PR chega à
+  `main` e o release-please lista todos no changelog. A branch é apagada sozinha depois.
 - O release-please mantém um PR de release aberto com o changelog acumulado. Fazer merge
   dele cria a tag `vX.Y.Z` e a Release no GitHub.
 
