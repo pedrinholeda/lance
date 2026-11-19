@@ -5,6 +5,9 @@ entrada no [CHANGELOG](../CHANGELOG.md). A ordem prioriza: primeiro o que está 
 depois o que baixa custo, depois o que melhora o clipe, por último o que faz o sistema
 aprender.
 
+As fases 6 a 8 (painel, montagem e app) correm em paralelo às fases 2 a 5, mas só começam
+depois da fase 1: a API nova não pode nascer em cima do buraco de CSRF do painel atual.
+
 Legenda: `[ ]` pendente · `[x]` feito
 
 ## Fase 0 — fork
@@ -61,3 +64,38 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 - [ ] Calibrar limiares com os votos 👍/👎
 - [ ] Loop de views do YouTube (score × views)
+
+## Fase 6 — painel novo
+
+Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/prototipo/](design/prototipo/).
+
+- [x] Protótipo navegável das 8 telas e `docs/DESIGN.md`
+- [ ] Backend: candidatos em tabela própria (hoje o painel lê do texto do log)
+- [ ] Backend: série do sinal por live e eventos por SSE
+- [ ] Backend: status de revisão no clipe; editar título, gancho, layout e corte com re-render
+- [ ] Backend: chave de API só de escrita (salvar, testar, mostrar só o fim)
+- [ ] `web/` com React + Vite + TS + Tailwind + TanStack Query, servido pelo `server.py`
+- [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
+      Clipes, Publicação, Custos, Montagem do corte
+- [ ] Docker com estágio Node para o build; imagem final só Python
+- [ ] Remover o painel antigo quando o novo fizer tudo o que ele faz
+
+## Fase 7 — render: montagem do corte
+
+O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que existe.
+
+- [ ] Layout empilhado (webcam em cima, jogo embaixo; divisão de 30%, 40% ou metade)
+- [ ] Webcam em círculo
+- [ ] Estilos de legenda: caixa, contorno grosso, discreta
+- [ ] Gancho em caixa ou faixa e duração configurável (hoje fixa em 6s)
+- [ ] Barra de progresso e chamada só no fim do clipe
+- [ ] Template inicial: empilhado 40%, legenda na divisão, gancho por 3s, barra de progresso
+
+## Fase 8 — app para Windows e Mac
+
+Depois do painel novo, sem reescrever nada: o mesmo painel numa casca.
+
+- [ ] Tauri em volta do painel web, com o Python empacotado (PyInstaller) como sidecar
+- [ ] ffmpeg incluso; versão completa e versão leve, como no PrimeClip
+- [ ] Chaves no cofre do sistema em vez do `.env`
+- [ ] Instalador assinado e atualização automática
