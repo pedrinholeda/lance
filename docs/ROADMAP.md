@@ -30,8 +30,11 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 ## Fase 1 — correções
 
-- [ ] **Painel seguro contra CSRF / DNS rebinding**: checar `Host`, exigir JSON e `Origin`
-      igual ao `Host` em POST/DELETE, travar `base_url`/`key_env` no salvar config
+- [x] **Painel seguro contra CSRF / DNS rebinding**: checar `Host`, exigir JSON e `Origin`
+      igual ao `Host` em POST/DELETE, travar `llm`, `asr.base_urls`, `work_dir` e `out_dir`
+      no salvar config
+- [ ] Salvar com um template selecionado grava os valores dele na config base (achado
+      revisando a página de configurações)
 - [ ] **Não perder picos quando o ciclo atrasa**: analisar desde o último ponto varrido,
       não uma faixa fixa do fim da janela
 - [ ] **Sem anúncio da Twitch no buffer**: `streamlink --twitch-disable-ads --stdout | ffmpeg`

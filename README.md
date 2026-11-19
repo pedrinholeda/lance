@@ -159,6 +159,18 @@ exposto. A sessão é um cookie `HttpOnly; SameSite=Strict` assinado, de 12h; ci
 bloqueiam o IP por 5 minutos. Na internet, coloque um proxy com HTTPS na frente (nginx,
 Caddy) e rode com `--secure-cookie`.
 
+**Proteção contra outros sites.** Um site aberto no seu navegador não consegue mexer no
+painel nem ler dele:
+
+- sem senha, o painel só responde a `127.0.0.1`, `localhost` e `::1` (barra DNS rebinding);
+- toda ação que muda algo exige que a requisição venha do próprio painel e em JSON;
+- o painel não aceita mudar endpoints de IA (`llm`, `asr.base_urls`) nem as pastas
+  (`work_dir`, `out_dir`): isso só no `config.json`, editado à mão.
+
+Atrás de um proxy ou com um domínio próprio, libere o nome:
+`LANCE_PANEL_HOSTS=painel.exemplo.com` (vários separados por vírgula). Com essa variável
+definida, só esses nomes e o loopback são aceitos, mesmo com senha.
+
 ## Integrar com o seu postador
 
 1. **Pasta**: varra `out/**/*.json` (`title`, `hook`, `caption`, `hashtags`, `start_ts`,
