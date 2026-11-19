@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>lance · Primeiro uso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+a:hover{opacity:.85}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; padding: 48px 24px; display: flex; justify-content: center; align-items: flex-start; font-family: Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5; background: {{t.bg}}; color: {{t.fg}};">
+  <div style="width: 100%; max-width: 980px; display: flex; flex-wrap: wrap; border-radius: 16px; overflow: hidden; background: {{t.surface}}; border: 1px solid {{t.border}};">
+
+    <aside style="flex: 1 1 240px; max-width: 280px; box-sizing: border-box; padding: 28px 20px; display: flex; flex-direction: column; gap: 22px; background: {{t.sidebar}}; border-right: 1px solid {{t.border}};">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div style="width: 32px; height: 32px; border-radius: 9px; background: {{accent}}; color: #141414; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px;">L</div>
+        <span style="font-weight: 700; font-size: 16px;">lance</span>
+      </div>
+      <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px;">
+        <sc-for list="{{steps}}" as="st" hint-placeholder-count="6">
+          <li style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: {{st.bg}}; color: {{st.fg}}; font-weight: {{st.weight}};">
+            <span style="width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: {{st.dotBg}}; color: {{st.dotFg}}; border: 1px solid {{st.dotBorder}};">{{st.mark}}</span>
+            {{st.label}}
+          </li>
+        </sc-for>
+      </ol>
+      <span style="margin-top: auto; font-size: 12px; color: {{t.fgSubtle}};">Leva uns 3 minutos. Tudo isso dá para mudar depois em Configurações.</span>
+    </aside>
+
+    <section style="flex: 999 1 420px; min-width: 0; box-sizing: border-box; padding: 32px 36px 28px; display: flex; flex-direction: column; gap: 20px; min-height: 620px;">
+      <span style="font-size: 12px; font-weight: 600; color: {{t.fgSubtle}};">Passo {{num}} de 6</span>
+
+      <sc-if value="{{s1}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2;">O lance assiste suas lives e entrega o corte pronto.</h1>
+          <p style="margin: 0; color: {{t.fgMuted}}; font-size: 14px;">Ele ouve o áudio e lê o chat em tempo real. Quando algo explode, transcreve o trecho, pede para a IA decidir se vale e corta em vertical, com legenda e a sua marca. Você revisa e publica.</p>
+          <div style="display: flex; flex-direction: column; border-radius: 12px; border: 1px solid {{t.border}};">
+            <sc-for list="{{checks}}" as="c" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid {{t.border}};">
+                <span style="width: 22px; height: 22px; border-radius: 50%; background: {{t.okBg}}; color: {{t.ok}}; display: flex; align-items: center; justify-content: center;">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+                </span>
+                <span style="flex: 1;">{{c.label}}</span>
+                <span style="color: {{t.fgSubtle}}; font-size: 12px;">{{c.detail}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{s2}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em;">Conecte a IA</h1>
+          <p style="margin: 0; color: {{t.fgMuted}}; font-size: 14px;">Uma chave do OpenRouter resolve tudo: transcrição, o juiz que decide e o texto do post. O custo medido é de cerca de US$ 1,80 por dia com 5 lives.</p>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <label for="ob-key" style="font-size: 12px; font-weight: 600; color: {{t.fgMuted}};">Chave do OpenRouter</label>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <input id="ob-key" type="password" autocomplete="off" placeholder="cole a chave aqui" value="{{key}}" onChange="{{onKey}}" style="flex: 1 1 260px; min-height: 42px; padding: 0 12px; border-radius: 9px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;">
+              <button type="button" onClick="{{testKey}}" style="min-height: 42px; padding: 0 16px; border-radius: 9px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-weight: 600; cursor: pointer;">Testar</button>
+            </div>
+            <span style="font-size: 12px; font-weight: 500; color: {{keyMsgFg}};">{{keyMsg}}</span>
+          </div>
+          <a href="https://openrouter.ai/keys" style="font-weight: 600; color: {{accentText}};">Criar uma chave no OpenRouter</a>
+          <p style="margin: 0; font-size: 12px; color: {{t.fgSubtle}};">A chave fica só nesta máquina. Depois de salva, o lance mostra só o fim dela.</p>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{s3}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em;">Sua primeira live</h1>
+          <p style="margin: 0; color: {{t.fgMuted}}; font-size: 14px;">Cole o link do canal na Twitch, no YouTube ou na Kick. O lance começa a ouvir quando a live estiver no ar.</p>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <label for="ob-url" style="font-size: 12px; font-weight: 600; color: {{t.fgMuted}};">Link da live ou do canal</label>
+            <input id="ob-url" type="url" placeholder="https://www.twitch.tv/canal" value="{{url}}" onChange="{{onUrl}}" style="min-height: 42px; padding: 0 12px; border-radius: 9px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-size: 13px;">
+            <span style="font-size: 12px; color: {{t.fgSubtle}};">{{urlMsg}}</span>
+          </div>
+          <label style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: {{t.sidebar}}; border: 1px solid {{t.border}}; cursor: pointer;">
+            <input type="checkbox" checked="{{consent}}" onChange="{{toggleConsent}}" style="width: 18px; height: 18px; margin: 1px 0 0; accent-color: {{accent}};">
+            <span style="color: {{t.fgMuted}};"><b style="color: {{t.fg}};">Este canal autoriza cortes.</b> O direito sobre a live é do streamer. Muitos têm programa de clipping; outros proíbem, e o YouTube derruba conteúdo reutilizado.</span>
+          </label>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{s4}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-wrap: wrap; gap: 24px;">
+          <div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 14px;">
+            <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em;">A cara dos seus cortes</h1>
+            <p style="margin: 0; color: {{t.fgMuted}}; font-size: 14px;">Vai em todo clipe. Logo, fontes e posição da facecam ficam no editor de template.</p>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <label for="ob-handle" style="font-size: 12px; font-weight: 600; color: {{t.fgMuted}};">Seu @</label>
+              <input id="ob-handle" value="{{handle}}" onChange="{{onHandle}}" style="min-height: 40px; padding: 0 12px; border-radius: 9px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-size: 13px;">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <label for="ob-cta" style="font-size: 12px; font-weight: 600; color: {{t.fgMuted}};">Chamada no fim</label>
+              <input id="ob-cta" value="{{cta}}" onChange="{{onCta}}" style="min-height: 40px; padding: 0 12px; border-radius: 9px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-size: 13px; text-transform: uppercase;">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <span style="font-size: 12px; font-weight: 600; color: {{t.fgMuted}};">Cor da palavra em destaque</span>
+              <div role="group" aria-label="Cor de destaque" style="display: flex; gap: 8px;">
+                <sc-for list="{{swatches}}" as="w" hint-placeholder-count="4">
+                  <button type="button" onClick="{{w.pick}}" aria-label="{{w.name}}" aria-pressed="{{w.pressed}}" style="width: 36px; height: 36px; border-radius: 50%; cursor: pointer; background: {{w.hex}}; border: 3px solid {{w.ring}};"></button>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+          <div style="flex: 0 0 200px; display: flex; justify-content: center;">
+            <div style="position: relative; width: 200px; aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #1e293b;" role="img" aria-label="Prévia do clipe com a sua marca">
+              <div style="position: absolute; left: 0; right: 0; top: 30%; height: 34%; background: #334155;"></div>
+              <div style="position: absolute; right: 7%; top: 15%; width: 34%; aspect-ratio: 1; border-radius: 8px; border: 2px solid #fff; background: #57463d;"></div>
+              <div style="position: absolute; left: 0; right: 0; top: 5%; display: flex; justify-content: center;"><span style="padding: 4px 8px; border-radius: 4px; background: #fff; color: #0b0b0d; font-weight: 900; font-size: 10px;">ELE ATRAVESSOU A PAREDE</span></div>
+              <div style="position: absolute; left: 0; right: 0; bottom: 20%; display: flex; justify-content: center; gap: 5px; font-weight: 900; font-size: 18px; text-shadow: 0 1px 0 #000, 0 -1px 0 #000, 1px 0 0 #000, -1px 0 0 #000;"><span style="color: #fff;">NÃO É</span><span style="color: {{brandColor}};">POSSÍVEL</span></div>
+              <div style="position: absolute; left: 0; right: 0; bottom: 6%; display: flex; flex-direction: column; align-items: center;">
+                <span style="color: #fff; font-weight: 700; font-size: 10px;">{{handleShown}}</span>
+                <span style="color: rgba(255,255,255,.8); font-weight: 600; font-size: 8px; letter-spacing: .06em; text-transform: uppercase;">{{cta}}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{s5}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em;">Como publicar</h1>
+          <p style="margin: 0; color: {{t.fgMuted}}; font-size: 14px;">Os clipes sempre ficam salvos no seu computador. Escolha o que acontece depois.</p>
+          <div role="radiogroup" aria-label="Modo de publicação" style="display: flex; flex-direction: column; gap: 10px;">
+            <sc-for list="{{pubModes}}" as="m" hint-placeholder-count="3">
+              <button type="button" role="radio" aria-checked="{{m.checked}}" onClick="{{m.pick}}" style="display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 12px; text-align: left; cursor: pointer; background: {{m.bg}}; border: 2px solid {{m.border}}; color: {{t.fg}};">
+                <span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; margin-top: 1px; box-sizing: border-box; border: 2px solid {{m.border}}; display: flex; align-items: center; justify-content: center;"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{m.dot}};"></span></span>
+                <span style="display: flex; flex-direction: column; gap: 2px;">
+                  <span style="font-weight: 600;">{{m.title}} <span style="color: {{accentText}}; font-weight: 600; font-size: 12px;">{{m.tag}}</span></span>
+                  <span style="color: {{t.fgMuted}};">{{m.text}}</span>
+                </span>
+              </button>
+            </sc-for>
+          </div>
+          <sc-if value="{{needsYoutube}}" hint-placeholder-val="{{true}}">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid {{t.border}};">
+              <span style="flex: 1 1 220px; color: {{t.fgMuted}};">{{ytMsg}}</span>
+              <button type="button" onClick="{{connectYt}}" style="min-height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-weight: 600; cursor: pointer;">{{ytButton}}</button>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{s6}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em;">Pronto. O lance está ouvindo.</h1>
+          <p style="margin: 0; color: {{t.fgMuted}}; font-size: 14px;">Os primeiros candidatos aparecem quando a live tiver alguns minutos de buffer. Nota baixa no começo é o juiz fazendo o trabalho dele.</p>
+          <div style="display: flex; flex-direction: column; border-radius: 12px; border: 1px solid {{t.border}};">
+            <sc-for list="{{summary}}" as="r" hint-placeholder-count="4">
+              <div style="display: flex; gap: 12px; padding: 12px 14px; border-bottom: 1px solid {{t.border}};">
+                <span style="width: 140px; color: {{t.fgSubtle}};">{{r.label}}</span>
+                <span style="flex: 1; font-weight: 500;">{{r.value}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="flex: 1;"></div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 16px; border-top: 1px solid {{t.border}};">
+        <sc-if value="{{canBack}}" hint-placeholder-val="{{false}}">
+          <button type="button" onClick="{{back}}" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid {{t.border}}; background: transparent; color: {{t.fg}}; font-weight: 600; cursor: pointer;">Voltar</button>
+        </sc-if>
+        <span style="flex: 1; font-size: 12px; color: {{t.fgSubtle}};">{{blockMsg}}</span>
+        <sc-if value="{{notLast}}" hint-placeholder-val="{{true}}">
+          <button type="button" onClick="{{next}}" aria-disabled="{{nextDisabled}}" style="min-height: 44px; padding: 0 22px; border-radius: 10px; border: 0; background: {{nextBg}}; color: {{nextFg}}; font-weight: 700; cursor: pointer;">{{nextLabel}}</button>
+        </sc-if>
+        <sc-if value="{{isLast}}" hint-placeholder-val="{{false}}">
+          <a href="Main.dc.html" style="min-height: 44px; padding: 0 22px; border-radius: 10px; background: {{accent}}; color: #141414; font-weight: 700; display: flex; align-items: center; text-decoration: none;">Abrir o painel</a>
+        </sc-if>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true,"section":"Tema"},"accent":{"editor":"color","default":"#FFD400","options":["#FFD400","#38BDF8","#FB7185","#A3E635"],"section":"Tema"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 1, key: '', keyOk: false, keyTried: false, url: '', consent: false, handle: '@seucanal', cta: 'Segue pra mais', color: 'amarelo', pub: 'review', yt: false };
+  }
+
+  theme(dark) {
+    return dark ? {
+      bg: '#09090b', sidebar: '#111113', surface: '#18181b', input: '#121214', muted: '#27272a',
+      border: '#27272a', fg: '#fafafa', fgMuted: '#a1a1aa', fgSubtle: '#8f8f99',
+      ok: '#4ade80', okBg: 'rgba(74,222,128,.14)', danger: '#fca5a5', off: '#27272a', offFg: '#8f8f99'
+    } : {
+      bg: '#f4f4f5', sidebar: '#fafafa', surface: '#ffffff', input: '#ffffff', muted: '#e4e4e7',
+      border: '#e4e4e7', fg: '#09090b', fgMuted: '#52525b', fgSubtle: '#63636c',
+      ok: '#15803d', okBg: 'rgba(21,128,61,.12)', danger: '#b91c1c', off: '#e4e4e7', offFg: '#63636c'
+    };
+  }
+
+  platformOf(u) {
+    const x = (u || '').toLowerCase();
+    if (x.includes('twitch.tv')) return 'Twitch · chat pelo IRC, sem login';
+    if (x.includes('youtube.com') || x.includes('youtu.be')) return 'YouTube · chat pelo chat-downloader';
+    if (x.includes('kick.com')) return 'Kick · chat pelo chat-downloader';
+    return '';
+  }
+
+  renderVals() {
+    const dark = this.props.dark ?? true;
+    const accent = this.props.accent ?? '#FFD400';
+    const t = this.theme(dark);
+    const accentText = dark ? accent : '#7a5c00';
+    const s = this.state;
+    const val = (e) => (e && e.target ? e.target.value : '');
+
+    const labels = ['Boas-vindas', 'Chave da IA', 'Primeira live', 'Sua marca', 'Publicação', 'Pronto'];
+    const steps = labels.map((label, i) => {
+      const n = i + 1;
+      const done = n < s.step;
+      const cur = n === s.step;
+      return {
+        label, mark: done ? '✓' : String(n),
+        bg: cur ? t.muted : 'transparent',
+        fg: cur || done ? t.fg : t.fgSubtle,
+        weight: cur ? '600' : '500',
+        dotBg: done ? accent : 'transparent',
+        dotFg: done ? '#141414' : (cur ? t.fg : t.fgSubtle),
+        dotBorder: done ? accent : (cur ? t.fg : t.border)
+      };
+    });
+
+    const url = (s.url || '').trim();
+    const urlOk = /^https?:\/\//.test(url) && this.platformOf(url) !== '';
+    const keyOk = s.keyOk;
+
+    const block = {
+      2: keyOk ? '' : 'Teste a chave para continuar.',
+      3: !urlOk ? 'Cole um link da Twitch, do YouTube ou da Kick.' : (!s.consent ? 'Confirme que o canal autoriza cortes.' : ''),
+      5: s.pub !== 'local' && !s.yt ? 'Conecte o YouTube ou escolha só salvar.' : ''
+    }[s.step] || '';
+
+    const swatchDefs = [
+      { id: 'amarelo', name: 'Amarelo', hex: '#FFD400' },
+      { id: 'verde', name: 'Verde', hex: '#A3E635' },
+      { id: 'azul', name: 'Azul', hex: '#38BDF8' },
+      { id: 'rosa', name: 'Rosa', hex: '#FB7185' }
+    ];
+    const brand = swatchDefs.find((w) => w.id === s.color);
+    const swatches = swatchDefs.map((w) => ({
+      ...w,
+      pressed: s.color === w.id ? 'true' : 'false',
+      ring: s.color === w.id ? t.fg : 'transparent',
+      pick: () => this.setState({ color: w.id })
+    }));
+
+    const modeDefs = [
+      { id: 'review', title: 'Revisar antes de ir ao ar', tag: 'recomendado', text: 'Todo clipe passa pela Revisão. Você aprova, ajusta o corte e o texto, e ele entra na fila do YouTube.' },
+      { id: 'auto', title: 'Publicar sozinho a partir da nota 7,5', tag: '', text: 'Clipe com nota alta vai direto para a fila. O resto espera sua revisão.' },
+      { id: 'local', title: 'Só salvar no computador', tag: '', text: 'Nada é publicado. Os arquivos ficam na pasta de saída para você postar como quiser.' }
+    ];
+    const pubModes = modeDefs.map((m) => ({
+      ...m,
+      checked: s.pub === m.id ? 'true' : 'false',
+      bg: s.pub === m.id ? t.sidebar : 'transparent',
+      border: s.pub === m.id ? accent : t.border,
+      dot: s.pub === m.id ? accent : 'transparent',
+      pick: () => this.setState({ pub: m.id })
+    }));
+
+    const pubLabel = modeDefs.find((m) => m.id === s.pub).title;
+    const summary = [
+      { label: 'IA', value: 'OpenRouter, chave testada' },
+      { label: 'Live', value: url || '—' },
+      { label: 'Marca', value: (s.handle || '@seucanal') + ' · destaque ' + brand.name.toLowerCase() },
+      { label: 'Publicação', value: pubLabel + (s.yt ? ' · YouTube conectado' : '') }
+    ];
+
+    const disabled = block !== '';
+    return {
+      t, accent, accentText, steps,
+      num: s.step,
+      s1: s.step === 1, s2: s.step === 2, s3: s.step === 3, s4: s.step === 4, s5: s.step === 5, s6: s.step === 6,
+      checks: [
+        { label: 'ffmpeg com legenda (libass)', detail: 'vem junto com o lance' },
+        { label: 'Espaço em disco', detail: '120 GB livres · o buffer usa ~1,5 GB' },
+        { label: 'Internet', detail: 'cada live 1080p usa ~4 Mbps' }
+      ],
+      key: s.key,
+      onKey: (e) => this.setState({ key: val(e), keyOk: false, keyTried: false }),
+      testKey: () => this.setState({ keyTried: true, keyOk: (s.key || '').trim().length >= 8 }),
+      keyMsg: s.keyOk ? 'Funcionou. Saldo e modelos ok.' : (s.keyTried ? 'Não funcionou. Confira se copiou a chave inteira.' : ''),
+      keyMsgFg: s.keyOk ? t.ok : t.danger,
+      url: s.url,
+      onUrl: (e) => this.setState({ url: val(e) }),
+      urlMsg: this.platformOf(url) || 'Exemplos: twitch.tv/canal, youtube.com/@canal, kick.com/canal',
+      consent: s.consent,
+      toggleConsent: () => this.setState({ consent: !s.consent }),
+      handle: s.handle, cta: s.cta,
+      onHandle: (e) => this.setState({ handle: val(e) }),
+      onCta: (e) => this.setState({ cta: val(e) }),
+      handleShown: s.handle || '@seucanal',
+      swatches, brandColor: brand.hex,
+      pubModes,
+      needsYoutube: s.pub !== 'local',
+      ytMsg: s.yt ? 'YouTube conectado como @seucanal.' : 'Abre a página do Google para você escolher a conta que vai postar.',
+      ytButton: s.yt ? 'Trocar conta' : 'Conectar YouTube',
+      connectYt: () => this.setState({ yt: true }),
+      summary,
+      canBack: s.step > 1,
+      notLast: s.step < 6,
+      isLast: s.step === 6,
+      blockMsg: block,
+      nextDisabled: disabled ? 'true' : 'false',
+      nextBg: disabled ? t.off : accent,
+      nextFg: disabled ? t.offFg : '#141414',
+      nextLabel: s.step === 1 ? 'Começar' : (s.step === 5 ? 'Concluir' : 'Continuar'),
+      next: () => { if (!disabled) this.setState({ step: Math.min(6, s.step + 1) }); },
+      back: () => this.setState({ step: Math.max(1, s.step - 1) })
+    };
+  }
+}
+</script>
+</body>
+</html>

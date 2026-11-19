@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>lance · Configurações</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+a:hover{opacity:.85}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 1040px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.45; background: {{t.bg}}; color: {{t.fg}}; font-feature-settings: 'tnum' 1;">
+
+  <nav aria-label="Navegação principal" style="flex: 1 1 220px; max-width: 240px; min-width: 200px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 20px 12px; background: {{t.sidebar}}; border-right: 1px solid {{t.border}};">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 16px;">
+      <div style="width: 30px; height: 30px; border-radius: 8px; background: {{accent}}; color: #141414; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px;">L</div>
+      <div style="display: flex; flex-direction: column;">
+        <span style="font-weight: 700; font-size: 15px; letter-spacing: -0.01em;">lance</span>
+        <span style="font-size: 11px; color: {{t.fgSubtle}};">mesa de cortes</span>
+      </div>
+    </div>
+    <button type="button" style="display: flex; align-items: center; gap: 8px; margin: 0 4px 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fgSubtle}}; font-size: 12px; text-align: left; cursor: pointer;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <span style="flex: 1;">Buscar ou comandar</span>
+      <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid {{t.border}};">⌘K</span>
+    </button>
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"></path></svg>
+      <span style="flex: 1;">Ao vivo</span>
+      <span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.live}};"></span>
+    </a>
+    <a href="Revisao.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"></path><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"></path></svg>
+      <span style="flex: 1;">Revisão</span>
+      <span style="min-width: 18px; padding: 0 6px; border-radius: 9px; background: {{accent}}; color: #141414; font-size: 11px; font-weight: 700; text-align: center;">3</span>
+    </a>
+    <a href="Clipes.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"></path></svg>
+      <span>Clipes</span>
+    </a>
+    <a href="Publicacao.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
+      <span>Publicação</span>
+    </a>
+    <a href="Custos.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+      <span>Custos</span>
+    </a>
+    <a href="Configuracoes.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: {{t.muted}}; color: {{t.fg}}; font-weight: 600;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+      <span>Configurações</span>
+    </a>
+    <div style="flex: 1;"></div>
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 10px 0; border-top: 1px solid {{t.border}}; font-size: 12px;">
+      <span style="display: flex; align-items: center; gap: 6px; color: {{t.fgMuted}};"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.live}};"></span>supervisor rodando · 3 lives</span>
+      <span style="color: {{t.fgSubtle}};">lance v0.1.1</span>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px;">
+    <header style="display: flex; flex-direction: column; gap: 2px;">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;">Configurações</h1>
+      <p style="margin: 0; color: {{t.fgMuted}};">Mudanças valem no próximo ciclo, sem reiniciar. Trocar modelo de IA pede reinício do supervisor.</p>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+      <aside style="flex: 1 1 200px; max-width: 240px; display: flex; flex-direction: column; gap: 4px;">
+        <label for="busca" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Buscar configuração</label>
+        <input id="busca" type="search" placeholder="Buscar" value="{{q}}" onChange="{{onSearch}}" style="min-height: 36px; margin-bottom: 8px; padding: 0 12px; border-radius: 9px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-size: 13px;">
+        <sc-for list="{{sections}}" as="sec" hint-placeholder-count="5">
+          <button type="button" onClick="{{sec.pick}}" aria-pressed="{{sec.pressed}}" style="display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border-radius: 8px; border: 0; text-align: left; cursor: pointer; font-size: 13px; font-weight: {{sec.weight}}; background: {{sec.bg}}; color: {{sec.fg}};">
+            <span style="width: 22px; height: 22px; border-radius: 6px; background: {{sec.chip}}; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;">{{sec.mark}}</span>
+            {{sec.label}}
+          </button>
+        </sc-for>
+        <sc-if value="{{noMatch}}" hint-placeholder-val="{{false}}">
+          <span style="padding: 8px 10px; color: {{t.fgSubtle}};">Nada com “{{q}}”.</span>
+        </sc-if>
+      </aside>
+
+      <div style="flex: 999 1 480px; min-width: 0; max-width: 760px; display: flex; flex-direction: column; gap: 18px;">
+
+        <sc-if value="{{isKeys}}" hint-placeholder-val="{{true}}">
+          <div style="display: flex; flex-direction: column; gap: 18px;">
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <h2 style="margin: 0 4px; font-size: 14px; font-weight: 600;">Inteligência</h2>
+              <div style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px;">
+                  <div style="display: flex; flex-direction: column; flex: 1 1 240px;">
+                    <span style="font-weight: 600;">OpenRouter <span style="font-weight: 500; color: {{t.fgSubtle}};">· obrigatória</span></span>
+                    <span style="font-size: 12px; color: {{t.fgMuted}};">Uma chave resolve transcrição, juiz e copy.</span>
+                  </div>
+                  <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: {{keyStatusFg}};"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{keyStatusFg}};"></span>{{keyStatus}}</span>
+                  <code style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 3px 8px; border-radius: 6px; background: {{t.muted}}; color: {{t.fgMuted}};">{{maskedKey}}</code>
+                  <button type="button" onClick="{{testKey}}" style="min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-weight: 500; cursor: pointer;">Testar</button>
+                  <button type="button" onClick="{{openEdit}}" style="min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-weight: 500; cursor: pointer;">Trocar</button>
+                </div>
+                <sc-if value="{{editing}}" hint-placeholder-val="{{false}}">
+                  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 0 16px 14px;">
+                    <div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 280px;">
+                      <label for="nova-chave" style="font-size: 12px; font-weight: 600; color: {{t.fgMuted}};">Nova chave</label>
+                      <input id="nova-chave" type="password" autocomplete="off" placeholder="cole a chave do OpenRouter" value="{{draft}}" onChange="{{onDraft}}" style="min-height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;">
+                    </div>
+                    <button type="button" onClick="{{cancelEdit}}" style="min-height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: transparent; color: {{t.fg}}; cursor: pointer;">Cancelar</button>
+                    <button type="button" onClick="{{saveKey}}" style="min-height: 38px; padding: 0 14px; border-radius: 8px; border: 0; background: {{accent}}; color: #141414; font-weight: 600; cursor: pointer;">Salvar e testar</button>
+                  </div>
+                </sc-if>
+              </div>
+              <p style="margin: 0 4px; font-size: 12px; color: {{t.fgSubtle}};">A chave fica só neste servidor, no <code style="font-family: ui-monospace, Menlo, monospace;">.env</code> (no app de desktop, no cofre do sistema). Depois de salva, o painel mostra só o fim dela.</p>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <h2 style="margin: 0 4px; font-size: 14px; font-weight: 600;">Reservas de transcrição</h2>
+              <div style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};">
+                  <div style="display: flex; flex-direction: column; flex: 1 1 240px;">
+                    <span style="font-weight: 600;">Groq <span style="font-weight: 500; color: {{t.fgSubtle}};">· opcional</span></span>
+                    <span style="font-size: 12px; color: {{t.fgMuted}};">9x mais barato que o Scribe. Bom para a triagem.</span>
+                  </div>
+                  <span style="font-size: 12px; color: {{t.fgSubtle}};">não configurada</span>
+                  <button type="button" style="min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-weight: 500; cursor: pointer;">Adicionar</button>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px;">
+                  <div style="display: flex; flex-direction: column; flex: 1 1 240px;">
+                    <span style="font-weight: 600;">OpenAI <span style="font-weight: 500; color: {{t.fgSubtle}};">· opcional</span></span>
+                    <span style="font-size: 12px; color: {{t.fgMuted}};">Última reserva. Sem timestamp por palavra: legenda por frase.</span>
+                  </div>
+                  <span style="font-size: 12px; color: {{t.fgSubtle}};">não configurada</span>
+                  <button type="button" style="min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-weight: 500; cursor: pointer;">Adicionar</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <h2 style="margin: 0 4px; font-size: 14px; font-weight: 600;">Contas</h2>
+              <div style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};">
+                  <div style="display: flex; flex-direction: column; flex: 1 1 240px;">
+                    <span style="font-weight: 600;">YouTube</span>
+                    <span style="font-size: 12px; color: {{t.fgMuted}};">@seucanal · o acesso vence em 5 dias</span>
+                  </div>
+                  <a href="Publicacao.dc.html" style="min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; display: flex; align-items: center; font-weight: 500;">Ver publicação</a>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px;">
+                  <div style="display: flex; flex-direction: column; flex: 1 1 240px;">
+                    <span style="font-weight: 600;">Twitch, YouTube e Kick (assistir)</span>
+                    <span style="font-size: 12px; color: {{t.fgMuted}};">Não pedem login. O chat da Twitch entra por IRC anônimo.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isGate}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 18px;">
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <h2 style="margin: 0 4px; font-size: 14px; font-weight: 600;">Sensibilidade</h2>
+              <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+                <div role="group" aria-label="Sensibilidade do gate" style="display: flex; padding: 2px; border-radius: 8px; background: {{t.muted}};">
+                  <sc-for list="{{sens}}" as="o" hint-placeholder-count="3">
+                    <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="flex: 1; min-height: 34px; border: 0; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; background: {{o.bg}}; color: {{o.fg}};">{{o.label}}</button>
+                  </sc-for>
+                </div>
+                <span style="color: {{t.fgMuted}};">{{sensHint}}</span>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <h2 style="margin: 0 4px; font-size: 14px; font-weight: 600;">Nota mínima do clipe</h2>
+              <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+                <div role="group" aria-label="Nota mínima" style="display: flex; padding: 2px; border-radius: 8px; background: {{t.muted}};">
+                  <sc-for list="{{minOpts}}" as="o" hint-placeholder-count="3">
+                    <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="flex: 1; min-height: 34px; border: 0; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; background: {{o.bg}}; color: {{o.fg}};">{{o.label}}</button>
+                  </sc-for>
+                </div>
+                <span style="color: {{t.fgMuted}};">{{minHint}}</span>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};">
+                <span style="flex: 1;">Distância mínima entre dois clipes</span><span style="font-weight: 600;">45s</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};">
+                <span style="flex: 1;">Duração do corte</span><span style="font-weight: 600;">10s a 37s</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px;">
+                <span style="flex: 1;">Peso do chat no sinal</span><span style="font-weight: 600;">alto</span>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isVideo}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <h2 style="margin: 0 4px; font-size: 14px; font-weight: 600;">Vídeo e marca</h2>
+            <div style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};">
+                <div style="display: flex; flex-direction: column; flex: 1 1 240px;"><span>Enquadramento do jogo</span><span style="font-size: 12px; color: {{t.fgSubtle}};">Barras desfocadas não cortam nada; zoom segue o movimento.</span></div>
+                <span style="font-weight: 600;">barras desfocadas</span>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};">
+                <span style="flex: 1 1 240px;">Legenda karaokê</span><span style="font-weight: 600;">3 palavras por vez</span>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};">
+                <span style="flex: 1 1 240px;">@ no vídeo</span><span style="font-weight: 600;">@seucanal</span>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px;">
+                <div style="display: flex; flex-direction: column; flex: 1 1 240px;"><span>Montagem do corte</span><span style="font-size: 12px; color: {{t.fgSubtle}};">Webcam, legenda, gancho e marca por canal, com prévia ao vivo.</span></div>
+                <a href="Montagem.dc.html" style="min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-weight: 500; display: flex; align-items: center;">Abrir montagem</a>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isClean}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <h2 style="margin: 0 4px; font-size: 14px; font-weight: 600;">Limpeza de disco</h2>
+            <div style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};"><span style="flex: 1;">Apagar clipe publicado depois de</span><span style="font-weight: 600;">30 dias</span></div>
+              <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};"><div style="display: flex; flex-direction: column; flex: 1;"><span>Clipe não publicado</span><span style="font-size: 12px; color: {{t.fgSubtle}};">É o único arquivo que não dá para gerar de novo.</span></div><span style="font-weight: 600;">nunca apagar</span></div>
+              <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px;"><span style="flex: 1;">Histórico de log e custo</span><span style="font-weight: 600;">90 dias</span></div>
+            </div>
+            <div style="display: flex; gap: 8px; justify-content: flex-end;">
+              <button type="button" style="min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-weight: 500; cursor: pointer;">Simular</button>
+              <button type="button" style="min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-weight: 500; cursor: pointer;">Limpar agora</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isAccess}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <h2 style="margin: 0 4px; font-size: 14px; font-weight: 600;">Acesso ao painel</h2>
+            <div style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};"><span style="flex: 1;">Senha do painel</span><span style="font-weight: 600;">definida</span><button type="button" style="min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; cursor: pointer;">Trocar</button></div>
+              <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};"><span style="flex: 1;">Sessão expira em</span><span style="font-weight: 600;">12 horas</span></div>
+              <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px;"><div style="display: flex; flex-direction: column; flex: 1;"><span>Aberto para a rede</span><span style="font-size: 12px; color: {{t.fgSubtle}};">Na internet, use HTTPS na frente (Caddy ou nginx).</span></div><span style="font-weight: 600;">só nesta máquina</span></div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true,"section":"Tema"},"accent":{"editor":"color","default":"#FFD400","options":["#FFD400","#38BDF8","#FB7185","#A3E635"],"section":"Tema"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { section: 'keys', q: '', editing: false, draft: '', key: 'termina em a91f', tested: 'há 3 min', sens: 'normal', min: 7 };
+  }
+
+  theme(dark) {
+    return dark ? {
+      bg: '#09090b', sidebar: '#111113', surface: '#18181b', input: '#121214', muted: '#27272a',
+      border: '#27272a', fg: '#fafafa', fgMuted: '#a1a1aa', fgSubtle: '#8f8f99', live: '#4ade80'
+    } : {
+      bg: '#f4f4f5', sidebar: '#fafafa', surface: '#ffffff', input: '#ffffff', muted: '#e4e4e7',
+      border: '#e4e4e7', fg: '#09090b', fgMuted: '#52525b', fgSubtle: '#63636c', live: '#15803d'
+    };
+  }
+
+  renderVals() {
+    const dark = this.props.dark ?? true;
+    const accent = this.props.accent ?? '#FFD400';
+    const t = this.theme(dark);
+    const s = this.state;
+
+    const defs = [
+      { id: 'keys', label: 'Chaves e contas', mark: 'K', chip: '#7c3aed', words: 'chave api openrouter groq openai youtube conta' },
+      { id: 'gate', label: 'Detecção', mark: 'D', chip: '#0e7490', words: 'gate sensibilidade nota pico chat duração' },
+      { id: 'video', label: 'Vídeo e marca', mark: 'V', chip: '#b45309', words: 'legenda karaokê logo template facecam enquadramento' },
+      { id: 'clean', label: 'Limpeza de disco', mark: 'L', chip: '#4d7c0f', words: 'disco apagar retenção purge' },
+      { id: 'access', label: 'Acesso ao painel', mark: 'A', chip: '#be123c', words: 'senha rede sessão https' }
+    ];
+    const q = (s.q || '').trim().toLowerCase();
+    const shown = defs.filter((d) => !q || (d.label + ' ' + d.words).toLowerCase().includes(q));
+    const sections = shown.map((d) => ({
+      ...d,
+      pressed: s.section === d.id ? 'true' : 'false',
+      bg: s.section === d.id ? accent : 'transparent',
+      fg: s.section === d.id ? '#141414' : t.fg,
+      weight: s.section === d.id ? '600' : '500',
+      pick: () => this.setState({ section: d.id })
+    }));
+
+    const seg = (list, cur, key) => list.map((o) => ({
+      label: o.label,
+      pressed: cur === o.id ? 'true' : 'false',
+      bg: cur === o.id ? t.surface : 'transparent',
+      fg: cur === o.id ? t.fg : t.fgMuted,
+      pick: () => this.setState({ [key]: o.id })
+    }));
+    const sensDefs = [
+      { id: 'seca', label: 'Seca', hint: 'Só picos muito fortes viram candidato. Gasta menos, pode perder momento bom de live calma.' },
+      { id: 'normal', label: 'Normal', hint: 'O equilíbrio medido em live de GTA: cerca de 26 candidatos por hora.' },
+      { id: 'agressiva', label: 'Agressiva', hint: 'Bom para lançamento ou live lotada. Mais candidatos, mais custo de triagem.' }
+    ];
+    const minDefs = [
+      { id: 6, label: '6 · muito clipe', hint: 'Sai muito clipe e muita coisa fraca. Bom só para testar.' },
+      { id: 7, label: '7 · equilíbrio', hint: 'Cerca de um clipe a cada 20 a 30 minutos de live movimentada.' },
+      { id: 8, label: '8 · seco', hint: 'Só o que é muito bom. Pode passar horas sem clipe.' }
+    ];
+
+    const valid = (s.draft || '').trim().length >= 8;
+    return {
+      t, accent, sections, q: s.q,
+      noMatch: shown.length === 0,
+      onSearch: (e) => this.setState({ q: e && e.target ? e.target.value : '' }),
+      isKeys: s.section === 'keys', isGate: s.section === 'gate', isVideo: s.section === 'video',
+      isClean: s.section === 'clean', isAccess: s.section === 'access',
+      maskedKey: s.key,
+      keyStatus: 'funcionando · testada ' + s.tested,
+      keyStatusFg: t.live,
+      editing: s.editing, draft: s.draft,
+      onDraft: (e) => this.setState({ draft: e && e.target ? e.target.value : '' }),
+      openEdit: () => this.setState({ editing: true, draft: '' }),
+      cancelEdit: () => this.setState({ editing: false, draft: '' }),
+      saveKey: () => {
+        if (!valid) return;
+        const tail = s.draft.slice(-4);
+        this.setState({ editing: false, draft: '', key: 'termina em ' + tail, tested: 'agora' });
+      },
+      testKey: () => this.setState({ tested: 'agora' }),
+      sens: seg(sensDefs, s.sens, 'sens'),
+      sensHint: sensDefs.find((o) => o.id === s.sens).hint,
+      minOpts: seg(minDefs, s.min, 'min'),
+      minHint: minDefs.find((o) => o.id === s.min).hint
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -225,7 +225,8 @@ lance/                tempo real: captura, worker, juiz, facecam, painel, public
   prompts/            prompt do LLM e perguntas do juiz
 pipeline/             motor: áudio, picos, render, config
 tests/                testes unitários (pytest)
-docs/                 configuração, YouTube, desenvolvimento, roadmap
+docs/                 configuração, YouTube, desenvolvimento, design, roadmap
+  design/prototipo/   telas do protótipo do painel novo
 branding/             logo e marca
 work/  out/           estado e clipes (fora do git)
 ```
@@ -236,8 +237,13 @@ O papel de cada módulo está em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.
 
 Em desenvolvimento ativo. Agora: correções de segurança do painel, picos perdidos
 quando o ciclo atrasa e anúncio da Twitch no buffer. Depois: transcrição em dois níveis
-para baixar custo, sinais melhores e aprender com as views. Tudo em
-[docs/ROADMAP.md](docs/ROADMAP.md); o que já saiu, no [CHANGELOG](CHANGELOG.md).
+para baixar custo, sinais melhores e aprender com as views.
+
+Em paralelo, um **painel novo** (revisão humana antes de publicar, montagem do corte com
+prévia, onboarding sem editar `.env`) e, depois dele, um **app para Windows e Mac** com tudo
+incluso. A direção está em [docs/DESIGN.md](docs/DESIGN.md).
+
+Tudo em [docs/ROADMAP.md](docs/ROADMAP.md); o que já saiu, no [CHANGELOG](CHANGELOG.md).
 
 ## Contribuindo
 
