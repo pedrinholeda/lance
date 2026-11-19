@@ -19,7 +19,15 @@ from pipeline.util import log, save_json
 from . import classify as classify_mod
 from . import costs
 from .asr import ASR
-from .capture import build_capture_cmd, capture_process, resolve_stream_url
+from .capture import (
+    build_capture_cmd,
+    build_pipe_capture_cmd,
+    build_streamlink_cmd,
+    capture_process,
+    resolve_stream_url,
+    start_piped_capture,
+    streamlink_cmd,
+)
 from .chatlive import LiveChat
 from .db import DB
 from .facecam import FacecamCache, detect_in_range
@@ -531,10 +539,14 @@ class StreamWorker(threading.Thread):
             log(f"[{self.slug}] capture morreu (rc={self._proc.poll()}), reiniciando")
             self.stop.wait(self._backoff)
             self._backoff = min(60.0, self._backoff * 1.7)
+        log_path = self.work / "logs" / "capture.log"
+        quality = self.cfg["live"]["quality"]
+        streamlink = None if self.source_override else streamlink_cmd()
         url = None
-        if not self.source_override:
+        if not self.source_override and streamlink is None:
+            # sem streamlink: caminho antigo, o ffmpeg baixa a URL que o yt-dlp resolve
             try:
-                url = resolve_stream_url(self.row["url"], self.cfg["live"]["quality"])
+                url = resolve_stream_url(self.row["url"], quality)
             except Exception as exc:
                 _log(self.db, self.slug, "error", f"resolve falhou: {exc}")
                 log(f"[{self.slug}] resolve falhou: {exc}")
@@ -542,12 +554,19 @@ class StreamWorker(threading.Thread):
                 self._backoff = min(60.0, self._backoff * 1.7)
                 return
         try:
-            cmd = build_capture_cmd(self.ring, url=url, source=self.source_override)
             dropped = self.ring.reset()
             self.scan["until"] = None  # buffer novo: nao ha atraso para recuperar
             if dropped:
                 log(f"[{self.slug}] ring limpo ({dropped} segmentos antigos)")
-            self._proc = capture_process(cmd, self.work / "logs" / "capture.log")
+            if streamlink is not None:
+                self._proc = start_piped_capture(
+                    build_streamlink_cmd(streamlink, self.row["url"], quality),
+                    build_pipe_capture_cmd(self.ring),
+                    log_path,
+                )
+            else:
+                cmd = build_capture_cmd(self.ring, url=url, source=self.source_override)
+                self._proc = capture_process(cmd, log_path)
         except Exception as exc:
             _log(self.db, self.slug, "error", f"capture falhou: {exc}")
             self.stop.wait(self._backoff)
