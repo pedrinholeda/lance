@@ -5,8 +5,9 @@ from __future__ import annotations
 from typing import Any
 
 
-def asr_cost(cfg: dict[str, Any], backend: str | None, seconds: float,
-             api_cost: float | None = None) -> float:
+def asr_cost(
+    cfg: dict[str, Any], backend: str | None, seconds: float, api_cost: float | None = None
+) -> float:
     if api_cost:
         return round(float(api_cost), 6)
     if not backend or seconds <= 0:

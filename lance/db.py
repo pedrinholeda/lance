@@ -120,9 +120,7 @@ class DB:
         return int(row["id"])
 
     def set_template(self, slug: str, template: str | None) -> None:
-        self.conn().execute(
-            "UPDATE streams SET template=? WHERE slug=?", (template or None, slug)
-        )
+        self.conn().execute("UPDATE streams SET template=? WHERE slug=?", (template or None, slug))
 
     def set_stream_status(self, slug: str, status: str) -> None:
         self.conn().execute(
@@ -133,9 +131,7 @@ class DB:
     def streams(self, status: str | None = "active") -> list[sqlite3.Row]:
         if status:
             return list(
-                self.conn().execute(
-                    "SELECT * FROM streams WHERE status=? ORDER BY id", (status,)
-                )
+                self.conn().execute("SELECT * FROM streams WHERE status=? ORDER BY id", (status,))
             )
         return list(self.conn().execute("SELECT * FROM streams ORDER BY id"))
 
@@ -159,9 +155,7 @@ class DB:
             if isinstance(fields.get(key), (dict, list)):
                 fields[key] = json.dumps(fields[key], ensure_ascii=False)
         sets = ",".join(f"{k}=?" for k in fields)
-        self.conn().execute(
-            f"UPDATE clips SET {sets} WHERE id=?", (*fields.values(), clip_id)
-        )
+        self.conn().execute(f"UPDATE clips SET {sets} WHERE id=?", (*fields.values(), clip_id))
 
     def clips(self, status: str | None = None, limit: int = 50) -> list[sqlite3.Row]:
         if status:
@@ -172,23 +166,17 @@ class DB:
                 )
             )
         return list(
-            self.conn().execute(
-                "SELECT * FROM clips ORDER BY created_at DESC LIMIT ?", (limit,)
-            )
+            self.conn().execute("SELECT * FROM clips ORDER BY created_at DESC LIMIT ?", (limit,))
         )
 
     def clip(self, clip_id: int) -> sqlite3.Row | None:
-        return self.conn().execute(
-            "SELECT * FROM clips WHERE id=?", (clip_id,)
-        ).fetchone()
+        return self.conn().execute("SELECT * FROM clips WHERE id=?", (clip_id,)).fetchone()
 
     # -- feedback ------------------------------------------------------
     def set_feedback(self, clip_id: int, vote: int) -> bool:
         if vote not in (-1, 0, 1):
             return False
-        cur = self.conn().execute(
-            "UPDATE clips SET feedback=? WHERE id=?", (vote, clip_id)
-        )
+        cur = self.conn().execute("UPDATE clips SET feedback=? WHERE id=?", (vote, clip_id))
         return cur.rowcount > 0
 
     # -- fila de publicacao --------------------------------------------
@@ -219,8 +207,9 @@ class DB:
         )
         return cur.rowcount > 0
 
-    def finish_job(self, job_id: int, state: str, error: str | None = None,
-                   next_try: float | None = None) -> None:
+    def finish_job(
+        self, job_id: int, state: str, error: str | None = None, next_try: float | None = None
+    ) -> None:
         if next_try is None:
             self.conn().execute(
                 "UPDATE publish_queue SET state=?, error=? WHERE id=?", (state, error, job_id)
@@ -233,20 +222,26 @@ class DB:
             )
 
     def pending_publishes(self) -> int:
-        row = self.conn().execute(
-            "SELECT COUNT(*) n FROM publish_queue WHERE state IN ('queued','uploading')"
-        ).fetchone()
+        row = (
+            self.conn()
+            .execute("SELECT COUNT(*) n FROM publish_queue WHERE state IN ('queued','uploading')")
+            .fetchone()
+        )
         return int(row["n"] or 0)
 
     # -- dedupe por tempo ----------------------------------------------
     def overlapping_clip(self, stream_id: int, start_ts: float, end_ts: float) -> int | None:
         """Id de um clipe existente que cobre boa parte deste intervalo."""
-        rows = self.conn().execute(
-            "SELECT id, start_ts, end_ts FROM clips WHERE stream_id=?"
-            " AND start_ts IS NOT NULL AND end_ts IS NOT NULL"
-            " AND end_ts >= ? AND start_ts <= ?",
-            (stream_id, start_ts, end_ts),
-        ).fetchall()
+        rows = (
+            self.conn()
+            .execute(
+                "SELECT id, start_ts, end_ts FROM clips WHERE stream_id=?"
+                " AND start_ts IS NOT NULL AND end_ts IS NOT NULL"
+                " AND end_ts >= ? AND start_ts <= ?",
+                (stream_id, start_ts, end_ts),
+            )
+            .fetchall()
+        )
         span = max(1.0, end_ts - start_ts)
         for row in rows:
             overlap = min(row["end_ts"], end_ts) - max(row["start_ts"], start_ts)
@@ -255,10 +250,14 @@ class DB:
         return None
 
     def feedback_stats(self) -> dict[str, Any]:
-        rows = self.conn().execute(
-            "SELECT feedback, COUNT(*) n FROM clips WHERE feedback IS NOT NULL "
-            "GROUP BY feedback"
-        ).fetchall()
+        rows = (
+            self.conn()
+            .execute(
+                "SELECT feedback, COUNT(*) n FROM clips WHERE feedback IS NOT NULL "
+                "GROUP BY feedback"
+            )
+            .fetchall()
+        )
         counts = {int(r["feedback"]): int(r["n"]) for r in rows}
         good = counts.get(1, 0)
         bad = counts.get(-1, 0)
@@ -278,9 +277,7 @@ class DB:
         )
 
     # -- custo ---------------------------------------------------------
-    def add_usage(
-        self, slug: str | None, kind: str, cost_usd: float, detail: Any = None
-    ) -> None:
+    def add_usage(self, slug: str | None, kind: str, cost_usd: float, detail: Any = None) -> None:
         self.conn().execute(
             "INSERT INTO usage (ts,slug,kind,cost_usd,detail) VALUES (?,?,?,?,?)",
             (
@@ -293,11 +290,15 @@ class DB:
         )
 
     def cost_summary(self, since: float = 0.0) -> dict[str, Any]:
-        rows = self.conn().execute(
-            "SELECT slug, kind, SUM(cost_usd) AS total, COUNT(*) AS n "
-            "FROM usage WHERE ts >= ? GROUP BY slug, kind",
-            (since,),
-        ).fetchall()
+        rows = (
+            self.conn()
+            .execute(
+                "SELECT slug, kind, SUM(cost_usd) AS total, COUNT(*) AS n "
+                "FROM usage WHERE ts >= ? GROUP BY slug, kind",
+                (since,),
+            )
+            .fetchall()
+        )
         total = 0.0
         by_kind: dict[str, float] = {}
         by_stream: dict[str, float] = {}

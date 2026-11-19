@@ -97,8 +97,7 @@ def pick_peaks(
                 "end_s": end,
                 "energy_score": round(c["peak_score"], 3),
                 "signals": {
-                    k: round(float(series[k][int(p)]), 3)
-                    for k in ("loudness", "flux", "chat")
+                    k: round(float(series[k][int(p)]), 3) for k in ("loudness", "flux", "chat")
                 },
             }
         )

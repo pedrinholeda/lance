@@ -50,9 +50,7 @@ def find_exe(name: str) -> str:
     for c in candidates:
         if c.exists():
             return str(c)
-    raise FileNotFoundError(
-        f"{name} nao encontrado. Instale com: winget install Gyan.FFmpeg"
-    )
+    raise FileNotFoundError(f"{name} nao encontrado. Instale com: winget install Gyan.FFmpeg")
 
 
 def run(cmd: Sequence[str], quiet: bool = True) -> str:
@@ -67,8 +65,7 @@ def run(cmd: Sequence[str], quiet: bool = True) -> str:
     if proc.returncode != 0:
         tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-25:]
         raise RuntimeError(
-            f"comando falhou ({proc.returncode}): {' '.join(cmd[:4])} ...\n"
-            + "\n".join(tail)
+            f"comando falhou ({proc.returncode}): {' '.join(cmd[:4])} ...\n" + "\n".join(tail)
         )
     if not quiet and proc.stderr:
         log(proc.stderr)
@@ -84,9 +81,7 @@ def load_json(path: Path, default: Any = None) -> Any:
 
 def save_json(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def hhmmss(seconds: float) -> str:

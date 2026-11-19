@@ -1,4 +1,4 @@
-﻿"""Loop por stream: janela deslizante -> gate -> ASR -> classificador -> corte."""
+"""Loop por stream: janela deslizante -> gate -> ASR -> classificador -> corte."""
 
 from __future__ import annotations
 
@@ -156,9 +156,7 @@ def process_cycle(
         # dedupe contra clipes JA gravados (sobrevive a restart)
         if db is not None and stream_id:
             try:
-                ja = db.overlapping_clip(
-                    int(stream_id), peak_wall - ctx_pre, peak_wall + ctx_post
-                )
+                ja = db.overlapping_clip(int(stream_id), peak_wall - ctx_pre, peak_wall + ctx_post)
                 if ja:
                     _log(db, slug, "info", f"evento ja virou clipe #{ja} -> pulando")
                     continue
@@ -184,12 +182,16 @@ def process_cycle(
                 transcript = _shift(raw, 0.0)
                 if db is not None:
                     c = costs.asr_cost(
-                        cfg["pricing"], asr_backend, float(raw.get("usage_seconds") or 0),
+                        cfg["pricing"],
+                        asr_backend,
+                        float(raw.get("usage_seconds") or 0),
                         raw.get("usage_cost"),
                     )
                     if c > 0:
                         db.add_usage(
-                            slug, "asr", c,
+                            slug,
+                            "asr",
+                            c,
                             {"backend": asr_backend, "s": raw.get("usage_seconds")},
                         )
         elif transcript_stub:
@@ -208,54 +210,75 @@ def process_cycle(
             )
 
         signals = {k: float(series[k][int(peak_s)]) for k in ("loudness", "flux", "chat")}
-        verdict = classify_mod.classify(
-            router,
-            transcript,
-            signals,
-            peak_s - ctx_start,
-            ctx_len,
-            frames=frames or None,
-            chat_peak=float(np.argmax(chat_snapshot["rate"])) if chat_snapshot else 0.0,
-            has_facecam=bool(face),
-            gate_cfg=cls_cfg,
-        ) if router else classify_mod.heuristic(signals, peak_s - ctx_start)
+        verdict = (
+            classify_mod.classify(
+                router,
+                transcript,
+                signals,
+                peak_s - ctx_start,
+                ctx_len,
+                frames=frames or None,
+                chat_peak=float(np.argmax(chat_snapshot["rate"])) if chat_snapshot else 0.0,
+                has_facecam=bool(face),
+                gate_cfg=cls_cfg,
+            )
+            if router
+            else classify_mod.heuristic(signals, peak_s - ctx_start)
+        )
 
         score = float(verdict.get("score") or 0.0)
         if db is not None and verdict.get("_gate"):
             g = verdict["_gate"]
             if float(g.get("cost") or 0) > 0:
                 db.add_usage(
-                    slug, "jev", float(g["cost"]),
+                    slug,
+                    "jev",
+                    float(g["cost"]),
                     {"model": g.get("model"), "ms": g.get("ms"), "tokens": g.get("tokens")},
                 )
         if db is not None and verdict.get("_usage"):
             c = costs.llm_cost(cfg["pricing"], verdict.get("_model"), verdict.get("_usage"))
             if c > 0:
                 db.add_usage(
-                    slug, "llm", c,
+                    slug,
+                    "llm",
+                    c,
                     {"model": verdict.get("_model"), **verdict["_usage"]},
                 )
-        _log(db, slug, "info", (
-            f"candidato @{time.strftime('%H:%M:%S', time.localtime(peak_wall))} "
-            f"score={score} keep={verdict.get('keep')} "
-            f"layout={verdict.get('layout')} — {verdict.get('why') or 'sem justificativa'}"
-        ))
+        _log(
+            db,
+            slug,
+            "info",
+            (
+                f"candidato @{time.strftime('%H:%M:%S', time.localtime(peak_wall))} "
+                f"score={score} keep={verdict.get('keep')} "
+                f"layout={verdict.get('layout')} — {verdict.get('why') or 'sem justificativa'}"
+            ),
+        )
         if not force_keep and (not verdict.get("keep") or score < gate):
             continue
 
         # limites do corte decididos pelo modelo, ancorados em fala
         bounds = classify_mod.choose_bounds(
-            verdict, transcript, peak_s - ctx_start, ctx_len, min_clip, max_clip,
-            ctx_pre, ctx_post,
+            verdict,
+            transcript,
+            peak_s - ctx_start,
+            ctx_len,
+            min_clip,
+            max_clip,
+            ctx_pre,
+            ctx_post,
         )
         clip_start = ctx_start + bounds["start"]
         clip_end = ctx_start + bounds["end"]
         clip_len = clip_end - clip_start
         clip_transcript = _shift(transcript, ctx_start - clip_start)
-        _log(db, slug, "info", (
-            f"corte {bounds['start']:.1f}s..{bounds['end']:.1f}s "
-            f"da janela ({clip_len:.1f}s)"
-        ))
+        _log(
+            db,
+            slug,
+            "info",
+            (f"corte {bounds['start']:.1f}s..{bounds['end']:.1f}s da janela ({clip_len:.1f}s)"),
+        )
 
         # clipe aprovado: confere a facecam neste trecho, nunca no cache
         layout = str(verdict.get("layout") or "game")
@@ -292,8 +315,13 @@ def process_cycle(
                 size = probe_size(window)
                 if size:
                     focus = compute_focus(
-                        window, clip_start, clip_len, size[0], size[1],
-                        int(render_cfg["width"]), int(render_cfg["height"]),
+                        window,
+                        clip_start,
+                        clip_len,
+                        size[0],
+                        size[1],
+                        int(render_cfg["width"]),
+                        int(render_cfg["height"]),
                     )
                     _log(db, slug, "info", f"enquadramento por movimento: {focus:.2f}")
             render_clip(
@@ -347,9 +375,7 @@ def process_cycle(
         }
 
         out_path.with_suffix(".txt").write_text(
-            "\n".join(
-                [title, "", record["caption"], "", " ".join(record["hashtags"])]
-            ).strip(),
+            "\n".join([title, "", record["caption"], "", " ".join(record["hashtags"])]).strip(),
             encoding="utf-8",
         )
         save_json(out_path.with_suffix(".json"), record)
@@ -443,9 +469,7 @@ class StreamWorker(threading.Thread):
                 self._backoff = min(60.0, self._backoff * 1.7)
                 return
         try:
-            cmd = build_capture_cmd(
-                self.ring, url=url, source=self.source_override
-            )
+            cmd = build_capture_cmd(self.ring, url=url, source=self.source_override)
             dropped = self.ring.reset()
             if dropped:
                 log(f"[{self.slug}] ring limpo ({dropped} segmentos antigos)")
@@ -458,9 +482,11 @@ class StreamWorker(threading.Thread):
     # -- loop ----------------------------------------------------------
     def _row_template(self) -> str | None:
         try:
-            row = self.db.conn().execute(
-                "SELECT template FROM streams WHERE slug=?", (self.slug,)
-            ).fetchone()
+            row = (
+                self.db.conn()
+                .execute("SELECT template FROM streams WHERE slug=?", (self.slug,))
+                .fetchone()
+            )
             return (row["template"] if row else None) or None
         except Exception:
             return None
@@ -504,7 +530,9 @@ class StreamWorker(threading.Thread):
                 age = self.ring.newest_age()
                 if age is None or age > max(45.0, cycle * 2):
                     if not self._idle_logged:
-                        log(f"[{self.slug}] sem segmento novo ha {age if age else 0:.0f}s -> aguardando a live")
+                        log(
+                            f"[{self.slug}] sem segmento novo ha {age if age else 0:.0f}s -> aguardando a live"
+                        )
                         self._idle_logged = True
                     self.stop.wait(cycle)
                     continue
@@ -532,4 +560,3 @@ class StreamWorker(threading.Thread):
         if self._proc is not None and self._proc.poll() is None:
             self._proc.terminate()
         log(f"[{self.slug}] worker encerrado")
-

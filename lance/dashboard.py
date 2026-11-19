@@ -87,14 +87,20 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
     for row in db.streams(None):
         work = cfg.work_dir / row["slug"]
         info = _ring_info(work)
-        clip_rows = db.conn().execute(
-            "SELECT COUNT(*) AS n FROM clips WHERE stream_id=?", (row["id"],)
-        ).fetchone()
-        last = db.conn().execute(
-            "SELECT score, created_at FROM clips WHERE stream_id=? "
-            "ORDER BY created_at DESC LIMIT 1",
-            (row["id"],),
-        ).fetchone()
+        clip_rows = (
+            db.conn()
+            .execute("SELECT COUNT(*) AS n FROM clips WHERE stream_id=?", (row["id"],))
+            .fetchone()
+        )
+        last = (
+            db.conn()
+            .execute(
+                "SELECT score, created_at FROM clips WHERE stream_id=? "
+                "ORDER BY created_at DESC LIMIT 1",
+                (row["id"],),
+            )
+            .fetchone()
+        )
         streams.append(
             {
                 "slug": row["slug"],
@@ -120,9 +126,7 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
     clips = [_clip_row(r, db) for r in db.clips(limit=40)]
 
     logs = []
-    for r in db.conn().execute(
-        "SELECT ts, slug, level, msg FROM log ORDER BY id DESC LIMIT 60"
-    ):
+    for r in db.conn().execute("SELECT ts, slug, level, msg FROM log ORDER BY id DESC LIMIT 60"):
         logs.append(
             {
                 "time": time.strftime("%H:%M:%S", time.localtime(r["ts"])),
@@ -139,8 +143,7 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
             "msg": r["msg"],
         }
         for r in db.conn().execute(
-            "SELECT ts, slug, msg FROM log WHERE msg LIKE 'candidato%' "
-            "ORDER BY id DESC LIMIT 40"
+            "SELECT ts, slug, msg FROM log WHERE msg LIKE 'candidato%' ORDER BY id DESC LIMIT 40"
         )
     ]
 
@@ -177,12 +180,16 @@ def _auto_publish(cfg: Any) -> dict[str, Any]:
 
 def _published_today(db: DB) -> int:
     try:
-        row = db.conn().execute(
-            "SELECT COUNT(*) AS c FROM clips WHERE published IS NOT NULL"
-            " AND json_extract(published,'$.state')='done'"
-            " AND json_extract(published,'$.at') >= ?",
-            (_start_of_day(),),
-        ).fetchone()
+        row = (
+            db.conn()
+            .execute(
+                "SELECT COUNT(*) AS c FROM clips WHERE published IS NOT NULL"
+                " AND json_extract(published,'$.state')='done'"
+                " AND json_extract(published,'$.at') >= ?",
+                (_start_of_day(),),
+            )
+            .fetchone()
+        )
         return int(row["c"] or 0)
     except Exception:
         return 0
@@ -196,9 +203,11 @@ def _start_of_day() -> float:
 def _cost(cfg: Any, db: DB, since: float) -> dict[str, Any]:
     summary = db.cost_summary(since)
     usd = summary["usd"]
-    clips = db.conn().execute(
-        "SELECT COUNT(*) c FROM clips WHERE created_at >= ?", (since,)
-    ).fetchone()["c"]
+    clips = (
+        db.conn()
+        .execute("SELECT COUNT(*) c FROM clips WHERE created_at >= ?", (since,))
+        .fetchone()["c"]
+    )
     return {
         **summary,
         "brl": round(usd * float(cfg["pricing"].get("brl_per_usd", 5.4)), 2),

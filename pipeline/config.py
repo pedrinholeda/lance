@@ -45,7 +45,8 @@ DEFAULTS: dict[str, Any] = {
     "llm": {"cooldown_s": 180, "providers": []},
     "classify": {
         "min_score": 7.0,
-        "frames": 6,        "mode": "cascade",
+        "frames": 6,
+        "mode": "cascade",
         "jev": {
             "enabled": True,
             "model": "typesafe/jev-1.14",
@@ -111,7 +112,8 @@ DEFAULTS: dict[str, Any] = {
         "run_every_hours": 6,
     },
     "branding": {
-        "logo": "branding/logo.png",        "logo_width": 220,
+        "logo": "branding/logo.png",
+        "logo_width": 220,
         "logo_position": "tr",
         "handle": "",
         "cta": "SEGUE PRA MAIS",

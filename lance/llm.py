@@ -38,10 +38,7 @@ class LLMRouter:
         self.cooldown_s = cooldown_s
         self._down_until: dict[str, float] = {}
         if self.providers:
-            log(
-                "[llm] providers: "
-                + ", ".join(f"{p.name}({p.model})" for p in self.providers)
-            )
+            log("[llm] providers: " + ", ".join(f"{p.name}({p.model})" for p in self.providers))
         else:
             log("[llm] nenhum provider configurado -> classificacao heuristica")
 

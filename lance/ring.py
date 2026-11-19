@@ -54,9 +54,7 @@ class RingBuffer:
 
     # -- index ---------------------------------------------------------
     def segments(self) -> list[Path]:
-        return sorted(
-            self.root.glob("seg_*.ts"), key=lambda p: p.name
-        )
+        return sorted(self.root.glob("seg_*.ts"), key=lambda p: p.name)
 
     def gc(self) -> int:
         """Remove segmentos mais antigos que keep_seconds. Devolve quantos saiu."""

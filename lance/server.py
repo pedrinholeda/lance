@@ -398,6 +398,7 @@ def _cookie(token: str, secure: bool, max_age: int) -> str:
 
 def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
     out_dir = cfg.out_dir.resolve()
+
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -514,11 +515,17 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 try:
                     payload = json.loads(body or b"{}")
                     report = run_purge(cfg, db, dry_run=bool(payload.get("dry_run")))
-                    self._send(200, json.dumps(report, ensure_ascii=False).encode(),
-                               "application/json; charset=utf-8")
+                    self._send(
+                        200,
+                        json.dumps(report, ensure_ascii=False).encode(),
+                        "application/json; charset=utf-8",
+                    )
                 except Exception as exc:
-                    self._send(500, json.dumps({"error": str(exc)}).encode(),
-                               "application/json; charset=utf-8")
+                    self._send(
+                        500,
+                        json.dumps({"error": str(exc)}).encode(),
+                        "application/json; charset=utf-8",
+                    )
                 return
 
             mtpl = re.match(r"^/api/templates/([^/]+)$", path)
@@ -533,8 +540,11 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     db.set_template(unquote(mstpl.group(1)), payload.get("template"))
                     self._send(200, b'{"ok":true}', "application/json; charset=utf-8")
                 except Exception as exc:
-                    self._send(400, json.dumps({"ok": False, "error": str(exc)}).encode(),
-                               "application/json; charset=utf-8")
+                    self._send(
+                        400,
+                        json.dumps({"ok": False, "error": str(exc)}).encode(),
+                        "application/json; charset=utf-8",
+                    )
                 return
 
             m = re.match(r"^/api/clip/(\d+)/feedback$", path)
@@ -584,12 +594,18 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 platform = payload.get("platform") or None
                 slug, sid = add(db, url, platform, title)
             except ValueError as exc:
-                self._send(400, json.dumps({"ok": False, "error": str(exc)}).encode(),
-                           "application/json; charset=utf-8")
+                self._send(
+                    400,
+                    json.dumps({"ok": False, "error": str(exc)}).encode(),
+                    "application/json; charset=utf-8",
+                )
                 return
             except Exception as exc:
-                self._send(500, json.dumps({"ok": False, "error": str(exc)}).encode(),
-                           "application/json; charset=utf-8")
+                self._send(
+                    500,
+                    json.dumps({"ok": False, "error": str(exc)}).encode(),
+                    "application/json; charset=utf-8",
+                )
                 return
             out = json.dumps({"ok": True, "slug": slug, "id": sid}).encode()
             self._send(200, out, "application/json; charset=utf-8")
@@ -618,16 +634,22 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 cfg_path = ROOT / "config.json"
                 current = load_json(cfg_path, {}) or {}
                 if not delete_template(current, name):
-                    self._send(400, b'{"ok":false,"error":"template default"}',
-                               "application/json; charset=utf-8")
+                    self._send(
+                        400,
+                        b'{"ok":false,"error":"template default"}',
+                        "application/json; charset=utf-8",
+                    )
                     return
                 cfg_path.write_text(
                     json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8"
                 )
                 cfg.data = current
             except Exception as exc:
-                self._send(400, json.dumps({"ok": False, "error": str(exc)}).encode(),
-                           "application/json; charset=utf-8")
+                self._send(
+                    400,
+                    json.dumps({"ok": False, "error": str(exc)}).encode(),
+                    "application/json; charset=utf-8",
+                )
                 return
             self._send(200, b'{"ok":true}', "application/json; charset=utf-8")
 
@@ -646,13 +668,14 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     (ROOT / "config.json.bak").write_text(
                         path.read_text(encoding="utf-8"), encoding="utf-8"
                     )
-                path.write_text(
-                    json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8"
-                )
+                path.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
                 cfg.data = merged
             except Exception as exc:
-                self._send(400, json.dumps({"ok": False, "error": str(exc)}).encode(),
-                           "application/json; charset=utf-8")
+                self._send(
+                    400,
+                    json.dumps({"ok": False, "error": str(exc)}).encode(),
+                    "application/json; charset=utf-8",
+                )
                 return
             self._send(200, b'{"ok":true}', "application/json; charset=utf-8")
 
@@ -689,8 +712,11 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 save_template(path, current, name, payload or {})
                 cfg.data = load_json(path, {}) or {}
             except Exception as exc:
-                self._send(400, json.dumps({"ok": False, "error": str(exc)}).encode(),
-                           "application/json; charset=utf-8")
+                self._send(
+                    400,
+                    json.dumps({"ok": False, "error": str(exc)}).encode(),
+                    "application/json; charset=utf-8",
+                )
                 return
             self._send(200, b'{"ok":true}', "application/json; charset=utf-8")
 

@@ -209,14 +209,22 @@ def detect(
         except Exception:
             continue
         boxes: list[dict[str, float]] = []
-        for f in (faces if faces is not None else []):
+        for f in faces if faces is not None else []:
             fx, fy, fw, fh = (float(v) * scale for v in f[:4])
             cx, cy = fx + fw / 2, fy + fh / 2
             if fw < 0.02 * W or fw > 0.5 * W:  # ignora ruido e rosto gigante
                 continue
             boxes.append(
-                {"x": fx, "y": fy, "w": fw, "h": fh, "cx": cx, "cy": cy,
-                 "conf": float(f[-1]), "frame": idx}
+                {
+                    "x": fx,
+                    "y": fy,
+                    "w": fw,
+                    "h": fh,
+                    "cx": cx,
+                    "cy": cy,
+                    "conf": float(f[-1]),
+                    "frame": idx,
+                }
             )
         per_frame.append(boxes)
 
@@ -258,7 +266,10 @@ def detect(
                 "edge": _near_edge(center, W, H),
                 "corner": _in_corner(center, W, H),
                 "spread": round(spread, 1),
-                "x": fx, "y": fy, "w": fw, "h": fh,
+                "x": fx,
+                "y": fy,
+                "w": fw,
+                "h": fh,
                 "conf": statistics.fmean(b["conf"] for b in cluster),
             }
         )
@@ -315,9 +326,7 @@ def detect(
     return rect
 
 
-def _rect_from_cluster(
-    c: dict[str, Any], pad: float, W: int, H: int
-) -> dict[str, float]:
+def _rect_from_cluster(c: dict[str, Any], pad: float, W: int, H: int) -> dict[str, float]:
     side = min(max(c["w"], c["h"]) * pad, 0.5 * W)
     cx = c["x"] + c["w"] / 2
     cy = c["y"] + c["h"] / 2
@@ -390,7 +399,9 @@ def confirm(
 
     candidates: list[dict[str, Any]] = [rect]
     for alt in rect.get("alternates") or []:
-        candidates.append({**alt, "source_w": rect.get("source_w"), "source_h": rect.get("source_h")})
+        candidates.append(
+            {**alt, "source_w": rect.get("source_w"), "source_h": rect.get("source_h")}
+        )
 
     tmp = video.parent / "_facecam_confirm"
     if tmp.exists():

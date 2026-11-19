@@ -86,8 +86,12 @@ def purge(cfg: Any, db: DB, dry_run: bool = False) -> dict[str, Any]:
 
         report["clips_removed"] += 1
         report["bytes_freed"] += _size(path)
-        for extra in (path.with_suffix(".jpg"), path.with_suffix(".json"),
-                      path.with_suffix(".txt"), path.with_suffix(".ass")):
+        for extra in (
+            path.with_suffix(".jpg"),
+            path.with_suffix(".json"),
+            path.with_suffix(".txt"),
+            path.with_suffix(".ass"),
+        ):
             report["bytes_freed"] += _size(extra)
             if not dry_run and extra.exists():
                 try:

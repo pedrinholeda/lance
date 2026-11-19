@@ -1,11 +1,11 @@
 #!/usr/bin/env python
 """CLI do sistema de cortes para lives.
 
-  python lance.py add --url https://www.twitch.tv/canal
-  python lance.py run
-  python lance.py clips
-  python lance.py doctor
-  python lance.py selftest
+python lance.py add --url https://www.twitch.tv/canal
+python lance.py run
+python lance.py clips
+python lance.py doctor
+python lance.py selftest
 """
 
 from __future__ import annotations
@@ -129,9 +129,11 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
         except FileNotFoundError as exc:
             check(exe, False, str(exc))
 
-    check("streamlink (opcional, mas melhor p/ twitch)",
-          __import__("lance.capture", fromlist=["streamlink_cmd"]).streamlink_cmd() is not None,
-          "pip install streamlink")
+    check(
+        "streamlink (opcional, mas melhor p/ twitch)",
+        __import__("lance.capture", fromlist=["streamlink_cmd"]).streamlink_cmd() is not None,
+        "pip install streamlink",
+    )
     try:
         import yt_dlp  # noqa: F401
 
@@ -150,8 +152,11 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
         from lance.facecam import ensure_model
 
         model = ensure_model()
-        check(f"facecam: opencv {cv2.__version__} + YuNet", bool(model),
-              "sem modelo a deteccao de facecam fica desligada")
+        check(
+            f"facecam: opencv {cv2.__version__} + YuNet",
+            bool(model),
+            "sem modelo a deteccao de facecam fica desligada",
+        )
     except Exception:
         check("facecam: opencv-python-headless", False, "pip install opencv-python-headless")
 
@@ -376,10 +381,14 @@ def cmd_queue(cfg: Config, args: argparse.Namespace) -> int:
         results = run_queue(db, cfg, limit=args.limit)
         print(_json.dumps(results, indent=2, ensure_ascii=False))
         return 0
-    rows = db.conn().execute(
-        "SELECT id, clip_id, state, attempts, next_try, publish_at, error"
-        " FROM publish_queue ORDER BY id DESC LIMIT 20"
-    ).fetchall()
+    rows = (
+        db.conn()
+        .execute(
+            "SELECT id, clip_id, state, attempts, next_try, publish_at, error"
+            " FROM publish_queue ORDER BY id DESC LIMIT 20"
+        )
+        .fetchall()
+    )
     if not rows:
         print("fila vazia")
         return 0
@@ -387,8 +396,10 @@ def cmd_queue(cfg: Config, args: argparse.Namespace) -> int:
 
     for r in rows:
         when = _t.strftime("%d/%m %H:%M", _t.localtime(r["next_try"]))
-        print(f"#{r['id']} clipe {r['clip_id']} {r['state']:<10} tent {r['attempts']} prox {when}"
-              + (f" | {r['error'][:50]}" if r["error"] else ""))
+        print(
+            f"#{r['id']} clipe {r['clip_id']} {r['state']:<10} tent {r['attempts']} prox {when}"
+            + (f" | {r['error'][:50]}" if r["error"] else "")
+        )
     return 0
 
 
@@ -459,14 +470,19 @@ def cmd_facecam(cfg: Config, args: argparse.Namespace) -> int:
             print(f"sem buffer suficiente para {args.slug} (a live esta rodando?)")
             return 1
 
-    rect = detect(window, samples=int(cfg["facecam"].get("samples", 20)),
-                  pad=float(cfg["facecam"].get("pad", 2.6)))
+    rect = detect(
+        window,
+        samples=int(cfg["facecam"].get("samples", 20)),
+        pad=float(cfg["facecam"].get("pad", 2.6)),
+    )
     if not rect:
         print("nenhuma facecam detectada (rosto nao aparece ou nao esta num canto)")
         return 1
 
-    print(f"facecam: x={rect['x']:.0f} y={rect['y']:.0f} "
-          f"lado={rect['w']:.0f}px  confianca={rect['confidence']}")
+    print(
+        f"facecam: x={rect['x']:.0f} y={rect['y']:.0f} "
+        f"lado={rect['w']:.0f}px  confianca={rect['confidence']}"
+    )
     if not args.file:
         cache = FacecamCache(cfg.work_dir / args.slug, cfg["facecam"])
         cache.current = rect
@@ -496,9 +512,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_run = sub.add_parser("run", help="roda o supervisor")
     p_run.add_argument("--only", default=None)
-    p_run.add_argument(
-        "--source", default=None, help="override: arquivo/lavfi no lugar do stream"
-    )
+    p_run.add_argument("--source", default=None, help="override: arquivo/lavfi no lugar do stream")
     p_run.add_argument("--once", action="store_true", help="roda por um ciclo e sai")
     p_run.add_argument("--minutes", type=float, default=None, help="duracao maxima")
 

@@ -49,9 +49,7 @@ def next_slot(cfg: dict[str, Any], now: float | None = None) -> float | None:
     # nenhum sobrou hoje: primeiro horario de amanha
     from datetime import timedelta
 
-    tomorrow = (base + timedelta(days=1)).replace(
-        hour=hours[0], minute=0, second=0, microsecond=0
-    )
+    tomorrow = (base + timedelta(days=1)).replace(hour=hours[0], minute=0, second=0, microsecond=0)
     return tomorrow.timestamp()
 
 
@@ -181,11 +179,18 @@ def run_queue(db: DB, cfg: dict[str, Any], limit: int = 3) -> list[dict[str, Any
             else:
                 wait = retry_base * (2 ** (attempts - 1)) * 60
                 db.finish_job(job["id"], "queued", msg, next_try=time.time() + wait)
-                _mark(db, row["id"], {
-                    "state": "queued", "error": msg,
-                    "retry_in_min": round(wait / 60), "attempts": attempts, "at": time.time(),
-                })
-                log(f"[publish] clipe {row['id']} falhou, nova tentativa em {wait/60:.0f} min")
+                _mark(
+                    db,
+                    row["id"],
+                    {
+                        "state": "queued",
+                        "error": msg,
+                        "retry_in_min": round(wait / 60),
+                        "attempts": attempts,
+                        "at": time.time(),
+                    },
+                )
+                log(f"[publish] clipe {row['id']} falhou, nova tentativa em {wait / 60:.0f} min")
             results.append({"clip": row["id"], "ok": False, "error": msg})
             continue
 
@@ -200,7 +205,10 @@ def run_queue(db: DB, cfg: dict[str, Any], limit: int = 3) -> list[dict[str, Any
 
 # -- compatibilidade --------------------------------------------------
 def publish_clip(
-    db: DB, cfg: dict[str, Any], clip_id: int, privacy: str | None = None,
+    db: DB,
+    cfg: dict[str, Any],
+    clip_id: int,
+    privacy: str | None = None,
     background: bool = True,
 ) -> dict[str, Any]:
     """Enfileira; com background=False processa na hora (CLI)."""

@@ -259,16 +259,29 @@ def classify(
     gate: dict[str, Any] | None = None
 
     if mode in ("cascade", "jev") and jev_cfg.get("enabled") and jev.ready():
-        gate = _jev_gate(
-            transcript, signals, duration, frames, has_facecam, jev_cfg
-        )
+        gate = _jev_gate(transcript, signals, duration, frames, has_facecam, jev_cfg)
         if gate is not None and mode == "jev":
-            return {**FALLBACK, **gate, "title": "", "hook": "", "caption": "",
-                    "hashtags": [], "judge": "jev"}
+            return {
+                **FALLBACK,
+                **gate,
+                "title": "",
+                "hook": "",
+                "caption": "",
+                "hashtags": [],
+                "judge": "jev",
+            }
         if gate is not None and not gate["keep"]:
             # reprovado no gate: nao paga LLM
-            return {**FALLBACK, **gate, "title": "", "hook": "", "caption": "",
-                    "hashtags": [], "judge": "jev", "_usage": None}
+            return {
+                **FALLBACK,
+                **gate,
+                "title": "",
+                "hook": "",
+                "caption": "",
+                "hashtags": [],
+                "judge": "jev",
+                "_usage": None,
+            }
 
     if not router:
         return {**FALLBACK, **(gate or {})}
@@ -288,8 +301,16 @@ def classify(
     except Exception as exc:
         # LLM caiu: se o gate do Jev aprovou, ainda vale entregar o corte sem copy
         if gate and gate.get("keep"):
-            return {**FALLBACK, **gate, "title": "", "hook": "", "caption": "",
-                    "hashtags": [], "judge": "jev", "why": gate["why"] + " (llm falhou)"}
+            return {
+                **FALLBACK,
+                **gate,
+                "title": "",
+                "hook": "",
+                "caption": "",
+                "hashtags": [],
+                "judge": "jev",
+                "why": gate["why"] + " (llm falhou)",
+            }
         return {**FALLBACK, "why": f"llm falhou: {exc}"}
 
     merged = dict(FALLBACK)
@@ -358,7 +379,7 @@ def choose_bounds(
 
     if end - start < min_s:
         missing = min_s - (end - start)
-        end = min(ctx_len, end + missing)          # estende o fim primeiro
+        end = min(ctx_len, end + missing)  # estende o fim primeiro
         start = max(0.0, start - (min_s - (end - start)))
     if end - start > max_s:
         end = start + max_s
@@ -367,9 +388,7 @@ def choose_bounds(
 
 
 def heuristic(signals: dict[str, float], peak_rel: float) -> dict[str, Any]:
-    z = max(
-        signals.get("loudness", 0.0), signals.get("chat", 0.0) * 0.8
-    )
+    z = max(signals.get("loudness", 0.0), signals.get("chat", 0.0) * 0.8)
     score = max(0.0, min(10.0, 3.0 + z * 1.4))
     return {
         **FALLBACK,
