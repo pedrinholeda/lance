@@ -93,6 +93,13 @@ devolve `start_s`/`end_s` do trecho que vale a pena. Depois o código ancora os 
 2. **piso** `min_clip_s` (10s): se o modelo pedir menos, estende.
 3. **teto** `max_clip_s` (37s): se pedir mais, corta.
 
+Se o modelo não devolver limites (juiz Jev sozinho, ou o LLM fora do ar), o corte vai de
+`pre_roll_s` (10s) antes a `post_roll_s` (20s) depois do pico, com os mesmos três ajustes.
+
+A resposta do modelo é conferida antes de usar: `"keep": "false"` em texto vale como
+reprovado, nota com vírgula (`"8,5"`) é lida como número, nota fora de 0 a 10 é limitada, e
+o que não dá para ler vira reprovado em vez de derrubar o ciclo.
+
 ## Enquadramento e facecam
 
 `render.mode`: `pad_blur` (nada é cortado, barras desfocadas) ou `crop` (zoom 9:16 que
