@@ -1,730 +1,253 @@
-# lance — cortes automáticos de live
+<h1 align="center">lance</h1>
 
-> Fork do [cortai](https://github.com/hadagalberto/cortai). Veja [Origem e licença](#origem-e-licença)
-> e o que está mudando em [docs/ROADMAP.md](docs/ROADMAP.md).
+<p align="center">
+  <em>Assiste suas lives, acha o lance e entrega o corte vertical pronto para postar.</em>
+</p>
 
-Assiste N lives ao mesmo tempo, guarda os últimos minutos em disco, escuta o áudio,
-transcreve, classifica o momento com LLM (vendo frames), corta em vertical com legenda
-e publica no YouTube.
+<p align="center">
+  <a href="https://github.com/pedrinholeda/lance/actions/workflows/ci.yml"><img src="https://github.com/pedrinholeda/lance/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-blue" alt="Licença MIT"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="Python 3.10+">
+</p>
+
+Live boa tem um ou dois momentos por hora que viram corte. Achar esses momentos é
+assistir a live inteira, e cortar, legendar e postar é mais meia hora por clipe.
+
+O lance faz isso sozinho, em várias lives ao mesmo tempo. Ele ouve o áudio e lê o chat em
+tempo real e, quando algo explode, transcreve o trecho, mostra alguns frames para um modelo
+de IA decidir se vale e corta em 9:16, com legenda palavra por palavra, facecam e a sua
+marca. Se você quiser, publica no YouTube.
+
+> Fork do [cortai](https://github.com/hadagalberto/cortai). Veja [Origem e licença](#origem-e-licença).
+
+## O que faz
+
+**Assiste**
+- Várias lives ao mesmo tempo: Twitch, YouTube e Kick, uma thread por live
+- Guarda os últimos 10 minutos em disco, sem re-encode
+- Chat da Twitch por IRC anônimo, sem login; YouTube e Kick por chat-downloader
+- Live nova ou parada pelo painel, sem reiniciar nada
+
+**Decide**
+- Um gate grátis de áudio e chat descarta ~90% do tempo antes de qualquer API
+- Só o candidato é transcrito e julgado por um modelo barato (Jev)
+- Só o que o Jev aprova vai para o LLM de visão, que dá a nota, escolhe onde começa e
+  termina o corte e escreve título, gancho e hashtags
+- Clipe repetido não sai duas vezes, nem depois de reiniciar
+- Custo medido de verdade em cada chamada: ~US$ 1,80/dia em 5 lives
+
+**Corta**
+- Vertical 1080x1920, com o corte ancorado no começo e no fim da fala
+- Legenda karaokê: 2–3 palavras por vez, a palavra falada acende
+- Facecam detectada sozinha e conferida em cada clipe; o modelo escolhe o layout
+  (`pip`, `face` ou `game`)
+- Logo, @ e chamada por canal, com templates
+
+**Publica**
+- Fila para o YouTube com agendamento por horário e nova tentativa com espera crescente
+- Publicação automática a partir de uma nota mínima
+- Ou pegue os arquivos (`.mp4`, `.txt`, `.json`) e use o seu postador
+
+**Painel**
+- Preview ao vivo de cada live, candidatos com a justificativa do modelo, clipes com
+  player, 👍/👎 para medir a precisão, custo do dia e todas as configurações
+
+## Como funciona
+
+```mermaid
+flowchart LR
+  LIVE["live"] --> RING[("últimos<br/>10 min")] --> GATE{"áudio + chat<br/>grátis"}
+  GATE -- "~10% do tempo" --> ASR["transcrição"] --> JEV{"juiz barato"}
+  JEV -- aprovado --> LLM["LLM vê frames<br/>+ texto"] --> RENDER["corte 9:16<br/>legenda + facecam"] --> PUB["YouTube<br/>ou seu postador"]
+```
+
+Cada etapa só roda no que passou pela anterior, e elas ficam mais caras da esquerda para
+a direita. É isso que mantém o custo baixo. A arquitetura completa está em
+[docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md).
+
+## Instalação
+
+Precisa de **Python 3.10+**, **ffmpeg com libass** e uma chave do
+**[OpenRouter](https://openrouter.ai)**, que resolve transcrição, juiz e LLM.
+
+### Docker (recomendado para VPS)
 
 ```bash
 git clone https://github.com/pedrinholeda/lance.git
 cd lance
+cp .env.example .env                          # preencha OPENROUTER_API_KEY e PANEL_PASSWORD
+docker compose up -d --build
 ```
 
-Precisa de **Python 3.10+**, **ffmpeg com libass** e uma chave do **OpenRouter**.
-Passo a passo em [Instalação](#instalação).
+Painel em `http://SEU_IP:8787`. `work/`, `out/`, `config.json` e `branding/` ficam montados
+como volume: você edita na máquina, não dentro do container.
 
-## Como funciona
-
-```
-ㅤ
-  stream (twitch/youtube)                         .----------------------.
-        |                                         |  DADO PARA O POST    |
-        v                                         |  .mp4 + .txt + .json |
-  [streamlink resolve url]                        '----------+-----------'
-        |                                                    ^
-        v                                                    |
-  [ffmpeg segmenta 6s] -> ring/ (buffer circular 10 min)     |
-        |                                                    |
-        v                                    keep + score>=7 |
-  [janela deslizante de 60s]                                  |
-        |                                                     |
-        +--> [gate de áudio+chat]  peaks por z-score ----------+
-                     |                                        ^
-                     |  só o candidato (~10% do tempo)        |
-                     v                                        |
-        [ASR scribe-v2] -> texto + gate Jev -> [LLM vê 6 frames + texto]
-                                                  OpenRouter
-```
-
-Só olha o trecho que passou do gate. É o que mantém o custo em ~US$1,80/dia em 5 lives
-em vez de ~US$40.
-
-## Instalação
-
-### Opção A — Docker (recomendado para VPS)
+### Direto na máquina
 
 ```bash
-cp .env.example .env          # preencha OPENROUTER_API_KEY
-echo "PANEL_PASSWORD=troque-essa-senha" >> .env
-docker compose build
-docker compose up -d
-```
-
-Painel em `http://SEU_IP:8787`. `work/`, `out/`, `config.json` e `branding/` ficam
-montados como volume — você edita na máquina, não dentro do container.
-
-### Opção B — direto na máquina
-
-Sem Docker. Quatro passos, uns 10 minutos na primeira vez.
-
-#### 1. Python 3.10 ou mais novo
-
-**Windows** — abra o PowerShell e rode:
-
-```powershell
-winget install Python.Python.3.12
-```
-
-Ou baixe em https://www.python.org/downloads/ — **marque a caixa "Add python.exe to
-PATH"** na primeira tela. Sem isso o terminal não acha o comando depois.
-
-**Ubuntu/Debian:**
-
-```bash
-sudo apt update && sudo apt install -y python3 python3-venv python3-pip
-```
-
-**macOS:** `brew install python@3.12`
-
-Confira (feche e reabra o terminal antes):
-
-```powershell
-python --version      # no Linux/macOS pode ser python3 --version
-```
-
-#### 2. Ambiente virtual (não pule)
-
-Isola as bibliotecas do projeto e evita conflito com o resto da máquina.
-
-```powershell
-cd caminho\do\lives
+git clone https://github.com/pedrinholeda/lance.git
+cd lance
 python -m venv .venv
-.\.venv\Scripts\activate        # Windows PowerShell
-```
-
-```bash
-python3 -m venv .venv && source .venv/bin/activate   # Linux/macOS
-```
-
-O terminal passa a mostrar `(.venv)` no começo da linha. **Toda vez que abrir um
-terminal novo para usar o sistema, ative de novo.**
-
-#### 3. Dependências
-
-```powershell
-pip install --upgrade pip
+.venv\Scripts\activate                        # Windows · source .venv/bin/activate no Linux/macOS
 pip install -r requirements.txt
+copy .env.example .env                        # cp no Linux/macOS; preencha OPENROUTER_API_KEY
+python lance.py doctor                        # diz exatamente o que falta
 ```
 
-Leva 1–3 minutos. O que está sendo instalado:
+Sem Python ou ffmpeg:
 
-| pacote | para quê |
-|---|---|
-| `numpy` | análise de áudio (FFT) |
-| `requests` | chamadas de API |
-| `yt-dlp`, `streamlink` | puxar a live |
-| `chat-downloader` | chat do YouTube/Kick (Twitch usa IRC nativo) |
-| `opencv-python-headless` | detectar a facecam |
-| `google-api-python-client`, `google-auth-oauthlib` | publicar no YouTube |
+| sistema | Python | ffmpeg |
+|---|---|---|
+| Windows | `winget install Python.Python.3.12` (marque "Add to PATH") | `winget install Gyan.FFmpeg` |
+| Ubuntu/Debian | `sudo apt install python3 python3-venv python3-pip` | `sudo apt install ffmpeg` |
+| macOS | `brew install python@3.12` | `brew install ffmpeg` |
 
-#### 4. ffmpeg
+Feche e reabra o terminal depois de instalar, para entrar no PATH.
 
-O sistema **não funciona sem** — é ele que corta e monta o vídeo.
-
-```powershell
-winget install Gyan.FFmpeg        # Windows
-```
+## Primeiro uso
 
 ```bash
-sudo apt install -y ffmpeg        # Ubuntu/Debian
-brew install ffmpeg               # macOS
+python lance.py add --url https://www.twitch.tv/canal1
+python lance.py run                 # todas as lives ativas
+python lance.py serve               # painel em http://127.0.0.1:8787
 ```
 
-Feche e reabra o terminal para o `ffmpeg` entrar no PATH.
+Os clipes saem em `out/AAAA-MM-DD/<live>/<live>_HHMMSS_<nota>.mp4`, com um `.txt` (título,
+legenda e hashtags) e um `.json` (metadados) ao lado.
 
-#### 5. Conferir
+| comando | faz |
+|---|---|
+| `add --url URL` · `rm` · `list` | cadastra, para e lista lives |
+| `run [--only live] [--minutes N]` | roda o supervisor |
+| `serve [--host 0.0.0.0]` | painel web |
+| `clips` | lista o que saiu |
+| `publish --clip ID` · `queue [--drain]` | publica e mostra a fila do YouTube |
+| `facecam live` | testa a detecção da facecam |
+| `purge [--dry-run]` | limpeza de disco |
+| `doctor` · `selftest` | confere o ambiente · teste de ponta a ponta sem rede |
+| `passwd` | senha do painel |
 
-```powershell
-copy .env.example .env     # depois edite e ponha a OPENROUTER_API_KEY
-python lance.py doctor
+Os primeiros candidatos com nota baixa são o classificador trabalhando: ele está dizendo
+"isso não presta" e evitando lixo no seu canal.
+
+## Configuração
+
+Pelo painel (*configurações*) ou no `config.json`. Qualquer chave também aceita override
+por ambiente: `LANCE_MOMENTS__PEAK_Z=1.7`. As três que mais importam:
+
+| chave | padrão | efeito |
+|---|---|---|
+| `moments.peak_z` | 1.3 | sensibilidade do gate. Mais alto = menos candidatos e menos custo |
+| `classify.min_score` | 7.0 | nota mínima do clipe. 8+ é seco, 6 é spam |
+| `publish.auto` / `auto_min_score` | `false` / 7.5 | publica sozinho a partir dessa nota |
+
+Todas as chaves, os modelos e como trocar, custo e CPU estão em
+[docs/CONFIGURACAO.md](docs/CONFIGURACAO.md). Para publicar no YouTube, siga
+[docs/YOUTUBE.md](docs/YOUTUBE.md) (seis passos, uma vez só).
+
+## Acesso pela rede
+
+Na sua máquina o painel abre em `127.0.0.1` sem senha. Para abrir de outro computador:
+
+```bash
+python lance.py passwd
+python lance.py serve --host 0.0.0.0
 ```
 
-Se aparecer tudo `[OK]`, está pronto. `doctor` diz exatamente o que falta.
+Sem senha configurada, o painel gera uma e imprime no console na primeira vez que sobe
+exposto. A sessão é um cookie `HttpOnly; SameSite=Strict` assinado, de 12h; cinco erros
+bloqueiam o IP por 5 minutos. Na internet, coloque um proxy com HTTPS na frente (nginx,
+Caddy) e rode com `--secure-cookie`.
 
-### Se der erro
+## Integrar com o seu postador
+
+1. **Pasta**: varra `out/**/*.json` (`title`, `hook`, `caption`, `hashtags`, `start_ts`,
+   `end_ts`, `score`), poste e marque como enviado.
+2. **SQLite**: `SELECT ... FROM clips WHERE status='rendered'` em `work/lance.db`, depois
+   `UPDATE clips SET status='published'`.
+3. **Python**: em `lance/worker.py`, depois de `db.add_clip`, chame o seu módulo.
+
+O clipe é gravado e registrado antes de qualquer postagem; nada aqui bloqueia.
+
+## Perguntas frequentes
+
+**Quanto custa?**
+Numa live calma, ~26 candidatos por hora, que dá ~US$ 1,80/dia em 5 lives. O custo está na
+triagem, não no clipe. Fora a API, 5 lives 1080p60 baixam ~72 GB/dia. Detalhe por etapa
+em [docs/CONFIGURACAO.md](docs/CONFIGURACAO.md#custo).
+
+**Precisa de GPU?**
+Não. O render de um clipe de 18s leva 4–9s de CPU, e 5 lives com 1 clipe/hora cada usam
+menos de meia CPU. GPU não ajuda: o gargalo é o filtergraph, não o encode.
+
+**Só funciona com GTA?**
+Funciona com qualquer live, mas o prompt de hoje foi afinado para GTA. Ele fica em
+`lance/prompts/` e o plano é ter prompt por canal ([roadmap](docs/ROADMAP.md)).
+
+**O modelo vê o vídeo?**
+Vê alguns frames do trecho, a transcrição e os sinais de áudio e chat. Acerta reação com
+contexto, mas pode perder algo que só aparece em movimento.
+
+**Posso clipar qualquer canal?**
+Tecnicamente sim, mas o direito sobre a live é do streamer. A regra do projeto: **só
+clipe canal que autoriza**. Muitos têm programa de clipping, alguns pagam por view, outros
+proíbem. Twitch, a política do jogo e a regra de "conteúdo reutilizado" do YouTube valem
+para o que você publica. O lance não verifica permissão; essa parte é sua.
+
+## Solução de problemas
 
 | mensagem | causa | solução |
 |---|---|---|
 | `python não é reconhecido` | não entrou no PATH | use `py` no Windows, ou reinstale marcando "Add to PATH" |
-| `pip não é reconhecido` | idem | `python -m pip install ...` |
-| `externally-managed-environment` (Linux) | Python do sistema protegido | crie o venv (passo 2) — não use `--break-system-packages` |
-| `ffmpeg não encontrado` | instalou mas o terminal é antigo | feche e reabra; confira com `ffmpeg -version` |
-| `ModuleNotFoundError` em algum pacote | venv não ativado | rode o passo 2 de novo |
-| `error: Microsoft Visual C++ 14.0 required` | pip velho tentando compilar | `pip install --upgrade pip` e tente de novo |
-
-## Onde fica cada configuração
-
-| arquivo | o que guarda | você edita? |
-|---|---|---|
-| `.env` | chaves de API e senha do painel | sim |
-| `config.json` | ajustes de captura, corte, vídeo, marca, publicação, templates | pelo painel ou à mão |
-| `work/lance.db` | lives cadastradas, clipes, custo, log | não |
-| `work/panel_auth.json` | hash da senha, segredo da sessão | não |
-| `work/youtube_token.json` | token do OAuth do YouTube | não |
-| `work/<live>/facecam.json` | retângulo da facecam detectado | não |
-
-**Por que não tudo no `.env`:** o `.env` é plano (`CHAVE=valor`) e o config é uma
-árvore — templates por canal, listas, objetos aninhados. Além disso o painel **escreve**
-no `config.json`; reescrever `.env` de dentro do app corromperia comentários e citações.
-
-**Mas dá para controlar tudo pelo `.env`** se você quiser: qualquer caminho do config
-aceita override por ambiente, com `LANCE_` na frente e `__` separando os níveis.
-
-```bash
-LANCE_RENDER__MODE=crop
-LANCE_RENDER__KARAOKE_SIZE=110
-LANCE_MOMENTS__PEAK_Z=1.7
-LANCE_PUBLISH__AUTO=true
-LANCE_PUBLISH__AUTO_MIN_SCORE=8
-LANCE_ASR__KEYTERMS=GTA,Trevor,Franklin
-```
-
-Booleano aceita `true/1/on/sim`, lista aceita `a,b,c`, número é convertido sozinho.
-**O que estiver no ambiente vence o `config.json`** — inclusive mudanças salvas pelo
-painel. Use isso para testes e valores fixos; deixe o resto no painel.
-
-## Uso
-
-```powershell
-python lance.py add --url https://www.twitch.tv/canal1
-python lance.py add --url https://www.youtube.com/watch?v=XXXX
-
-python lance.py run                 # roda todas as lives ativas
-python lance.py run --only canal1   # uma só
-python lance.py serve               # painel web em http://127.0.0.1:8787
-python lance.py clips               # lista o que saiu
-python lance.py selftest            # E2E offline, sem chave e sem internet
-```
-
-Saída: `out/YYYY-MM-DD/<slug>/<slug>_HHMMSS_<score>.mp4` + `.txt` (legenda) + `.json`
-(metadados). Estado em `work/lance.db` (SQLite).
-
-## Senha e acesso pela rede (opcional)
-
-Se é tudo na sua máquina, **pule esta seção** — o painel já abre em `127.0.0.1`
-sem senha. Isto só serve se você quiser abrir de outro computador ou celular.
-
-```powershell
-python lance.py passwd                  # define a senha do painel
-python lance.py serve --host 0.0.0.0    # expoe na rede local
-```
-
-Sem senha configurada, o painel **gera uma automaticamente** e imprime no console na
-primeira vez que sobe exposto. Anote: não aparece de novo.
-
-A sessão é um cookie `HttpOnly; SameSite=Strict`, assinado com HMAC, válido por 12h.
-Senha com PBKDF2 (200k iterações). Cinco tentativas erradas bloqueiam o IP por 5 min.
-
-Se um dia isso for para a internet (não só rede local), **TLS deixa de ser opcional**:
-o servidor é HTTP puro e a senha iria em claro. Coloque nginx/caddy na frente com HTTPS
-e rode com `--secure-cookie`.
-
-## Painel
-
-`python lance.py serve` abre `http://127.0.0.1:8787` — só local, sem dependência nova.
-
-- **preview ao vivo** por live: remux dos últimos ~6s do ring a cada 5s (~5s de atraso),
-  sem re-encode. Consome CPU só enquanto a página está aberta.
-- buffer, status no ar (frescor do último segmento) e facecam detectada.
-- **candidatos** com score e a justificativa do LLM — é onde você vê o sistema pensando.
-- **clipes** com thumbnail, layout usado e player.
-- **👍/👎** em cada clipe. Cada voto vira linha rotulada no banco e o painel mostra a
-  precisão (`👍 / (👍+👎)`). É como se mede se o gate está deixando passar ruído.
-
-Se o painel mostrar candidatos com score baixo, isso é o classificador trabalhando:
-ele está dizendo "isso não presta" e evitando lixo no seu canal.
-
-### Cadastrar lives pelo painel
-
-No topo da aba **lives** tem um campo de URL. Cole `https://www.twitch.tv/canal` e
-clique em **adicionar** — o supervisor detecta e começa a capturar **sem reiniciar**.
-O botão **parar** encerra aquela live na hora. O slug é derivado da URL.
-
-## Publicar no YouTube
-
-Seis passos, uma vez só. ~10 minutos.
-
-### 1. Criar o projeto
-
-1. https://console.cloud.google.com/projectcreate
-2. Nome: `cortes` (qualquer coisa) → **Criar**
-3. Confirme que o projeto novo está selecionado no topo da página
-
-### 2. Ativar a API do YouTube
-
-1. https://console.cloud.google.com/apis/library/youtube.googleapis.com
-2. Clique em **Ativar**
-
-Sem isso o upload responde `403` com "API não foi habilitada".
-
-### 3. Tela de consentimento
-
-1. https://console.cloud.google.com/apis/credentials/consent
-2. Tipo de usuário: **Externo** → **Criar**
-3. Preencha só o obrigatório (nome do app, seu e-mail de suporte, seu e-mail) e salve
-4. Em **Usuários de teste**, clique em **Adicionar usuários** e ponha o e-mail da conta
-   que vai postar. Sem isso a autorização falha com "acesso bloqueado".
-
-### 4. Criar a credencial
-
-1. https://console.cloud.google.com/apis/credentials
-2. **Criar credenciais** → **ID do cliente OAuth**
-3. Tipo: **App para computador** → **Criar**
-4. **Baixar JSON**
-5. Renomeie para `client_secret.json` e ponha na **raiz do projeto** (ao lado do `lance.py`)
-
-### 5. Autorizar
-
-```powershell
-python lance.py youtube auth
-python lance.py youtube status    # confere
-```
-
-Abre o navegador, você escolhe a conta, aceita. O token fica em
-`work/youtube_token.json`.
-
-### 6. Publicar
-
-```powershell
-python lance.py publish --clip 15 --privacy unlisted
-```
-
-Ou clique em **publicar no YouTube** no card do clipe. O envio roda em segundo plano,
-o card mostra o progresso e depois o link.
-
-Para publicar sozinho quando o clipe for aprovado:
-
-```json
-"publish": {
-  "auto": true,
-  "auto_min_score": 7.5,
-  "privacy": "unlisted",
-  "category_id": "20"
-}
-```
-
-`auto_min_score` é o **termômetro**: a nota é de 0 a 10, então `7.5` só publica clipe
-de nota 7,5 pra cima. Ajuste pelo painel em *configurações → publicação*. O painel
-mostra o limiar ativo no topo (`auto ≥7.5`), para não passar despercebido.
-
-### Fila, retry e horário de postagem
-
-Publicar não é imediato: vai para uma fila e o supervisor processa a cada 30s.
-
-```json
-"publish": {
-  "schedule_hours": [19, 20],
-  "max_attempts": 5,
-  "retry_minutes": 5
-}
-```
-
-- `schedule_hours` vazio = publica assim que sair. Com `[19, 20]`, o upload é agendado
-  para a próxima 19h ou 20h (usa `publishAt` do YouTube, que exige o vídeo `private`
-  até a hora).
-- Se o upload falhar (rede, cota, token expirado), ele volta para a fila com espera
-  crescente: 5, 10, 20, 40, 80 minutos, até `max_attempts`.
-- Depois disso o clipe fica em `error` com o motivo e o botão **reenviar** no painel.
-
-```powershell
-python lance.py queue            # o que está na fila
-python lance.py queue --drain    # processa os vencidos agora
-```
-
-### Clipes repetidos
-
-Antes de gastar transcrição, o sistema consulta o banco: se o pico já está dentro de um
-clipe existente (sobreposição ≥ 50% do intervalo), ele pula. Isso sobrevive a restart —
-o dedupe em memória não.
-
-### Três coisas que vão te morder
-
-| problema | causa | saída |
-|---|---|---|
-| token morre em ~7 dias | app em modo **Teste** expira o refresh token | publique o app (verificação) ou reautorize |
-| `quotaExceeded` | desde jun/2026 o upload tem balde próprio: **100 envios/dia por projeto** (antes era 1.600 unidades por upload, o que dava 6/dia — guias antigos ainda dizem isso) | espere o reset (meia-noite de Los Angeles) ou divida em mais projetos |
-| `403` na primeira tentativa | API não ativada, ou seu e-mail fora dos usuários de teste | refaça os passos 2 e 3 |
-
-> Relatos de canais novos batendo em `429` por volta de 7 envios/dia mesmo com a cota
-> documentada sobrando (anti-spam de conta nova, não é a cota oficial). Se acontecer,
-> o caminho é verificar o canal e postar em ritmo humano por alguns dias.
-
-### Numa VPS / Docker
-
-O token fica em `work/youtube_token.json`, e `work/` é volume do container — então
-**autorizar na sua máquina já basta** para publicar dentro do Docker:
-
-```bash
-scp work/youtube_token.json usuario@vps:/caminho/lance/work/
-docker compose restart painel
-```
-
-O token carrega o `client_id`/`client_secret` dentro dele; o `client_secret.json` só é
-necessário para autorizar de novo.
-
-Se preferir autorizar de dentro do container, ponha o `client_secret.json` em `work/`
-(é o diretório montado) e libere a porta do retorno do OAuth:
-
-```bash
-docker compose run --rm -p 8080:8080 painel python lance.py youtube auth --port 8080
-```
-
-Não monte o `client_secret.json` na raiz: ele não é necessário lá e sobe junto no build.
-
-## Docker
-
-```bash
-docker compose build
-docker compose up -d
-docker compose logs -f cortes
-```
-
-Sobe dois serviços com a mesma imagem: `cortes` (captura e cortes) e `painel`
-(web em `8787`). O `work/` guarda buffer, banco e tokens; `out/` guarda os clipes.
-
-```bash
-docker compose run --rm painel python lance.py passwd   # definir senha
-docker compose run --rm painel python lance.py youtube auth
-```
-
-Ou defina `PANEL_PASSWORD` no `.env` — o painel usa essa senha na primeira subida.
-O container **se recusa** a abrir em `0.0.0.0` sem senha.
-
-Imagem testada com Debian slim + ffmpeg do apt (tem libass) e opencv-headless.
-
-## Integração com seu postador
-
-Três opções, da mais simples à mais acoplada:
-
-1. **Watcher de diretório** — varra `out/**/*.json`, poste, marque como enviado.
-   Cada `.json` tem `title`, `hook`, `caption`, `hashtags`, `start_ts`, `end_ts`, `score`.
-2. **SQLite** — tabela `clips`. Pegue `WHERE status='rendered'`, depois
-   `UPDATE clips SET status='published', published=? WHERE id=?`.
-3. **Hook Python** — em `lance/worker.py`, após `db.add_clip`, chame seu módulo.
-
-Nada aqui bloqueia: o clipe é gravado e o registro existe antes de qualquer postagem.
-
-## Custo (medido, não estimado)
-
-Cada chamada de ASR e de LLM registra o consumo real da API (segundos de áudio, tokens)
-na tabela `usage`. O painel mostra o acumulado do dia.
-
-Números observados numa live calma de GTA V:
-
-| Etapa | Consumo | Custo |
-|---|---|---|
-| ASR `elevenlabs/scribe-v2` (via OpenRouter) | 22s de áudio | US$ 0,0014 |
-| Juiz Jev | 2.400 tokens | US$ 0,0001 |
-| Copy Gemini 2.5 Flash (só nos aprovados) | 1.600 in + 110 out | US$ 0,0008 |
-
-~26 candidatos/hora numa live calma → **US$ 1,80/dia em 5 lives**. O custo está na
-triagem, não no clipe.
-
-Uma chave (OpenRouter) resolve LLM, juiz e transcrição. `GROQ_API_KEY` é opcional e
-serve só como reserva mais barata.
-
-Alavancas: ASR no Groq (US$ 0,0004/min, 9x mais barato que o scribe); `moments.peak_z`
-mais alto gera menos candidatos; modelo de visão mais barato como primário. Preços em
-`config.json` → `pricing` (edite quando as tabelas mudarem).
-
-Fora a API: 5 lives 1080p60 ≈ 20 Mbps ≈ 72 GB/dia de download.
-
-## Facecam
-
-O sistema acha o quadradinho do streamer sozinho:
-
-1. amostra ~20 frames da janela, detecta rostos com YuNet (OpenCV, CPU, <1s)
-2. agrupa deteccoes por proximidade — o rosto que aparece no mesmo lugar 20 vezes é a facecam
-3. expande rosto → camera (`pad`, padrão 2.6x) e encosta na borda mais próxima
-4. rejeita se não estiver num canto (rosto no meio da tela não é facecam)
-5. cacheia em `work/<slug>/facecam.json` e revalida a cada `facecam.refresh_s` (15 min)
-
-Para conferir/forçar numa live específica:
-
-```powershell
-python lance.py facecam canal1              # lê o buffer da live
-python lance.py facecam --file gravacao.mp4 # ou um arquivo
-```
-
-O LLM então escolhe o enquadramento **por clipe**:
-
-| layout | quando | como fica |
-|---|---|---|
-| `pip` | jogada + reação importam (padrão) | gameplay cheio + facecam ampliada no canto |
-| `face` | a reação É o conteúdo | zoom total na face, fundo desfocado dela mesma |
-| `game` | rosto não reage ou não acrescenta | só gameplay |
-
-No `pip` a facecam original do gameplay é desfocada, para não aparecer duplicada.
-
-Ajustes: `facecam.pad` (3.4) se o recorte pegar muito do jogo ou cortar a cabeça;
-`facecam.min_frame_hits` (0.3) se a detecção falhar em live com o streamer pouco visível;
-`render.pip_scale` / `pip_position` (`tr`,`tl`,`br`,`bl`) / `pip_offset_y` para posicionar.
-
-`facecam.provider` escolhe o motor:
-
-| provider | como funciona | custo |
-|---|---|---|
-| `jev` (padrão) | pergunta à TypeSafe "tem facecam?" + "onde está?" — devolve a caixa real da webcam | US$ 0,0001, ~600ms |
-| `yunet` | YuNet local + heurística de canto e tamanho de rosto | grátis, ~2s |
-
-O `jev` não depende de canto nem de tamanho de rosto, e acha a caixa da câmera, não a
-cara. O `yunet` fica como reserva quando não há chave do OpenRouter.
-
-A detecção roda em resolução nativa (rosto de facecam em 1080p tem ~70px e morre em
-downscale) e descarta rosto que se move muito, rosto grande demais (close de personagem
-em cutscene) e rosto fora de canto. Se nada passar, fica sem facecam — layout `game`.
-
-**Todo clipe aprovado que vai usar a cam é verificado antes de renderizar** — e só esses,
-não os candidatos reprovados. O sistema extrai 3 frames do trecho e checa se há rosto no
-retângulo. Streamers trocam a cam entre gameplay e cutscene; se o retângulo cacheado
-falhar, ele redetecta dentro do próprio trecho e usa a posição nova (só nesse clipe).
-Se nem isso achar, sai como `game` — nunca `pip` no chão.
-
-## Duração do corte
-
-O corte **não é fixo**. Para cada candidato, o modelo recebe uma janela de contexto
-(`context_pre_s` 12s antes + `context_post_s` 25s depois do pico), vê a transcrição e
-devolve `start_s`/`end_s` do trecho que vale a pena.
-
-Depois disso o código ancora os limites:
-
-1. **snap em fala** — o início volta para o começo da frase, o fim avança para o término.
-   Não corta palavra nem reação no meio.
-2. **piso** `min_clip_s` (10s) — se o modelo pedir menos, estende.
-3. **teto** `max_clip_s` (37s) — se pedir mais, corta.
-
-Se o modelo não devolver limites (gate heurístico, Jev puro), usa o fallback
-`pre_roll_s`/`post_roll_s` em volta do pico.
-
-## Legenda
-
-Com timestamp por palavra (scribe-v2), a legenda sai no formato de clipe viral:
-2–3 palavras por vez, grandes, e a palavra que está sendo falada acende em amarelo.
-`karaoke_size` (96), `karaoke_words` (3) e `karaoke_accent` controlam isso.
-
-Se o backend de ASR não devolver palavra (modelo sem timestamp, ou live sem fala),
-cai automaticamente para a legenda por frase inteira.
-
-`asr.keyterms` enviesa o reconhecimento para nomes e gírias do jogo ("GTA", "Trevor",
-"Los Santos"). Melhora justamente onde o modelo mais erra. Se o provedor não aceitar,
-o sistema refaz a chamada sem — não quebra.
-
-## Limpeza automática
-
-`out/` cresce para sempre: ~15 MB por clipe. A limpeza roda sozinha a cada
-`maintenance.run_every_hours` (6h por padrão) e no start do supervisor.
-
-```json
-"maintenance": {
-  "enabled": true,
-  "clip_retention_days": 30,
-  "keep_unpublished_days": 0,
-  "db_retention_days": 90,
-  "run_every_hours": 6
-}
-```
-
-| campo | o que faz |
-|---|---|
-| `clip_retention_days` | apaga arquivos de clipe **publicado** com mais de N dias |
-| `keep_unpublished_days` | clipe **não publicado**: `0` = nunca apaga |
-| `db_retention_days` | apaga linhas de `log` e `usage` (custo) mais velhas que N dias |
-| `run_every_hours` | intervalo entre limpezas |
-
-A regra de segurança: **clipe que você não publicou nunca é apagado** por padrão.
-Ele é o único artefato que não dá para regenerar. A linha do banco fica (com status
-`purged`), então o histórico, a nota e o custo continuam contando.
-
-Para ver o que sairia antes de apagar:
-
-```powershell
-python lance.py purge --dry-run
-python lance.py purge
-```
-
-No painel: *configurações → limpeza de disco* tem **simular** e **limpar agora**.
-Também apaga arquivos órfãos em `out/` que não pertencem a nenhum registro.
-
-## Modelos e como trocar
-
-| papel | padrão | onde trocar |
-|---|---|---|
-| Transcrição | `elevenlabs/scribe-v2` | `asr.models.openrouter` |
-| Transcrição reserva | `whisper-large-v3-turbo` (Groq) | `asr.models.groq` |
-| Transcrição reserva | `whisper-1` (OpenAI) | `asr.models.openai` |
-| Gate/juiz | `typesafe/jev-1.14` | `classify.jev.model` |
-| Copy (título, gancho, hashtags) | `z-ai/glm-5.3-flash` | `llm.providers[0]` |
-| Copy reserva | `google/gemini-2.5-flash` | `llm.providers[1]` |
-| Facecam | YuNet (ONNX local) | `models/yunet.onnx` |
-
-Medido no mesmo clipe real (3 frames, ~1.700 tokens de entrada):
-
-| modelo | tempo | custo/chamada | observação |
-|---|---|---|---|
-| `z-ai/glm-5.3-flash` | 2,7s | **US$ 0,00073** | escolhido |
-| `google/gemini-2.5-flash` | 3,1s | US$ 0,00104 | reserva |
-| `qwen/qwen3.7-flash` | — | — | **400: data inspection** — recusou conteúdo de GTA |
-| `deepseek/deepseek-v4.1-flash` | — | — | resposta vazia, não suporta `json_object` |
-
-Dois aprendizados que não estão no preço: alguns provedores **recusam conteúdo de GTA**
-(violência, nudez) no meio do lote, e modelo pequeno sem suporte a `response_format`
-devolve texto vazio. Teste antes de trocar.
-
-O custo exibido no painel vem do campo `usage.cost` da resposta, não de tabela — imagem
-tem preço próprio por provedor e a tabela mentiria.
-
-`classify.copy_frames` (padrão 3) controla quantos frames vão para a copy. O Jev já
-julgou com todos; a copy precisa de menos. Zerar deixa a chamada só texto (mais barata,
-mas título pior em momento sem fala).
-
-As transcrições testadas e o custo por minuto:
-
-| modelo | US$/min | timestamp por palavra |
-|---|---|---|
-| `elevenlabs/scribe-v2` | 0,0037 | sim |
-| `deepgram/nova-3` | 0,0043 | sim |
-| `openai/whisper-large-v3` | 0,0015 | não |
-| `whisper-1` (OpenAI direto) | 0,0060 | não |
-
-Sem timestamp por palavra a legenda cai para o modo frase inteira — funciona, mas
-perde o efeito de destaque.
-
-**A cadeia de transcrição** (`asr.chain`) é tentada em ordem: se a chave não existe ou
-o modelo falha, passa para o próximo. Para usar só um:
-
-```json
-"asr": { "chain": ["openrouter"] }
-```
-
-**A cascata de copy** (`llm.providers`) aceita qualquer endpoint OpenAI-compatible —
-OpenRouter, OpenAI direto, Groq, Ollama local. A primeira da lista que responder ganha;
-as seguintes entram quando ela cai (`cooldown_s` de 180s antes de voltar).
-
-```json
-"llm": {
-  "providers": [
-    { "name": "barato", "kind": "openai",
-      "base_url": "https://openrouter.ai/api/v1",
-      "model": "google/gemini-2.5-flash", "key_env": "OPENROUTER_API_KEY" }
-  ]
-}
-```
-
-`kind: "anthropic"` fala a API nativa da Anthropic (sem OpenRouter no meio).
-
-Mudou modelo de ASR ou de copy? **Reinicie o supervisor** — os clientes são criados uma
-vez. Limiares, vídeo, marca e publicação mudam no próximo ciclo, sem reiniciar.
-
-## Ajuste fino para o lançamento do GTA VI
-- `moments.peak_z` (1.3): baixe para `1.0` nos primeiros dias. Chat e áudio vão
-  saturar; gate alto demais perde o pico, baixo demais gera lixo. Meça.
-- `moments.min_sep_s` (45): suba para `90` se sair clipe repetido do mesmo evento.
-- `classify.min_score` (7.0): é o filtro final. 7 dá ~1 clipe a cada 20–30 min de live
-  movimentada. 8+ é seco, 6 é spam.
-- `live.window_s` (60): janela de análise. Menor = reage mais rápido, corta menos
-  contexto. Não desça de `pre_roll + post_roll + cycle`.
-- `render.mode`: `pad_blur` (nada é cortado, barras desfocadas) ou `crop`
-  (zoom 9:16 que **segue o movimento** — o recorte horizontal vem do centro de
-  movimento dos frames, não mais de um `focus_x` fixo).
-
-### Onde o CPU vai
-
-Medido nesta máquina (Windows, sem GPU no caminho de vídeo):
-
-| etapa | custo |
-|---|---|
-| concat do ring (cópia) | 0,11s |
-| análise de áudio | 0,02s por minuto |
-| enquadramento por movimento | 0,45s por clipe |
-| confirmação de facecam | 0,35s por clipe |
-| **render 1080x1920** | **3,8s (game) / 8,6s (pip) por 18s de clipe** |
-
-O render domina. A cadeia descarta frames na entrada (`fps=30`), o que cortou ~40%
-em live de 60fps — antes filtrava 60 e entregava 30.
-
-Codificar em GPU (`h264_amf`) **não ajuda**: 7,5s contra 6,8s. O gargalo é o
-filtergraph (escala, blur, overlay, libass), que roda em CPU de qualquer jeito.
-
-Em 5 lives com 1 clipe/hora cada, isso dá menos de meia CPU. CPU não é o limite.
-
-## Limites reais deste MVP
-- **A facecam é um retângulo fixo**: achado uma vez, reaproveitado. A confirmação por
-  clipe evita o pior (PIP no lugar errado), mas se o streamer muda a cam no meio de um
-  mesmo trecho, aquele trecho sai sem facecam.
-- **Reiniciar a captura limpa o buffer**: o ffmpeg recomeça a numeração dos segmentos,
-  então segmentos antigos são descartados. Você perde o histórico, não ganha clipe corrompido.
-- **A facecam é achada por rosto**, não por borda da caixa. Streamer sem rosto em cena
-  (câmera desligada, de costas) não é detectado — cai em layout `game`, sem quebrar.
-- **Reframe do jogo é fixo**: centro ou blur. Não segue a ação. Sem GPU, tracking em
-  tempo real de 5 streams não cabe. A facecam é o único enquadramento dinâmico.
-- **O LLM vê 3 frames**, não o vídeo. Ele acerta reação+contexto, mas pode perder
-  algo que só aparece em movimento.
-- **ASR erra nome de jogo e gíria.** O prompt manda ignorar, mas legenda pode sair torta.
-- **Buffer só em disco**: se o disco encher, a captura para. `doctor` mostra espaço livre.
-- **GTA VI**: cada live 1080p60 consome ~4 Mbps de download. 5 simultâneas = 20 Mbps
-  e ~1,5 GB de buffer.
-
-## Aviso de conteúdo
-
-Clipe de live de terceiro é uso de obra alheia. Twitch ToS, política de conteúdo da
-Rockstar e a regra de "conteúdo reutilizado" do YouTube se aplicam ao que **você
-publica**, não ao que este software corta.
-
-A regra que o projeto adota: **só clipear canal que autoriza**. Muitos streamers têm
-programa de clipping (alguns pagam por view), outros proíbem no chat ou nos termos.
-Quando o canal não autoriza, o corte continua tecnicamente possível e continua sendo
-um problema seu — inclusive derrubando monetização por conteúdo reutilizado.
-
-O software não verifica permissão, não pergunta e não avisa. Essa parte é sua.
+| `externally-managed-environment` (Linux) | Python do sistema protegido | use o venv, não `--break-system-packages` |
+| `ffmpeg não encontrado` | terminal aberto antes da instalação | feche e reabra; confira com `ffmpeg -version` |
+| `ModuleNotFoundError` | venv não ativado | ative o `.venv` de novo |
+| `Microsoft Visual C++ 14.0 required` | pip velho tentando compilar | `pip install --upgrade pip` |
+| sem segmento novo, "aguardando a live" | live offline ou URL mudou | confira a URL; o log da captura está em `work/<live>/logs/capture.log` |
+| upload falha no YouTube | token, cota ou API | veja [as três coisas que vão te morder](docs/YOUTUBE.md#três-coisas-que-vão-te-morder) |
+
+Para tudo que der errado, `python lance.py doctor` é o primeiro passo.
+
+## Limites conhecidos
+
+- Reiniciar a captura limpa o buffer: você perde o histórico, não ganha clipe corrompido.
+- A facecam é achada por rosto: streamer de costas ou com a câmera desligada sai em `game`.
+- A legenda erra nome de jogo e gíria; `asr.keyterms` ajuda.
+- Se o disco encher, a captura para. O `doctor` mostra o espaço livre.
+
+O que está sendo corrigido, e em que ordem, está no [roadmap](docs/ROADMAP.md).
 
 ## Estrutura
 
 ```
-lance.py                 CLI
-pipeline/                motor: áudio, detecção de picos, render, ASS
-  audio.py               STFT -> loudness/flux/centroid por segundo
-  moments.py             fusão de sinais, z-score robusto, picos
-  motion.py              enquadramento por movimento (modo crop)
-  render.py              9:16, legenda queimada, corte
-  config.py              config.json + defaults + overrides LANCE_*
-lance/                   camada tempo real
-  capture.py             streamlink -> ffmpeg segmentado
-  ring.py                buffer circular + GC
-  worker.py              ciclo: janela -> gate -> ASR -> LLM -> corte
-  supervisor.py          N workers, restart, shutdown, fila, limpeza
-  asr.py                 openrouter -> groq -> openai -> local
-  llm.py                 roteador OpenRouter (BYOK) com fallback
-  jev.py                 juiz barato (TypeSafe Jev, Decisions API)
-  classify.py            prompt + frames + escolha de layout
-  facecam.py             detecção do quadrado do streamer (Jev/YuNet)
-  branding.py            logo, @handle, CTA
-  templates.py           templates de render/marca por canal
-  chatlive.py            chat via chat-downloader (YouTube/Kick)
-  twitch_irc.py          chat da Twitch via IRC anônimo
-  publish.py             fila de publicação, agendamento, retry
-  publish_youtube.py     upload e OAuth do YouTube
-  maintenance.py         limpeza de disco e banco
-  dashboard.py           snapshot do estado para o painel
-  server.py              painel web (stdlib) + preview + mídia
-  auth.py                senha do painel e sessão
-  preview.py             remux curto do ring para o preview
-  db.py                  SQLite
-docs/
-  IDEIAS.md              ideias do projeto original
-  ROADMAP.md             o que o lance está melhorando, em ordem
-CHANGELOG.md             o que mudou em cada passo
+lance.py              CLI
+lance/                tempo real: captura, worker, juiz, facecam, painel, publicação
+  prompts/            prompt do LLM e perguntas do juiz
+pipeline/             motor: áudio, picos, render, config
+tests/                testes unitários (pytest)
+docs/                 configuração, YouTube, desenvolvimento, roadmap
+branding/             logo e marca
+work/  out/           estado e clipes (fora do git)
 ```
+
+O papel de cada módulo está em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md#módulos).
+
+## Status e roadmap
+
+Em desenvolvimento ativo. Agora: correções de segurança do painel, picos perdidos
+quando o ciclo atrasa e anúncio da Twitch no buffer. Depois: transcrição em dois níveis
+para baixar custo, sinais melhores e aprender com as views. Tudo em
+[docs/ROADMAP.md](docs/ROADMAP.md); o que já saiu, no [CHANGELOG](CHANGELOG.md).
+
+## Contribuindo
+
+Bug e PR são bem-vindos. Veja o [CONTRIBUTING.md](CONTRIBUTING.md) para o setup, o que
+rodar antes do PR e o formato dos commits.
 
 ## Origem e licença
 
-O lance é um fork do [cortai](https://github.com/hadagalberto/cortai), que fez toda a base
-deste projeto: captura, gate, cascata de modelos, facecam, render e painel. O que mudou
-desde o fork está no [CHANGELOG.md](CHANGELOG.md) e o plano em [docs/ROADMAP.md](docs/ROADMAP.md).
+O lance é um fork do [cortai](https://github.com/hadagalberto/cortai), que fez toda a base:
+captura, gate, cascata de modelos, facecam, render e painel.
 
-MIT — veja [LICENSE](LICENSE), que mantém o aviso de copyright original. Uso comercial
-liberado: pode rodar no seu canal, adaptar e redistribuir, mantendo o aviso de copyright.
-
-O que a licença **não** cobre: o conteúdo que você clipeia. Direito sobre a live é do
-streamer, e a permissão dele é um acordo entre vocês, fora deste repositório.
+MIT, veja [LICENSE](LICENSE), que mantém o aviso de copyright original. A licença cobre
+o código, não o que você clipa: o direito sobre a live é do streamer.

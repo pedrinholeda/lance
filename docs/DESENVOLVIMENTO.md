@@ -1,0 +1,110 @@
+# Desenvolvendo o lance
+
+Python puro, sem framework: uma thread por live, subprocessos de ffmpeg para tudo que é
+vídeo, SQLite para o estado e um painel em `http.server` da biblioteca padrão.
+
+## Requisitos
+
+- Python 3.10+ (CI roda em 3.12)
+- ffmpeg com libass, para o selftest e para rodar de verdade
+- `OPENROUTER_API_KEY` só para rodar numa live; testes e selftest não usam rede
+
+## Setup e o dia a dia
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate                            # Windows
+pip install -r requirements.txt -r requirements-dev.txt
+
+ruff check . && ruff format .                     # lint e formatação
+pytest                                            # unitários, ~1s, sem ffmpeg
+python lance.py selftest                          # E2E offline: vídeo sintético → clipe
+python lance.py run --only canal1 --minutes 10    # uma live de verdade, por 10 min
+python lance.py serve                             # painel em http://127.0.0.1:8787
+```
+
+O que está em `CONTRIBUTING.md` vale aqui: commits no formato Conventional Commits e docs
+atualizadas no mesmo PR.
+
+### Testes
+
+`tests/` cobre o que é função pura: config, gate de picos, limites do corte, leitura do
+JSON do LLM, banco, sessão do painel e fila. O **selftest** cobre o caminho de vídeo de
+ponta a ponta com um vídeo gerado pelo próprio ffmpeg (duas explosões de áudio),
+heurística no lugar do LLM e transcrição falsa. Nenhum dos dois cobre captura real, chat
+ou APIs: mudanças nessas partes precisam de um teste numa live.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  subgraph Captura["por live (thread)"]
+    SL["streamlink / yt-dlp"] --> FF["ffmpeg<br/>segmentos de 6s"] --> RING[("ring/<br/>últimos 10 min")]
+    CHAT["chat<br/>IRC / chat-downloader"]
+  end
+  RING --> WIN["janela de 60s<br/>a cada 20s"]
+  WIN --> GATE{"gate grátis<br/>áudio + chat"}
+  CHAT --> GATE
+  GATE -- "candidato (~10%)" --> ASR["transcrição"] --> JEV{"Jev<br/>juiz barato"}
+  JEV -- aprovado --> LLM["LLM de visão<br/>nota, corte, layout, copy"]
+  LLM -- "nota ≥ min_score" --> RENDER["render 9:16<br/>legenda + facecam + marca"]
+  RENDER --> OUT[("out/ + SQLite")] --> PUB["fila de publicação<br/>YouTube"]
+```
+
+A regra que manda no desenho: **cada etapa só roda no que passou pela anterior**, e as
+etapas ficam mais caras da esquerda para a direita. O gate de áudio e chat é grátis e
+descarta ~90% do tempo; transcrição e Jev custam frações de centavo; o LLM de copy só vê
+o que o Jev aprovou. É isso que deixa 5 lives em ~US$ 1,80/dia.
+
+### Módulos
+
+| arquivo | responsabilidade |
+|---|---|
+| [`lance.py`](../lance.py) | CLI: `add`, `run`, `serve`, `doctor`, `selftest`, `publish`, `purge`… e a migração do nome do banco. |
+| [`lance/supervisor.py`](../lance/supervisor.py) | Sobe um worker por live ativa, reinicia o que morre, pega lives novas do painel sem reiniciar, roda a fila de publicação (30s) e a limpeza. |
+| [`lance/worker.py`](../lance/worker.py) | O ciclo de uma live: garante a captura, materializa a janela, roda o gate, e para cada candidato chama ASR → juiz → corte → facecam → render → banco → auto-publicação. |
+| [`lance/capture.py`](../lance/capture.py), [`lance/ring.py`](../lance/ring.py) | Resolve a URL do stream e grava segmentos `.ts` de 6s; o ring mantém os últimos N segundos e concatena a janela sem re-encode. |
+| [`pipeline/audio.py`](../pipeline/audio.py) | STFT do áudio a 16 kHz → volume, fluxo espectral, centroide e ZCR por segundo. |
+| [`pipeline/moments.py`](../pipeline/moments.py) | Funde áudio e chat em z-score robusto (mediana/MAD) e escolhe os picos separados por `min_sep_s`. |
+| [`lance/chatlive.py`](../lance/chatlive.py), [`lance/twitch_irc.py`](../lance/twitch_irc.py) | Mensagens por segundo e mensagens de "hype", em memória. Twitch por IRC anônimo, o resto por chat-downloader. |
+| [`lance/asr.py`](../lance/asr.py) | Cadeia de transcrição (OpenRouter → Groq → OpenAI → faster-whisper local), com timestamp por palavra quando o backend dá. |
+| [`lance/jev.py`](../lance/jev.py) | Cliente da Decisions API do OpenRouter para o Jev: várias perguntas tipadas numa chamada. |
+| [`lance/classify.py`](../lance/classify.py) | A cascata Jev → LLM, extração de frames, e `choose_bounds`, que ancora o corte em fala e aplica piso e teto. |
+| [`lance/prompts/`](../lance/prompts) | Prompt do LLM (`classify_system.txt`) e perguntas do Jev (`jev_gate.json`). |
+| [`lance/llm.py`](../lance/llm.py) | Roteador OpenAI-compatible/Anthropic com cooldown por provider e parse tolerante de JSON. |
+| [`lance/facecam.py`](../lance/facecam.py) | Acha a facecam (Jev ou YuNet), cacheia por live e confere em cada clipe aprovado. |
+| [`pipeline/render.py`](../pipeline/render.py), [`pipeline/motion.py`](../pipeline/motion.py) | Filtergraph do ffmpeg para os layouts `game`/`pip`/`face`, legenda ASS karaokê, gancho e marca; enquadramento por movimento no modo `crop`. |
+| [`lance/templates.py`](../lance/templates.py), [`lance/branding.py`](../lance/branding.py) | Perfis de render e marca por canal. |
+| [`lance/publish.py`](../lance/publish.py), [`lance/publish_youtube.py`](../lance/publish_youtube.py) | Fila com agendamento e retry exponencial; upload resumível e OAuth do YouTube. |
+| [`lance/db.py`](../lance/db.py) | SQLite em WAL, uma conexão por thread: lives, clipes, log, custo, fila. Migrações leves por `ALTER TABLE`. |
+| [`lance/server.py`](../lance/server.py), [`lance/pages.py`](../lance/pages.py), [`lance/dashboard.py`](../lance/dashboard.py) | Painel: estado, preview ao vivo, mídia, configurações, votos 👍/👎. |
+| [`lance/auth.py`](../lance/auth.py) | Senha PBKDF2, sessão assinada por HMAC, bloqueio por IP após 5 erros. |
+| [`lance/maintenance.py`](../lance/maintenance.py) | Retenção de clipes, log e custo; nunca apaga clipe não publicado. |
+| [`pipeline/config.py`](../pipeline/config.py) | Defaults + `config.json` + overrides `LANCE_*`. |
+
+### Decisões que não são óbvias
+
+- **O worker engole exceção de propósito.** Cada ciclo roda num `try` que loga e segue:
+  uma live com problema nunca derruba as outras. Fora do loop, a exceção sobe.
+- **Buffer em disco, não em memória.** Segmentos `.ts` com `-c:v copy` custam quase nada
+  de CPU, e a janela sai por concat sem re-encode (0,1s).
+- **Captura parada não reprocessa.** Se o segmento mais novo tem mais de ~45s, o worker
+  espera em vez de analisar buffer velho, porque isso gastaria API à toa.
+- **Dedupe em dois níveis.** Em memória por tempo de parede (janelas vizinhas veem o mesmo
+  evento) e no banco por sobreposição ≥ 50% (sobrevive a restart).
+- **Custo medido, não estimado.** O custo vem de `usage.cost` da resposta da API, porque
+  imagem tem preço próprio por provedor.
+
+### Limites conhecidos
+
+Estão em [ROADMAP.md](ROADMAP.md) com o plano de correção. Os principais: a referência do
+gate é só a própria janela (ruído vira candidato em live calma, há um teste que documenta
+isso), a faixa analisada é fixa e perde picos quando o ciclo atrasa, e reiniciar a captura
+limpa o buffer.
+
+## Releases
+
+O [release-please](https://github.com/googleapis/release-please) lê os commits da `main`
+e mantém um PR de release com o changelog acumulado e a versão nova em `pyproject.toml` e
+`lance/__init__.py`. Fazer merge desse PR cria a tag `vX.Y.Z` e a Release. `feat` sobe a
+minor, `fix` a patch; `!` ou `BREAKING CHANGE:` sobe a major (a minor enquanto for 0.x).

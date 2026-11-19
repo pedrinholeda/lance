@@ -1,0 +1,235 @@
+# Configuração
+
+Tudo que dá para ajustar no lance, e o que cada ajuste custa ou muda.
+
+## Onde fica cada configuração
+
+| arquivo | o que guarda | você edita? |
+|---|---|---|
+| `.env` | chaves de API e senha do painel | sim |
+| `config.json` | captura, corte, vídeo, marca, publicação, templates | pelo painel ou à mão |
+| `lance/prompts/` | prompt do LLM e perguntas do juiz Jev | à mão, com cuidado |
+| `work/lance.db` | lives cadastradas, clipes, custo, log | não |
+| `work/panel_auth.json` | hash da senha, segredo da sessão | não |
+| `work/youtube_token.json` | token do OAuth do YouTube | não |
+| `work/<live>/facecam.json` | retângulo da facecam detectado | não |
+
+**Por que não tudo no `.env`:** o `.env` é plano (`CHAVE=valor`) e o config é uma árvore,
+com templates por canal, listas e objetos aninhados. Além disso o painel **escreve** no
+`config.json`, e reescrever o `.env` de dentro do app corromperia comentários e aspas.
+
+### Override por ambiente
+
+Qualquer caminho do config aceita override por variável de ambiente, com `LANCE_` na
+frente e `__` separando os níveis:
+
+```bash
+LANCE_RENDER__MODE=crop
+LANCE_RENDER__KARAOKE_SIZE=110
+LANCE_MOMENTS__PEAK_Z=1.7
+LANCE_PUBLISH__AUTO=true
+LANCE_PUBLISH__AUTO_MIN_SCORE=8
+LANCE_ASR__KEYTERMS=GTA,Trevor,Franklin
+```
+
+Booleano aceita `true/1/on/sim`, lista aceita `a,b,c`, número é convertido sozinho.
+**O que estiver no ambiente vence o `config.json`**, inclusive mudanças salvas pelo painel.
+Use para testes e valores fixos; deixe o resto no painel.
+
+### O que vale sem reiniciar
+
+Limiares, vídeo, marca e publicação valem no próximo ciclo. Modelo de ASR ou de copy
+**exige reiniciar o supervisor**: os clientes são criados uma vez.
+
+## Detecção do momento
+
+| chave | padrão | efeito |
+|---|---|---|
+| `moments.peak_z` | 1.3 | limiar do gate. Mais alto = menos candidatos (e menos custo) |
+| `moments.min_sep_s` | 45 | distância mínima entre dois candidatos |
+| `moments.weights` | loudness 1.0, flux 0.7, chat 1.3 | peso de cada sinal no score |
+| `live.window_s` | 60 | janela de análise. Não desça de `pre_roll + post_roll + cycle` |
+| `live.cycle_s` | 20 | intervalo entre análises |
+| `classify.min_score` | 7.0 | filtro final do LLM (0–10) |
+| `classify.jev.min_score` | 5.5 | filtro do juiz barato, antes do LLM |
+
+Ajuste fino para lançamento grande (o README original foi escrito pensando no GTA VI):
+
+- `moments.peak_z`: baixe para `1.0` nos primeiros dias. Chat e áudio vão saturar; gate
+  alto demais perde o pico, baixo demais gera lixo. Meça.
+- `moments.min_sep_s`: suba para `90` se sair clipe repetido do mesmo evento.
+- `classify.min_score`: 7 dá ~1 clipe a cada 20–30 min de live movimentada. 8+ é seco, 6 é spam.
+
+## Duração do corte
+
+O corte **não é fixo**. Para cada candidato, o modelo recebe uma janela de contexto
+(`context_pre_s` 12s antes + `context_post_s` 25s depois do pico), vê a transcrição e
+devolve `start_s`/`end_s` do trecho que vale a pena. Depois o código ancora os limites:
+
+1. **snap em fala**: o início volta para o começo da frase e o fim avança até o término.
+   Não corta palavra nem reação no meio.
+2. **piso** `min_clip_s` (10s): se o modelo pedir menos, estende.
+3. **teto** `max_clip_s` (37s): se pedir mais, corta.
+
+## Enquadramento e facecam
+
+`render.mode`: `pad_blur` (nada é cortado, barras desfocadas) ou `crop` (zoom 9:16 que
+segue o centro de movimento dos frames).
+
+O sistema acha o quadradinho do streamer sozinho:
+
+1. amostra ~20 frames da janela e detecta rostos (YuNet, CPU, <1s)
+2. agrupa detecções por proximidade: o rosto que aparece no mesmo lugar 20 vezes é a facecam
+3. expande rosto → câmera (`facecam.pad`) e encosta na borda mais próxima
+4. rejeita se não estiver num canto
+5. cacheia em `work/<live>/facecam.json` e revalida a cada `facecam.refresh_s` (15 min)
+
+| `facecam.provider` | como funciona | custo |
+|---|---|---|
+| `jev` (padrão) | pergunta ao Jev "tem facecam?" e "onde está?"; devolve a caixa da webcam | US$ 0,0001, ~600ms |
+| `yunet` | YuNet local + heurística de canto e tamanho de rosto | grátis, ~2s |
+
+**Todo clipe aprovado que vai usar a cam é verificado antes do render**: 3 frames do
+trecho conferem se há rosto no retângulo. Se o streamer mudou a cam de lugar, ele
+redetecta no próprio trecho. Se nem isso achar, sai como `game`, nunca `pip` no chão.
+
+O LLM escolhe o layout por clipe:
+
+| layout | quando | como fica |
+|---|---|---|
+| `pip` | jogada + reação importam (padrão) | gameplay cheio + facecam ampliada no canto |
+| `face` | a reação é o conteúdo | zoom na face, fundo desfocado dela mesma |
+| `game` | rosto não acrescenta | só gameplay |
+
+Ajustes: `facecam.pad` se o recorte pegar jogo demais ou cortar a cabeça;
+`facecam.min_frame_hits` (0.3) se a detecção falhar com o streamer pouco visível;
+`render.pip_scale`, `pip_position` (`tr`,`tl`,`br`,`bl`) e `pip_offset_y` para posicionar.
+
+```bash
+python lance.py facecam canal1              # testa no buffer da live
+python lance.py facecam --file gravacao.mp4 # ou num arquivo
+```
+
+## Legenda
+
+Com timestamp por palavra (scribe-v2), a legenda sai no formato de clipe viral: 2–3
+palavras por vez, grandes, e a palavra falada acende em amarelo. `render.karaoke_size`
+(96), `karaoke_words` (3) e `karaoke_accent` controlam isso. Sem timestamp por palavra,
+cai para legenda por frase inteira.
+
+`asr.keyterms` enviesa o reconhecimento para nomes e gírias ("GTA", "Trevor",
+"Los Santos"). Se o provedor não aceitar, a chamada é refeita sem.
+
+## Modelos e como trocar
+
+| papel | padrão | onde trocar |
+|---|---|---|
+| Transcrição | `elevenlabs/scribe-v2` (OpenRouter) | `asr.models.openrouter` |
+| Transcrição reserva | `whisper-large-v3-turbo` (Groq) | `asr.models.groq` |
+| Transcrição reserva | `whisper-1` (OpenAI) | `asr.models.openai` |
+| Gate/juiz | `typesafe/jev-1.14` | `classify.jev.model` |
+| Copy (título, gancho, hashtags) | `z-ai/glm-5.3-flash` | `llm.providers[0]` |
+| Copy reserva | `anthropic/claude-haiku-5.5` | `llm.providers[1]` |
+| Facecam | Jev, com YuNet local de reserva | `facecam.provider` |
+
+**A cadeia de transcrição** (`asr.chain`) é tentada em ordem: sem chave ou com falha,
+passa para a próxima. **A cascata de copy** (`llm.providers`) aceita qualquer endpoint
+OpenAI-compatible (OpenRouter, OpenAI, Groq, Ollama); `kind: "anthropic"` fala a API
+nativa da Anthropic. A primeira que responder ganha; quando ela cai, fica `cooldown_s`
+(180s) de fora.
+
+```json
+"llm": {
+  "providers": [
+    { "name": "barato", "kind": "openai",
+      "base_url": "https://openrouter.ai/api/v1",
+      "model": "google/gemini-2.5-flash", "key_env": "OPENROUTER_API_KEY" }
+  ]
+}
+```
+
+Medido no mesmo clipe (3 frames, ~1.700 tokens de entrada):
+
+| modelo | tempo | custo/chamada | observação |
+|---|---|---|---|
+| `z-ai/glm-5.3-flash` | 2,7s | **US$ 0,00073** | escolhido |
+| `google/gemini-2.5-flash` | 3,1s | US$ 0,00104 | |
+| `qwen/qwen3.7-flash` | — | — | **400: data inspection**, recusou conteúdo de GTA |
+| `deepseek/deepseek-v4.1-flash` | — | — | resposta vazia, não suporta `json_object` |
+
+Alguns provedores **recusam conteúdo de GTA** (violência, nudez) no meio do lote, e
+modelo pequeno sem `response_format` devolve texto vazio. Teste antes de trocar.
+
+Transcrição, custo por minuto:
+
+| modelo | US$/min | timestamp por palavra |
+|---|---|---|
+| `elevenlabs/scribe-v2` | 0,0037 | sim |
+| `deepgram/nova-3` | 0,0043 | sim |
+| `openai/whisper-large-v3` | 0,0015 | não |
+| `whisper-1` (OpenAI direto) | 0,0060 | não |
+
+`classify.copy_frames` (3) controla quantos frames vão para a copy. Zerar deixa a chamada
+só texto: mais barata, título pior em momento sem fala.
+
+## Custo
+
+Cada chamada de ASR e de LLM registra o consumo real (segundos de áudio, tokens) na
+tabela `usage`, e o painel mostra o acumulado do dia. O custo exibido vem do campo
+`usage.cost` da resposta, não de tabela: imagem tem preço próprio por provedor.
+
+Numa live calma de GTA V:
+
+| etapa | consumo | custo |
+|---|---|---|
+| ASR `scribe-v2` | 22s de áudio | US$ 0,0014 |
+| Juiz Jev | 2.400 tokens | US$ 0,0001 |
+| Copy (só nos aprovados) | 1.600 in + 110 out | US$ 0,0008 |
+
+~26 candidatos/hora numa live calma → **~US$ 1,80/dia em 5 lives**. O custo está na
+triagem, não no clipe. Alavancas: ASR no Groq (9x mais barato), `moments.peak_z` mais
+alto, modelo de visão mais barato. Preços em `config.json` → `pricing`.
+
+Fora a API: 5 lives 1080p60 ≈ 20 Mbps ≈ 72 GB/dia de download e ~1,5 GB de buffer.
+
+### Onde vai o CPU
+
+| etapa | custo |
+|---|---|
+| concat do ring (cópia) | 0,11s |
+| análise de áudio | 0,02s por minuto |
+| enquadramento por movimento | 0,45s por clipe |
+| confirmação de facecam | 0,35s por clipe |
+| **render 1080x1920** | **3,8s (game) / 8,6s (pip) por 18s de clipe** |
+
+O render domina, e o gargalo é o filtergraph (escala, blur, overlay, libass), que roda em
+CPU: codificar em GPU (`h264_amf`) não ajuda. Em 5 lives com 1 clipe/hora cada, dá menos
+de meia CPU.
+
+## Limpeza automática
+
+`out/` cresce ~15 MB por clipe. A limpeza roda a cada `maintenance.run_every_hours` e no
+start do supervisor.
+
+| chave | padrão | efeito |
+|---|---|---|
+| `clip_retention_days` | 30 | apaga arquivos de clipe **publicado** com mais de N dias |
+| `keep_unpublished_days` | 0 | clipe **não publicado**: `0` = nunca apaga |
+| `db_retention_days` | 90 | apaga linhas de `log` e `usage` mais velhas que N dias |
+| `run_every_hours` | 6 | intervalo entre limpezas |
+
+**Clipe que você não publicou nunca é apagado** por padrão: é o único artefato que não
+dá para regenerar. A linha do banco fica (status `purged`), então histórico, nota e custo
+continuam contando. Também apaga arquivos órfãos em `out/`.
+
+```bash
+python lance.py purge --dry-run   # mostra o que sairia
+python lance.py purge
+```
+
+No painel: *configurações → limpeza de disco*.
+
+## Templates por canal
+
+`templates` no `config.json` guarda variações de render e marca (logo, @, cores, posição
+da facecam). Cada live usa o template escolhido no painel; sem escolha, usa `default`.

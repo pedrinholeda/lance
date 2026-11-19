@@ -1,0 +1,117 @@
+# Publicar no YouTube
+
+Seis passos, uma vez só. Uns 10 minutos.
+
+## 1. Criar o projeto
+
+1. https://console.cloud.google.com/projectcreate
+2. Nome: `cortes` (qualquer um) → **Criar**
+3. Confirme que o projeto novo está selecionado no topo da página
+
+## 2. Ativar a API do YouTube
+
+1. https://console.cloud.google.com/apis/library/youtube.googleapis.com
+2. **Ativar**
+
+Sem isso o upload responde `403` com "API não foi habilitada".
+
+## 3. Tela de consentimento
+
+1. https://console.cloud.google.com/apis/credentials/consent
+2. Tipo de usuário: **Externo** → **Criar**
+3. Preencha só o obrigatório (nome do app, e-mail de suporte, seu e-mail) e salve
+4. Em **Usuários de teste**, adicione o e-mail da conta que vai postar. Sem isso a
+   autorização falha com "acesso bloqueado".
+
+## 4. Criar a credencial
+
+1. https://console.cloud.google.com/apis/credentials
+2. **Criar credenciais** → **ID do cliente OAuth** → tipo **App para computador**
+3. **Baixar JSON**, renomeie para `client_secret.json` e ponha na raiz do projeto
+   (ao lado do `lance.py`)
+
+## 5. Autorizar
+
+```bash
+python lance.py youtube auth
+python lance.py youtube status
+```
+
+Abre o navegador, você escolhe a conta e aceita. O token fica em `work/youtube_token.json`.
+
+## 6. Publicar
+
+```bash
+python lance.py publish --clip 15 --privacy unlisted
+```
+
+Ou **publicar no YouTube** no card do clipe, no painel. O envio roda em segundo plano e o
+card mostra o progresso e depois o link.
+
+## Publicar sozinho
+
+```json
+"publish": {
+  "auto": true,
+  "auto_min_score": 7.5,
+  "privacy": "unlisted",
+  "category_id": "20"
+}
+```
+
+`auto_min_score` é o termômetro: com `7.5`, só sai sozinho clipe de nota 7,5 para cima.
+O painel mostra o limiar ativo no topo (`auto ≥7.5`).
+
+## Fila, retry e horário
+
+Publicar não é imediato: vai para uma fila que o supervisor processa a cada 30s.
+
+```json
+"publish": {
+  "schedule_hours": [19, 20],
+  "max_attempts": 5,
+  "retry_minutes": 5
+}
+```
+
+- `schedule_hours` vazio = publica assim que sair. Com `[19, 20]`, o upload é agendado
+  para a próxima 19h ou 20h (`publishAt` do YouTube, que exige o vídeo `private` até a hora).
+- Se o upload falha (rede, cota, token), volta para a fila com espera crescente: 5, 10,
+  20, 40, 80 minutos, até `max_attempts`. Depois o clipe fica em `error` com o motivo e
+  o botão **reenviar** no painel.
+
+```bash
+python lance.py queue            # o que está na fila
+python lance.py queue --drain    # processa os vencidos agora
+```
+
+## Numa VPS / Docker
+
+O token fica em `work/`, que é volume do container. **Autorizar na sua máquina basta**:
+
+```bash
+scp work/youtube_token.json usuario@vps:/caminho/lance/work/
+docker compose restart painel
+```
+
+O token carrega o `client_id`/`client_secret`; o `client_secret.json` só é necessário
+para autorizar de novo. Para autorizar de dentro do container, ponha o
+`client_secret.json` em `work/` e libere a porta do retorno do OAuth:
+
+```bash
+docker compose run --rm -p 8080:8080 painel python lance.py youtube auth --port 8080
+```
+
+Não monte o `client_secret.json` na raiz: ele não é necessário lá e sobe junto no build.
+
+## Três coisas que vão te morder
+
+| problema | causa | saída |
+|---|---|---|
+| token morre em ~7 dias | app em modo **Teste** expira o refresh token | publique o app (verificação) ou reautorize |
+| `quotaExceeded` | desde jun/2026 o upload tem balde próprio: **100 envios/dia por projeto** | espere o reset (meia-noite de Los Angeles) ou divida em mais projetos |
+| `403` na primeira tentativa | API não ativada, ou seu e-mail fora dos usuários de teste | refaça os passos 2 e 3 |
+
+Há relatos de canais novos batendo em `429` por volta de 7 envios/dia mesmo com cota
+sobrando (anti-spam de conta nova). Se acontecer, verifique o canal e poste em ritmo
+humano por alguns dias.
