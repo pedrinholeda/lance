@@ -15,11 +15,11 @@ from .llm import LLMRouter
 # prompt do LLM de copy/juiz: lance/prompts/classify_system.txt
 SYSTEM = prompts.text("classify_system")
 
+# Sem start_s/end_s de proposito: veredito sem limites (Jev puro, LLM fora do ar) faz o
+# choose_bounds cortar em volta do pico. Com 0..30 aqui, o fallback nunca era usado.
 FALLBACK = {
     "score": 0.0,
     "keep": False,
-    "start_s": 0.0,
-    "end_s": 30.0,
     "layout": "game",
     "title": "",
     "hook": "",
@@ -281,6 +281,45 @@ def _snap_forward(value: float, boundaries: list[float], tol: float = 3.0) -> fl
         if best - value <= tol:
             return best
     return value
+
+
+_TRUE_WORDS = {"true", "sim", "yes", "y", "s", "1"}
+
+
+def _as_bool(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return value.strip().lower() in _TRUE_WORDS
+    return False
+
+
+def _as_number(value: Any) -> float | None:
+    """'8,5' -> 8.5; lixo -> None. Modelo pequeno responde com virgula decimal."""
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        return float(str(value).strip().replace(",", "."))
+    except ValueError:
+        return None
+
+
+def normalize_verdict(verdict: dict[str, Any]) -> dict[str, Any]:
+    """Deixa o veredito com os tipos que o worker espera, sem levantar erro.
+
+    O JSON vem de um modelo: "keep": "false" e texto verdadeiro em Python, e uma nota
+    "8,5" derrubava o ciclo inteiro no float(), perdendo todos os candidatos da janela.
+    Nota fica entre 0 e 10; o que nao da para ler vira reprovado.
+    """
+    verdict["keep"] = _as_bool(verdict.get("keep"))
+    score = _as_number(verdict.get("score"))
+    verdict["score"] = max(0.0, min(10.0, score)) if score is not None else 0.0
+    for key in ("start_s", "end_s"):
+        if key in verdict:
+            verdict[key] = _as_number(verdict[key])
+    return verdict
 
 
 def choose_bounds(
