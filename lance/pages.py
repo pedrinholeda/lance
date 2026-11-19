@@ -263,7 +263,7 @@ async function saveAsTemplate(){
 async function delTemplate(){
   if(tplName==='default'){toast('o template default não pode ser apagado');return;}
   if(!confirm('apagar o template '+tplName+'?')) return;
-  await fetch('/api/templates/'+encodeURIComponent(tplName),{method:'DELETE'});
+  await fetch('/api/templates/'+encodeURIComponent(tplName),{method:'DELETE',headers:{'Content-Type':'application/json'}});
   tplName='default'; await load();
 }
 

@@ -255,14 +255,14 @@ function publishControl(c){
   return '<button class="pub" onclick="publishClip('+c.id+')">publicar no YouTube</button>';
 }
 async function publishClip(id){
-  const r = await fetch('/api/clip/'+id+'/publish',{method:'POST'});
+  const r = await fetch('/api/clip/'+id+'/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   const j = await r.json().catch(()=>({}));
   if(j.error) alert(j.error);
   lastJson=''; tick();
 }
 async function stopStream(slug){
   if(!confirm('parar '+slug+'?')) return;
-  await fetch('/api/streams/'+encodeURIComponent(slug)+'/stop',{method:'POST'});
+  await fetch('/api/streams/'+encodeURIComponent(slug)+'/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   lastJson='';tick();
 }
 document.getElementById('addform').addEventListener('submit', async (e)=>{
@@ -383,6 +383,86 @@ def _sanitize_config(data: dict) -> dict:
     return data
 
 
+# Mudar estes caminhos pelo painel deixaria quem chega no painel desviar a chave de API
+# (endpoint de LLM/ASR com key_env) ou apontar a limpeza de orfaos para qualquer pasta.
+# Ficam so no config.json, editado a mao.
+PROTECTED_CONFIG = ("llm", "asr.base_urls", "work_dir", "out_dir")
+
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+_MISSING = object()
+
+
+def _dig(data: Any, keys: list[str]) -> Any:
+    node = data
+    for key in keys:
+        if not isinstance(node, dict) or key not in node:
+            return _MISSING
+        node = node[key]
+    return node
+
+
+def protected_changes(current: dict, payload: dict) -> list[str]:
+    """Caminhos protegidos que o payload tenta mudar (mandar igual ao atual e ok)."""
+    changed = []
+    for path in PROTECTED_CONFIG:
+        keys = path.split(".")
+        wanted = _dig(payload, keys)
+        if wanted is not _MISSING and wanted != _dig(current, keys):
+            changed.append(path)
+    return changed
+
+
+def host_name(value: str | None) -> str:
+    """'Localhost:8787' -> 'localhost'; '[::1]:8787' -> '::1'."""
+    raw = (value or "").strip().lower()
+    if raw.startswith("["):
+        return raw[1:].split("]", 1)[0]
+    if raw.count(":") == 1:
+        return raw.split(":", 1)[0]
+    return raw
+
+
+def extra_hosts() -> set[str]:
+    """Nomes liberados alem do loopback: LANCE_PANEL_HOSTS=painel.exemplo.com,192.168.0.10"""
+    import os
+
+    raw = os.environ.get("LANCE_PANEL_HOSTS") or ""
+    return {host_name(h) for h in raw.split(",") if h.strip()}
+
+
+def host_allowed(host_header: str | None, auth_enabled: bool) -> bool:
+    """Barra DNS rebinding: um site que aponta o proprio dominio para 127.0.0.1.
+
+    Sem senha o painel so responde a nomes de loopback (ou aos liberados). Com senha, o
+    cookie de sessao nao vai para o dominio do atacante, entao qualquer nome serve, a menos
+    que LANCE_PANEL_HOSTS esteja definido: ai vale a lista.
+    """
+    name = host_name(host_header)
+    extra = extra_hosts()
+    if name in LOOPBACK_HOSTS or name in extra:
+        return True
+    return auth_enabled and not extra
+
+
+def same_origin(origin: str | None, referer: str | None, host_header: str | None) -> bool:
+    """Para metodo que muda estado: Origin (ou Referer) tem que ser o proprio painel.
+
+    Sem nenhum dos dois e cliente fora do navegador (curl, script): passa, porque CSRF so
+    acontece dentro de um navegador, e todo navegador atual manda Origin em POST.
+    """
+    from urllib.parse import urlsplit
+
+    host = (host_header or "").strip().lower()
+    for value in (origin, referer):
+        if value is None:
+            continue
+        if value.strip().lower() == "null":
+            return False
+        return urlsplit(value.strip()).netloc.lower() == host
+    return True
+
+
 def _cookie(token: str, secure: bool, max_age: int) -> str:
     parts = [
         f"lance_session={token}",
@@ -419,10 +499,38 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 return True  # sem senha configurada: so roda em localhost
             return auth.validate(self._token())
 
+        def _security_headers(self) -> None:
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+            self.send_header("Referrer-Policy", "same-origin")
+
+        def _guard(self, path: str) -> bool:
+            """Host, Origin e tipo do corpo. Devolve False se ja respondeu com erro."""
+            auth_on = bool(auth is not None and auth.enabled)
+            if not host_allowed(self.headers.get("Host"), auth_on):
+                self._send(403, b"host nao permitido", "text/plain; charset=utf-8")
+                return False
+            if self.command not in UNSAFE_METHODS:
+                return True
+            if not same_origin(
+                self.headers.get("Origin"), self.headers.get("Referer"), self.headers.get("Host")
+            ):
+                self._send(403, b"origem nao permitida", "text/plain; charset=utf-8")
+                return False
+            # application/json obriga o navegador a perguntar antes (preflight CORS), e o
+            # painel nunca libera outra origem: um site de fora nao consegue nem enviar.
+            ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if path.startswith("/api/") and ctype != "application/json":
+                self._send(415, b"use Content-Type: application/json", "text/plain; charset=utf-8")
+                return False
+            return True
+
         def _redirect(self, location: str, cookie: str | None = None) -> None:
             self.send_response(302)
             self.send_header("Location", location)
             self.send_header("Content-Length", "0")
+            self._security_headers()
             if cookie:
                 self.send_header("Set-Cookie", cookie)
             self.end_headers()
@@ -432,11 +540,14 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store" if not cache else "public, max-age=3600")
+            self._security_headers()
             self.end_headers()
             self.wfile.write(body)
 
         def do_GET(self) -> None:  # noqa: N802
             path = unquote(self.path.split("?")[0])
+            if not self._guard(path):
+                return
 
             if path == "/login":
                 body = LOGIN_PAGE.replace("{erro}", "").encode("utf-8")
@@ -492,6 +603,8 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             except ValueError:
                 length = 0
             body = self.rfile.read(length) if length > 0 else b""
+            if not self._guard(path):
+                return
 
             if path == "/login":
                 self._handle_login(body)
@@ -618,6 +731,8 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     self.rfile.read(length)
             except ValueError:
                 pass
+            if not self._guard(path):
+                return
             if not self._authed():
                 self._send(401, b"unauthorized", "text/plain")
                 return
@@ -660,6 +775,11 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 payload = json.loads(body or b"{}")
                 if not isinstance(payload, dict):
                     raise ValueError("config precisa ser um objeto")
+                blocked = protected_changes(cfg.data, payload)
+                if blocked:
+                    raise ValueError(
+                        "so pode ser alterado editando o config.json: " + ", ".join(blocked)
+                    )
                 path = ROOT / "config.json"
                 current = load_json(path, {}) or {}
                 merged = _deep_merge(current, payload)
