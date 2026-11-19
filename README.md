@@ -79,8 +79,13 @@ cp .env.example .env                          # preencha OPENROUTER_API_KEY e PA
 docker compose up -d --build
 ```
 
-Painel em `http://SEU_IP:8787`. `work/`, `out/`, `config.json` e `branding/` ficam montados
-como volume: você edita na máquina, não dentro do container.
+Painel em `http://SEU_IP:8787`. `work/`, `out/`, `config/` e `branding/` ficam montados
+como volume: você edita na máquina, não dentro do container. A config fica em
+`config/config.json`; na primeira subida a pasta é criada com o `config.json` do projeto, e
+o painel grava nela.
+
+> **Vindo de uma versão anterior com Docker?** A config passou de `./config.json` para
+> `./config/config.json`. Antes de subir: `mkdir config && cp config.json config/`.
 
 ### Direto na máquina
 
