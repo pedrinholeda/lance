@@ -45,3 +45,13 @@ def test_heuristica_sem_llm_aprova_pico_forte():
 )
 def test_json_do_llm_e_extraido_mesmo_com_sobra(raw):
     assert _parse_json(raw) == {"score": 8}
+
+
+def test_prompts_carregam_dos_arquivos():
+    from lance import classify, prompts
+
+    assert classify.SYSTEM.startswith("Voce e editor-chefe")
+    assert classify.SYSTEM.rstrip().endswith("}")  # termina no esquema JSON
+    gate = prompts.data("jev_gate")
+    assert len(gate["viral"]["criteria"]) == 5
+    assert set(gate["layout"]["criteria"]) == {"pip", "face", "game"}
