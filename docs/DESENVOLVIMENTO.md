@@ -92,6 +92,11 @@ o que o Jev aprovou. É isso que deixa 5 lives em ~US$ 1,80/dia.
   espera em vez de analisar buffer velho, porque isso gastaria API à toa.
 - **Dedupe em dois níveis.** Em memória por tempo de parede (janelas vizinhas veem o mesmo
   evento) e no banco por sobreposição ≥ 50% (sobrevive a restart).
+- **Varredura contínua.** O worker guarda até onde já procurou picos (`scan["until"]`,
+  tempo de parede) e cada ciclo começa dali, não de uma faixa fixa do fim da janela. O
+  ponto só avança no fim do ciclo: se ele cair no meio, o próximo varre de novo e o dedupe
+  evita repetir. Captura reiniciada ou live parada zeram o ponto. A lógica está em
+  `catchup_span` e `scan_range`, funções puras testadas em `tests/test_scan.py`.
 - **Custo medido, não estimado.** O custo vem de `usage.cost` da resposta da API, porque
   imagem tem preço próprio por provedor.
 
@@ -99,8 +104,7 @@ o que o Jev aprovou. É isso que deixa 5 lives em ~US$ 1,80/dia.
 
 Estão em [ROADMAP.md](ROADMAP.md) com o plano de correção. Os principais: a referência do
 gate é só a própria janela (ruído vira candidato em live calma, há um teste que documenta
-isso), a faixa analisada é fixa e perde picos quando o ciclo atrasa, e reiniciar a captura
-limpa o buffer.
+isso) e reiniciar a captura limpa o buffer.
 
 ## Releases
 

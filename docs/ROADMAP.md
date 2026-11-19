@@ -35,8 +35,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       no salvar config
 - [ ] Salvar com um template selecionado grava os valores dele na config base (achado
       revisando a página de configurações)
-- [ ] **Não perder picos quando o ciclo atrasa**: analisar desde o último ponto varrido,
-      não uma faixa fixa do fim da janela
+- [x] **Não perder picos quando o ciclo atrasa**: analisar desde o último ponto varrido,
+      não uma faixa fixa do fim da janela; atraso recuperado até `live.max_catchup_s`
 - [ ] **Sem anúncio da Twitch no buffer**: `streamlink --twitch-disable-ads --stdout | ffmpeg`
 - [ ] **Salvar config funcionando no Docker**: pasta montada + escrita atômica
 - [ ] Menores: fallback de corte em volta do pico, validar `keep`, job preso em
