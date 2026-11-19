@@ -71,3 +71,15 @@ def test_ring_mantem_so_os_ultimos_segmentos(tmp_path):
     segs = ring.segments()
     assert len(segs) == 14  # 60/6 + 4 de folga
     assert segs[-1].name == "seg_00000029.ts"
+
+
+def test_envio_interrompido_volta_para_a_fila(db, stream_id):
+    clip_id = db.add_clip(stream_id, path="x.mp4", score=8.0)
+    job = db.enqueue_publish(clip_id, publish_at=None)
+    assert db.claim_job(job)  # o processo pegou o job e caiu no meio do upload
+    assert db.due_publish_jobs() == []  # preso: ninguem mais o pega
+
+    assert db.requeue_stuck_uploads() == 1
+    due = db.due_publish_jobs()
+    assert [j["id"] for j in due] == [job]
+    assert "caiu" in due[0]["error"]

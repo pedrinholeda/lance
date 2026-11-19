@@ -34,6 +34,10 @@ def run(
         log("[supervisor] nenhuma live ativa. Cadastre no painel ou: python lance.py add --url ...")
         return 1
 
+    stuck = db.requeue_stuck_uploads()
+    if stuck:
+        log(f"[supervisor] {stuck} envio(s) interrompido(s) voltaram para a fila")
+
     router = router_from_config(cfg["llm"])
     asr = ASR(cfg["asr"])
     stop = threading.Event()

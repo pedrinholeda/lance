@@ -207,6 +207,21 @@ class DB:
         )
         return cur.rowcount > 0
 
+    def requeue_stuck_uploads(self) -> int:
+        """Devolve para a fila os jobs que ficaram em 'uploading'.
+
+        So o supervisor sobe arquivo, e ao iniciar ele ainda nao comecou nenhum upload: o
+        que estiver em 'uploading' e de um processo que caiu no meio do envio. Sem isto o
+        job ficava preso para sempre e o clipe nunca era publicado. O envio e resumivel e
+        nao completado, entao nao ha video pela metade no YouTube.
+        """
+        cur = self.conn().execute(
+            "UPDATE publish_queue SET state='queued', next_try=?,"
+            " error='retomado: o processo caiu durante o envio' WHERE state='uploading'",
+            (time.time(),),
+        )
+        return cur.rowcount
+
     def finish_job(
         self, job_id: int, state: str, error: str | None = None, next_try: float | None = None
     ) -> None:

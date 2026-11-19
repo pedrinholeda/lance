@@ -243,10 +243,30 @@ function templatesApplied(cfg,name){
   return out;
 }
 
+// so as chaves em que cur difere de base: e isso que o template sobrepoe
+function diffFrom(cur,base){
+  const out={};
+  for(const k of Object.keys(cur||{})){ if(JSON.stringify(cur[k])!==JSON.stringify((base||{})[k])) out[k]=cur[k]; }
+  return out;
+}
+
 async function saveAll(){
   const payload=JSON.parse(JSON.stringify(S)); delete payload.__base;
-  const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  toast(r.ok?'salvo · vale no próximo ciclo':'erro ao salvar');
+  const J={'Content-Type':'application/json'};
+  let tplBody=null;
+  if(tplName!=='default' && S.__base){
+    // com um template aberto, o form mostra base + template: render e branding vao para o
+    // template e a base fica como estava (antes iam todos os valores do template para ela)
+    const base=S.__base;
+    tplBody={render:diffFrom(S.render,base.render), branding:diffFrom(S.branding,base.branding)};
+    payload.render=base.render; payload.branding=base.branding; payload.templates=base.templates;
+  }
+  let ok=(await fetch('/api/config',{method:'POST',headers:J,body:JSON.stringify(payload)})).ok;
+  if(ok && tplBody){
+    ok=(await fetch('/api/templates/'+encodeURIComponent(tplName),{method:'POST',headers:J,body:JSON.stringify(tplBody)})).ok;
+  }
+  toast(ok?(tplBody?'salvo no template '+tplName+' · vale no próximo ciclo':'salvo · vale no próximo ciclo'):'erro ao salvar');
+  if(ok && tplBody) await load();
 }
 
 async function saveAsTemplate(){
