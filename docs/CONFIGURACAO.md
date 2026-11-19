@@ -36,6 +36,13 @@ Booleano aceita `true/1/on/sim`, lista aceita `a,b,c`, número é convertido soz
 **O que estiver no ambiente vence o `config.json`**, inclusive mudanças salvas pelo painel.
 Use para testes e valores fixos; deixe o resto no painel.
 
+### O que o painel não muda
+
+`llm` (provedores, endpoints e `key_env`), `asr.base_urls`, `work_dir` e `out_dir` só mudam
+editando o `config.json` à mão. Pelo painel, o salvar responde 400 se algum deles vier
+diferente do atual. Motivo: quem chegasse no painel poderia mandar a chave de API para outro
+servidor, ou apontar a limpeza de arquivos órfãos para qualquer pasta do disco.
+
 ### O que vale sem reiniciar
 
 Limiares, vídeo, marca e publicação valem no próximo ciclo. Modelo de ASR ou de copy
