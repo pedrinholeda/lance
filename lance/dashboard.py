@@ -7,9 +7,9 @@ import time
 from pathlib import Path
 from typing import Any
 
+from . import publish_youtube as yt
 from .db import DB
 from .ring import SEGMENT_SECONDS
-from . import publish_youtube as yt
 
 
 def _ring_info(work: Path) -> dict[str, Any]:

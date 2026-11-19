@@ -10,8 +10,8 @@ from typing import Any
 
 from pipeline.util import log
 
-from .db import DB
 from . import publish_youtube as yt
+from .db import DB
 
 _lock = threading.Lock()
 
@@ -108,7 +108,7 @@ def enqueue(
     }
     _mark(db, clip_id, state)
     log(
-        "[publish] clipe %s na fila%s" % (
+        "[publish] clipe {} na fila{}".format(
             clip_id,
             f", agendado para {datetime.fromtimestamp(at):%d/%m %H:%M}" if at else "",
         )

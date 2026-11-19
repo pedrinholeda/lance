@@ -189,7 +189,7 @@ class Config:
         return self.data[key]
 
     @classmethod
-    def load(cls, path: Path | None = None) -> "Config":
+    def load(cls, path: Path | None = None) -> Config:
         p = path or (ROOT / "config.json")
         data = load_json(p, {}) or {}
         return cls(_apply_env(_deep_merge(DEFAULTS, data)))

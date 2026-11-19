@@ -74,7 +74,7 @@ def focus_x(
             return 0.5
 
         energy = np.zeros(pixels[0].shape[1], dtype=np.float64)
-        for a, b in zip(pixels, pixels[1:]):
+        for a, b in zip(pixels, pixels[1:], strict=False):
             if a.shape != b.shape:
                 continue
             diff = cv2.absdiff(a, b).astype(np.float64)

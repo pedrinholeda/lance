@@ -18,10 +18,9 @@ import sys
 import time
 from pathlib import Path
 
+from lance.db import DB
 from pipeline.config import Config
 from pipeline.util import ROOT, find_exe, load_dotenv, log
-
-from lance.db import DB
 
 
 def db_for(cfg: Config) -> DB:
@@ -304,7 +303,6 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
 
 def cmd_serve(cfg: Config, args: argparse.Namespace) -> int:
     """Painel web local (ou na VPS, com senha)."""
-    import getpass
 
     from lance.auth import Auth, config_path
     from lance.server import serve

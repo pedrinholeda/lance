@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 import threading
-import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -611,6 +610,7 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(404, b"not found", "text/plain")
                 return
             from pipeline.util import ROOT, load_json
+
             from .templates import delete as delete_template
 
             try:
@@ -679,6 +679,7 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
 
         def _handle_save_template(self, name: str, body: bytes) -> None:
             from pipeline.util import ROOT, load_json
+
             from .templates import save as save_template
 
             try:

@@ -112,9 +112,7 @@ def build_ass(
         if lines:
             body = "\\N".join(_ass_escape(line) for line in lines)
             out.append(
-                "Dialogue: 0,{},{},Hook,,0,0,0,,{{\\fs{}}}{}".format(
-                    _ass_time(0.05), _ass_time(min(6.0, clip_len)), chosen, body
-                )
+                f"Dialogue: 0,{_ass_time(0.05)},{_ass_time(min(6.0, clip_len))},Hook,,0,0,0,,{{\\fs{chosen}}}{body}"
             )
 
     if transcript:
@@ -188,7 +186,7 @@ def _word_events(
 
     cards = _word_cards(words, max_words, max_chars)
     events: list[str] = []
-    for ci, card in enumerate(cards):
+    for _ci, card in enumerate(cards):
         card_end = card[-1]["end"] or card[-1]["start"] + 0.4
         # cada palavra vira um evento: o resto do cartao fica visivel, a atual acende
         for wi, word in enumerate(card):
@@ -281,7 +279,7 @@ def _pip_chain(cfg: dict[str, Any], face: dict[str, Any]) -> str:
 
     A facecam original do gameplay e desfocada para nao aparecer duplicada.
     """
-    w, h = int(cfg["width"]), int(cfg["height"])
+    w, _h = int(cfg["width"]), int(cfg["height"])
     pip = max(160, int(w * float(cfg.get("pip_scale", 0.37))))
     border = int(cfg.get("pip_border", 8))
     anchor = str(cfg.get("pip_position", "tr"))

@@ -13,8 +13,7 @@ import numpy as np
 from pipeline import audio as audio_mod
 from pipeline import moments as moments_mod
 from pipeline.ingest import probe_duration
-from pipeline.render import make_thumb, render_clip
-from pipeline.render import probe_size
+from pipeline.render import make_thumb, probe_size, render_clip
 from pipeline.util import log, save_json
 
 from . import classify as classify_mod
