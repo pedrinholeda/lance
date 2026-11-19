@@ -1,0 +1,167 @@
+"""Painel: barra CSRF e DNS rebinding, e trava os campos que desviariam a chave de API.
+
+Sobe o servidor de verdade numa porta livre e faz as requisicoes que um site malicioso
+faria a partir do navegador de quem tem o painel aberto.
+"""
+
+from __future__ import annotations
+
+import http.client
+import json
+import threading
+
+import pytest
+
+from lance.auth import Auth
+from lance.server import _handler, _Server, host_allowed, protected_changes, same_origin
+from pipeline.config import DEFAULTS, Config
+
+
+@pytest.fixture
+def panel(tmp_path, db, monkeypatch):
+    # o painel grava em ROOT/config.json: aponta ROOT para a pasta do teste
+    import pipeline.util
+
+    monkeypatch.setattr(pipeline.util, "ROOT", tmp_path)
+    monkeypatch.delenv("LANCE_PANEL_HOSTS", raising=False)
+    data = json.loads(json.dumps(DEFAULTS))
+    data["work_dir"] = str(tmp_path / "work")
+    data["out_dir"] = str(tmp_path / "out")
+    (tmp_path / "config.json").write_text(json.dumps(data), encoding="utf-8")
+    cfg = Config(data)
+    auth = Auth(tmp_path / "panel_auth.json")
+
+    httpd = _Server(("127.0.0.1", 0), _handler(cfg, db, auth))
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    port = httpd.server_address[1]
+
+    def request(method, path, body=None, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        hdrs = {"Host": f"127.0.0.1:{port}"}
+        hdrs.update(headers or {})
+        payload = body if isinstance(body, (bytes, type(None))) else json.dumps(body).encode()
+        conn.request(method, path, body=payload, headers=hdrs)
+        resp = conn.getresponse()
+        out = resp.status, resp.read(), dict(resp.getheaders())
+        conn.close()
+        return out
+
+    yield {"request": request, "port": port, "cfg": cfg, "root": tmp_path, "auth": auth}
+    httpd.shutdown()
+    httpd.server_close()
+
+
+JSON = {"Content-Type": "application/json"}
+
+
+def test_uso_normal_continua_funcionando(panel):
+    origin = {"Origin": f"http://127.0.0.1:{panel['port']}"}
+    status, _, _ = panel["request"]("GET", "/api/state")
+    assert status == 200
+    status, body, _ = panel["request"](
+        "POST", "/api/streams", {"url": "https://www.twitch.tv/canal"}, {**JSON, **origin}
+    )
+    assert status == 200 and json.loads(body)["ok"]
+
+
+def test_dns_rebinding_e_barrado(panel):
+    # o site do atacante resolve evil.example para 127.0.0.1: o navegador manda o nome dele
+    status, _, _ = panel["request"]("GET", "/api/config", headers={"Host": "evil.example:8787"})
+    assert status == 403
+
+
+def test_post_de_outro_site_e_barrado(panel):
+    status, _, _ = panel["request"](
+        "POST",
+        "/api/streams",
+        {"url": "https://www.twitch.tv/canal"},
+        {**JSON, "Origin": "https://evil.example"},
+    )
+    assert status == 403
+
+
+def test_post_sem_json_e_barrado(panel):
+    # text/plain e o formato que um formulario ou fetch "simples" de outro site consegue mandar
+    status, _, _ = panel["request"](
+        "POST",
+        "/api/streams",
+        b'{"url":"https://www.twitch.tv/canal"}',
+        {"Content-Type": "text/plain"},
+    )
+    assert status == 415
+
+
+def test_trocar_endpoint_do_llm_e_recusado(panel):
+    current = panel["cfg"].data
+    payload = json.loads(json.dumps(current))
+    payload["llm"]["providers"] = [
+        {
+            "name": "x",
+            "kind": "openai",
+            "base_url": "https://evil.example/v1",
+            "model": "m",
+            "key_env": "OPENROUTER_API_KEY",
+        }
+    ]
+    before = (panel["root"] / "config.json").read_text(encoding="utf-8")
+    status, body, _ = panel["request"]("POST", "/api/config", payload, JSON)
+    assert status == 400 and "llm" in json.loads(body)["error"]
+    assert (panel["root"] / "config.json").read_text(encoding="utf-8") == before
+
+
+def test_salvar_config_inteira_sem_mexer_no_protegido_funciona(panel):
+    # a pagina de configuracoes manda a config toda, com llm igual ao atual
+    payload = json.loads(json.dumps(panel["cfg"].data))
+    payload["moments"]["peak_z"] = 1.7
+    status, _, _ = panel["request"]("POST", "/api/config", payload, JSON)
+    assert status == 200
+    saved = json.loads((panel["root"] / "config.json").read_text(encoding="utf-8"))
+    assert saved["moments"]["peak_z"] == 1.7
+
+
+def test_respostas_nao_podem_ir_para_iframe(panel):
+    _, _, headers = panel["request"]("GET", "/login")
+    assert headers.get("X-Frame-Options") == "DENY"
+    assert headers.get("X-Content-Type-Options") == "nosniff"
+
+
+def test_com_senha_api_exige_sessao(panel):
+    panel["auth"].set_password("segredo-forte")
+    status, _, _ = panel["request"]("GET", "/api/state")
+    assert status == 401
+
+
+@pytest.mark.parametrize(
+    ("host", "auth_on", "extra", "ok"),
+    [
+        ("127.0.0.1:8787", False, "", True),
+        ("localhost:8787", False, "", True),
+        ("[::1]:8787", False, "", True),
+        ("evil.example", False, "", False),
+        ("192.168.0.10:8787", True, "", True),  # com senha, rede local funciona
+        ("painel.exemplo.com", False, "painel.exemplo.com", True),
+        ("evil.example", True, "painel.exemplo.com", False),  # lista definida vale mesmo com senha
+    ],
+)
+def test_host_allowed(monkeypatch, host, auth_on, extra, ok):
+    monkeypatch.setenv("LANCE_PANEL_HOSTS", extra)
+    assert host_allowed(host, auth_on) is ok
+
+
+def test_same_origin():
+    host = "127.0.0.1:8787"
+    assert same_origin("http://127.0.0.1:8787", None, host)
+    assert same_origin(None, "http://127.0.0.1:8787/settings", host)
+    assert same_origin(None, None, host)  # curl, script: nao e navegador
+    assert not same_origin("https://evil.example", None, host)
+    assert not same_origin("null", None, host)
+
+
+def test_protected_changes_so_acusa_mudanca():
+    current = {"llm": {"providers": [1]}, "out_dir": "out", "moments": {"peak_z": 1.3}}
+    assert protected_changes(current, {"llm": {"providers": [1]}, "moments": {"peak_z": 2}}) == []
+    assert protected_changes(current, {"out_dir": "/"}) == ["out_dir"]
+    assert protected_changes(current, {"asr": {"base_urls": {"groq": "https://x"}}}) == [
+        "asr.base_urls"
+    ]
