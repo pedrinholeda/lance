@@ -9,6 +9,9 @@ models/
 # backups e logs
 *.log
 config.json.bak
+config.json.tmp
+# config do Docker (pasta montada, dado do usuario)
+config/
 work_*.log
 
 # ferramentas
