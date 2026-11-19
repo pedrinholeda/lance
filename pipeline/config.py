@@ -132,7 +132,7 @@ def _deep_merge(base: dict, override: dict) -> dict:
     return out
 
 
-ENV_PREFIX = "CORTAI_"
+ENV_PREFIX = "LANCE_"
 
 
 def _coerce(value: str, current: Any) -> Any:
@@ -157,7 +157,7 @@ def _coerce(value: str, current: Any) -> Any:
 
 
 def _apply_env(data: dict[str, Any]) -> dict[str, Any]:
-    """CORTAI_RENDER__KARAOKE_SIZE=110 sobrepoe config.json sem editar arquivo.
+    """LANCE_RENDER__KARAOKE_SIZE=110 sobrepoe config.json sem editar arquivo.
 
     Separador __ porque chaves legitimas tem underscore (auto_min_score).
     """

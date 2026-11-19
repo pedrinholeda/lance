@@ -125,7 +125,7 @@ class LLMRouter:
                 "Authorization": f"Bearer {prov.key}",
                 "Content-Type": "application/json",
                 "HTTP-Referer": "http://localhost",
-                "X-Title": "cortai",
+                "X-Title": "lance",
             },
             json={
                 "model": prov.model,

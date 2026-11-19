@@ -36,7 +36,7 @@ def decide(
                 "Authorization": f"Bearer {key}",
                 "Content-Type": "application/json",
                 "HTTP-Referer": "http://localhost",
-                "X-Title": "cortai",
+                "X-Title": "lance",
             },
             json={"model": model, "state": state, "questions": questions},
             timeout=timeout,

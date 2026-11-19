@@ -1,11 +1,11 @@
 #!/usr/bin/env python
 """CLI do sistema de cortes para lives.
 
-  python cortai.py add --url https://www.twitch.tv/canal
-  python cortai.py run
-  python cortai.py clips
-  python cortai.py doctor
-  python cortai.py selftest
+  python lance.py add --url https://www.twitch.tv/canal
+  python lance.py run
+  python lance.py clips
+  python lance.py doctor
+  python lance.py selftest
 """
 
 from __future__ import annotations
@@ -21,19 +21,21 @@ from pathlib import Path
 from pipeline.config import Config
 from pipeline.util import ROOT, find_exe, load_dotenv, log
 
-from cortai.db import DB
+from lance.db import DB
 
 
 def db_for(cfg: Config) -> DB:
-    path = cfg.work_dir / "cortai.db"
-    legacy = cfg.work_dir / "lives.db"
-    if legacy.exists() and not path.exists():
-        # migra o banco do nome antigo sem perder historico
-        for suffix in ("", "-wal", "-shm"):
-            src = Path(str(legacy) + suffix)
-            if src.exists():
-                src.replace(Path(str(path) + suffix))
-        print("banco migrado: lives.db -> cortai.db")
+    path = cfg.work_dir / "lance.db"
+    # migra o banco dos nomes antigos (cortai, e antes dele lives) sem perder historico
+    for legacy_name in ("cortai.db", "lives.db"):
+        legacy = cfg.work_dir / legacy_name
+        if legacy.exists() and not path.exists():
+            for suffix in ("", "-wal", "-shm"):
+                src = Path(str(legacy) + suffix)
+                if src.exists():
+                    src.replace(Path(str(path) + suffix))
+            print(f"banco migrado: {legacy_name} -> lance.db")
+            break
     return DB(path)
 
 
@@ -77,14 +79,14 @@ def cmd_rm(cfg: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_list(cfg: Config, args: argparse.Namespace) -> int:
-    from cortai.supervisor import status
+    from lance.supervisor import status
 
     status(cfg, db_for(cfg))
     return 0
 
 
 def cmd_run(cfg: Config, args: argparse.Namespace) -> int:
-    from cortai.supervisor import run
+    from lance.supervisor import run
 
     return run(
         cfg,
@@ -129,7 +131,7 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
             check(exe, False, str(exc))
 
     check("streamlink (opcional, mas melhor p/ twitch)",
-          __import__("cortai.capture", fromlist=["streamlink_cmd"]).streamlink_cmd() is not None,
+          __import__("lance.capture", fromlist=["streamlink_cmd"]).streamlink_cmd() is not None,
           "pip install streamlink")
     try:
         import yt_dlp  # noqa: F401
@@ -146,7 +148,7 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
     try:
         import cv2  # noqa: F401
 
-        from cortai.facecam import ensure_model
+        from lance.facecam import ensure_model
 
         model = ensure_model()
         check(f"facecam: opencv {cv2.__version__} + YuNet", bool(model),
@@ -184,9 +186,9 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
 
 def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
     """E2E sem internet: gera video sintetico, segmenta, detecta e corta."""
-    from cortai import capture as cap
-    from cortai.ring import RingBuffer
-    from cortai.worker import process_cycle
+    from lance import capture as cap
+    from lance.ring import RingBuffer
+    from lance.worker import process_cycle
 
     base = cfg.work_dir / "_selftest"
     if base.exists():
@@ -304,8 +306,8 @@ def cmd_serve(cfg: Config, args: argparse.Namespace) -> int:
     """Painel web local (ou na VPS, com senha)."""
     import getpass
 
-    from cortai.auth import Auth, config_path
-    from cortai.server import serve
+    from lance.auth import Auth, config_path
+    from lance.server import serve
 
     auth = Auth(config_path(cfg))
     seed = os.environ.get("PANEL_PASSWORD")
@@ -327,7 +329,7 @@ def cmd_serve(cfg: Config, args: argparse.Namespace) -> int:
         print("  senha do painel gerada automaticamente")
         print(f"  SENHA: {generated}")
         print("  anote agora — ela nao aparece de novo")
-        print("  troque depois com:  python cortai.py passwd")
+        print("  troque depois com:  python lance.py passwd")
         print(bar)
         print("", flush=True)
 
@@ -350,7 +352,7 @@ def cmd_youtube(cfg: Config, args: argparse.Namespace) -> int:
     """Configura a publicacao no YouTube (OAuth2)."""
     import json as _json
 
-    from cortai import publish_youtube as yt
+    from lance import publish_youtube as yt
 
     if args.action == "status":
         print(_json.dumps(yt.status(), indent=2, ensure_ascii=False))
@@ -369,7 +371,7 @@ def cmd_queue(cfg: Config, args: argparse.Namespace) -> int:
     """Mostra/processa a fila de publicacao."""
     import json as _json
 
-    from cortai.publish import run_queue
+    from lance.publish import run_queue
 
     db = db_for(cfg)
     if args.drain:
@@ -396,7 +398,7 @@ def cmd_purge(cfg: Config, args: argparse.Namespace) -> int:
     """Aplica a retencao: apaga clipes antigos, orfaos, log e custo."""
     import json as _json
 
-    from cortai.maintenance import purge
+    from lance.maintenance import purge
 
     report = purge(cfg, db_for(cfg), dry_run=args.dry_run)
     print(_json.dumps(report, indent=2, ensure_ascii=False))
@@ -406,7 +408,7 @@ def cmd_purge(cfg: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_publish(cfg: Config, args: argparse.Namespace) -> int:
-    from cortai.publish import publish_clip
+    from lance.publish import publish_clip
 
     db = db_for(cfg)
     try:
@@ -421,7 +423,7 @@ def cmd_publish(cfg: Config, args: argparse.Namespace) -> int:
 def cmd_passwd(cfg: Config, args: argparse.Namespace) -> int:
     import getpass
 
-    from cortai.auth import Auth, config_path
+    from lance.auth import Auth, config_path
 
     auth = Auth(config_path(cfg))
     pw = getpass.getpass("nova senha do painel: ")
@@ -438,8 +440,8 @@ def cmd_passwd(cfg: Config, args: argparse.Namespace) -> int:
 
 def cmd_facecam(cfg: Config, args: argparse.Namespace) -> int:
     """Detecta (ou redetecta) a facecam de uma live, para conferir o enquadramento."""
-    from cortai.facecam import FacecamCache, detect
-    from cortai.ring import RingBuffer
+    from lance.facecam import FacecamCache, detect
+    from lance.ring import RingBuffer
 
     if args.file:
         window = Path(args.file).expanduser().resolve()
@@ -479,7 +481,7 @@ def cmd_facecam(cfg: Config, args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     load_dotenv()
-    parser = argparse.ArgumentParser(prog="lives", description=__doc__)
+    parser = argparse.ArgumentParser(prog="lance", description=__doc__)
     parser.add_argument("--config", default=None)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
