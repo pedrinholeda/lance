@@ -326,6 +326,7 @@ LIMITS: dict[str, tuple[float, float]] = {
     "live.cycle_s": (5, 60),
     "live.buffer_seconds": (120, 1800),
     "live.min_buffer_s": (20, 300),
+    "live.max_catchup_s": (30, 600),
     "moments.peak_z": (0.3, 4.0),
     "moments.min_sep_s": (5, 300),
     "moments.context_pre_s": (2, 60),

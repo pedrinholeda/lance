@@ -18,6 +18,8 @@ DEFAULTS: dict[str, Any] = {
         "quality": "best",
         "chat_enabled": True,
         "max_streams": 5,
+        # ciclo lento deixa um buraco: o proximo cobre ate isto de atraso, o resto pula
+        "max_catchup_s": 180,
     },
     "moments": {
         "top_n": 10,

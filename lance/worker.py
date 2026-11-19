@@ -61,6 +61,56 @@ def _shift(transcript: dict[str, Any] | None, delta: float) -> dict[str, Any] | 
     return {**transcript, "segments": segs}
 
 
+def catchup_span(
+    window_s: float,
+    scanned_until: float | None,
+    now: float,
+    ctx_pre: float,
+    ctx_post: float,
+    max_catchup: float,
+    buffer_s: float,
+) -> float:
+    """Quantos segundos do buffer materializar neste ciclo.
+
+    Normalmente a janela fixa. Se o ciclo anterior demorou (ASR, LLM, render) e ficou
+    um buraco desde o ultimo ponto varrido, a janela cresce para cobrir o buraco, com
+    teto em max_catchup e no que o buffer ainda guarda.
+    """
+    if scanned_until is None:
+        return window_s
+    lag = max(0.0, now - scanned_until)
+    need = min(lag, max_catchup) + ctx_pre + ctx_post + 4
+    return max(window_s, min(need, buffer_s))
+
+
+def scan_range(
+    secs: float,
+    win_start_wall: float,
+    scanned_until: float | None,
+    ctx_post: float,
+    cycle: float,
+    max_catchup: float,
+) -> tuple[float, float, float]:
+    """Trecho da janela (em s) onde procurar picos: (inicio, fim, segundos pulados).
+
+    O fim deixa ctx_post de folga, para o corte poder terminar depois do pico. O inicio
+    e o ponto onde o ciclo anterior parou (2s antes, o dedupe absorve a sobreposicao),
+    nao uma faixa fixa: antes, um ciclo lento deixava picos sem avaliar. Sem historico
+    (primeiro ciclo, captura reiniciada, live voltou) usa a faixa de um ciclo. Atraso
+    maior que max_catchup pula o mais antigo, para nao reprocessar buffer velho.
+    """
+    hi = secs - ctx_post
+    if scanned_until is None:
+        lo = secs - ctx_post - cycle - 2
+        skipped = 0.0
+    else:
+        lo = scanned_until - win_start_wall - 2
+        floor = hi - max_catchup
+        skipped = max(0.0, floor - lo)
+        lo = max(lo, floor)
+    return max(0.0, lo), hi, skipped
+
+
 def process_cycle(
     *,
     ring: RingBuffer,
@@ -81,7 +131,10 @@ def process_cycle(
     face: dict[str, Any] | None = None,
     face_cache: Any | None = None,
     template: str | None = None,
+    scan: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
+    """Um ciclo de uma live. `scan` guarda entre ciclos ate onde ja foi varrido
+    ({"until": tempo de parede}); sem ele, cada ciclo olha so a faixa de um ciclo."""
     live_cfg = cfg["live"]
     moments_cfg = dict(cfg["moments"])
     from .templates import resolve as resolve_template
@@ -93,7 +146,19 @@ def process_cycle(
         moments_cfg["peak_z"] = peak_z
     gate = float(min_score if min_score is not None else cls_cfg.get("min_score", 7.0))
 
-    span = float(live_cfg["window_s"])
+    ctx_pre = float(moments_cfg.get("context_pre_s", 12))
+    ctx_post = float(moments_cfg.get("context_post_s", 25))
+    max_catchup = float(live_cfg.get("max_catchup_s", 180))
+    scanned_until = scan.get("until") if scan is not None else None
+    span = catchup_span(
+        float(live_cfg["window_s"]),
+        scanned_until,
+        time.time(),
+        ctx_pre,
+        ctx_post,
+        max_catchup,
+        ring.buffer_seconds(),
+    )
     work_dir.mkdir(parents=True, exist_ok=True)
     # nome por processo: duas instancias no mesmo work_dir nao podem se atropelar
     pid = os.getpid()
@@ -129,13 +194,16 @@ def process_cycle(
     series = moments_mod.score_series(profile, chat_snapshot, moments_cfg["weights"])
     peaks = moments_mod.pick_peaks(series, moments_cfg)
 
-    ctx_pre = float(moments_cfg.get("context_pre_s", 12))
-    ctx_post = float(moments_cfg.get("context_post_s", 25))
     min_clip = float(moments_cfg["min_clip_s"])
     max_clip = float(moments_cfg["max_clip_s"])
     cycle = float(live_cfg["cycle_s"])
-    lo = max(0.0, secs - ctx_post - cycle - 2)
-    hi = secs - ctx_post
+    lo, hi, skipped = scan_range(
+        float(secs), win_start_wall, scanned_until, ctx_post, cycle, max_catchup
+    )
+    if skipped > 0:
+        _log(db, slug, "warn", f"atraso de {skipped:.0f}s alem do teto de recuperacao -> pulado")
+    elif hi - lo > cycle + 10:
+        _log(db, slug, "info", f"recuperando atraso: analisando {hi - lo:.0f}s")
     ready = [p for p in peaks if lo <= p["peak_s"] <= hi]
 
     recent = recent if recent is not None else []
@@ -414,6 +482,9 @@ def process_cycle(
         log(f"[{slug}] CLIP {out_path.name} score={score} ({clip_len:.0f}s)")
         results.append(record)
 
+    # so no fim: se o ciclo cair no meio, o proximo varre de novo (o dedupe evita repetir)
+    if scan is not None:
+        scan["until"] = max(scanned_until or 0.0, win_start_wall + hi)
     return results
 
 
@@ -443,6 +514,8 @@ class StreamWorker(threading.Thread):
             keep_seconds=int(cfg["live"]["buffer_seconds"]),
         )
         self.recent: list[float] = []
+        # ate onde o buffer ja foi varrido atras de picos (tempo de parede)
+        self.scan: dict[str, Any] = {"until": None}
         self.face_cache = FacecamCache(self.work, cfg["facecam"])
         self.template = self._row_template()
         self.chat: LiveChat | None = None
@@ -471,6 +544,7 @@ class StreamWorker(threading.Thread):
         try:
             cmd = build_capture_cmd(self.ring, url=url, source=self.source_override)
             dropped = self.ring.reset()
+            self.scan["until"] = None  # buffer novo: nao ha atraso para recuperar
             if dropped:
                 log(f"[{self.slug}] ring limpo ({dropped} segmentos antigos)")
             self._proc = capture_process(cmd, self.work / "logs" / "capture.log")
@@ -534,6 +608,8 @@ class StreamWorker(threading.Thread):
                             f"[{self.slug}] sem segmento novo ha {age if age else 0:.0f}s -> aguardando a live"
                         )
                         self._idle_logged = True
+                    # live parada: quando voltar, comeca do agora, sem reprocessar o parado
+                    self.scan["until"] = None
                     self.stop.wait(cycle)
                     continue
                 self._idle_logged = False
@@ -551,6 +627,7 @@ class StreamWorker(threading.Thread):
                     recent=self.recent,
                     face_cache=self.face_cache,
                     template=self.template,
+                    scan=self.scan,
                 )
             except Exception as exc:
                 _log(self.db, self.slug, "error", f"cycle falhou: {exc}")
