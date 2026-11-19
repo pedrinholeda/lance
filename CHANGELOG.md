@@ -1,7 +1,11 @@
 # Changelog
 
-Mudanças do lance em relação ao [cortai](https://github.com/hadagalberto/cortai) original.
-Formato livre, do mais novo para o mais antigo.
+Mudanças do lance em relação ao [cortai](https://github.com/hadagalberto/cortai) original,
+do mais novo para o mais antigo.
+
+A partir da primeira release, as entradas são geradas pelo
+[release-please](https://github.com/googleapis/release-please) a partir dos commits
+(veja [CONTRIBUTING.md](CONTRIBUTING.md#commits)). Não edite à mão.
 
 ## Fork — renomeado para lance
 

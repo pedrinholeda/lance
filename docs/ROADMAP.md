@@ -11,9 +11,22 @@ Legenda: `[ ]` pendente · `[x]` feito
 
 - [x] Repositório próprio, nome `lance`, crédito ao original
 
-## Fase 1 — correções e base de testes
+## Fase 0.5 — jeito de trabalhar
 
-- [ ] Testes unitários (pytest) para o que não precisa de ffmpeg + CI no GitHub Actions
+Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza)
+(PrimeClip, Voulum, Flecha, Semaphore).
+
+- [x] Lint e formatação com `ruff`, configurados em `pyproject.toml`
+- [x] Testes unitários (pytest) para o que não precisa de ffmpeg nem rede
+- [x] CI no GitHub Actions: lint, formatação, testes e selftest com ffmpeg
+- [x] Conventional Commits + release-please (changelog, versão e tag automáticos)
+- [x] `CONTRIBUTING.md`, modelos de PR e de issue
+- [x] Prompts fora do código, em `lance/prompts/`
+- [x] README de produto; detalhes em `docs/CONFIGURACAO.md`, `docs/YOUTUBE.md` e
+      `docs/DESENVOLVIMENTO.md` (arquitetura e papel de cada módulo)
+
+## Fase 1 — correções
+
 - [ ] **Painel seguro contra CSRF / DNS rebinding**: checar `Host`, exigir JSON e `Origin`
       igual ao `Host` em POST/DELETE, travar `base_url`/`key_env` no salvar config
 - [ ] **Não perder picos quando o ciclo atrasa**: analisar desde o último ponto varrido,
@@ -27,7 +40,9 @@ Legenda: `[ ]` pendente · `[x]` feito
 ## Fase 2 — custo menor
 
 - [ ] Transcrição em dois níveis: Groq barato na triagem, Scribe só no clipe aprovado
-- [ ] Média de comparação longa (10–30 min por live) no z-score dos picos
+- [ ] Média de comparação longa (10–30 min por live) no z-score dos picos. Hoje ruído
+      comum de live calma passa do `peak_z`; `test_ruido_de_janela_calma_vira_candidato`
+      documenta isso e deve ser invertido quando este item sair
 
 ## Fase 3 — sinais melhores
 
