@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from pipeline.util import find_exe, log, run
+from pipeline.util import find_exe, run
 
 SEGMENT_SECONDS = 6
 
@@ -54,9 +54,7 @@ class RingBuffer:
 
     # -- index ---------------------------------------------------------
     def segments(self) -> list[Path]:
-        return sorted(
-            self.root.glob("seg_*.ts"), key=lambda p: p.name
-        )
+        return sorted(self.root.glob("seg_*.ts"), key=lambda p: p.name)
 
     def gc(self) -> int:
         """Remove segmentos mais antigos que keep_seconds. Devolve quantos saiu."""

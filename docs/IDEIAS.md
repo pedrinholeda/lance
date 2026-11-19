@@ -1,5 +1,8 @@
 # Ideias pendentes
 
+> Do projeto original (cortai). O plano do lance, com estas ideias incluídas, está em
+> [ROADMAP.md](ROADMAP.md).
+
 Anotado para depois. Nada aqui está implementado.
 
 ## 1. Loop de analytics (a mais importante)
@@ -33,10 +36,10 @@ clips.analytics = {"views": 1234, "likes": 45, "comments": 8,
 **Esboço de código:**
 
 ```python
-# live/analytics.py
+# lance/analytics.py
 def collect(db, cfg, days=7):
     for clip in db.clips_with_youtube_id(max_age_days=days):
-        stats = yt.video_stats(clip.youtube_id)   # videos.list, 1 unidade
+        stats = yt.video_stats(clip.youtube_id)  # videos.list, 1 unidade
         db.update_clip(clip.id, analytics=stats)
 ```
 

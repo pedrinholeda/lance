@@ -90,9 +90,7 @@ def _frame_features(
         fr = samples[idx].astype(np.float32) / 32768.0
 
         rms[b0:b1] = np.sqrt(np.mean(fr * fr, axis=1))
-        zcr[b0:b1] = np.mean(np.abs(np.diff(np.signbit(fr), axis=1)), axis=1).astype(
-            np.float32
-        )
+        zcr[b0:b1] = np.mean(np.abs(np.diff(np.signbit(fr), axis=1)), axis=1).astype(np.float32)
 
         mag = np.abs(np.fft.rfft(fr * window, axis=1))
         if prev_mag is None:

@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import io
 import os
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import requests
 
@@ -52,9 +51,7 @@ class ASR:
         self.cfg = cfg
         self.language = cfg.get("language", "pt")
         self.chain = [
-            name
-            for name in cfg.get("chain", ["groq", "openai", "local"])
-            if self._usable(name)
+            name for name in cfg.get("chain", ["groq", "openai", "local"]) if self._usable(name)
         ]
         self._down: dict[str, float] = {}
         self._local = None
@@ -240,9 +237,7 @@ def _segments_from_words(words: list[dict[str, Any]]) -> list[dict[str, Any]]:
     groups: list[list[dict[str, Any]]] = []
     current: list[dict[str, Any]] = []
     for word in words:
-        if current and (
-            word["start"] - current[-1]["end"] > 0.8 or len(current) >= 7
-        ):
+        if current and (word["start"] - current[-1]["end"] > 0.8 or len(current) >= 7):
             groups.append(current)
             current = []
         current.append(word)

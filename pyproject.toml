@@ -1,0 +1,34 @@
+[project]
+name = "lance"
+version = "0.1.0"
+description = "Cortes automáticos de live: detecta o momento, corta em vertical com legenda e publica"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+# As dependências de execução ficam em requirements.txt (é o que o Docker e o
+# passo a passo do README instalam). As de desenvolvimento, em requirements-dev.txt.
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["work", "out", "models"]
+
+[tool.ruff.lint]
+# E/F/W: erros reais e estilo básico · I: ordem de imports · UP: sintaxe moderna
+# B: armadilhas comuns (bugbear). Sem BLE/S de propósito: o worker engole exceção
+# de forma deliberada para que uma live com problema nunca derrube as outras.
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+    "E501",  # linha longa: o formatador cuida do que der; prompts e SQL ficam como estão
+    "B008",  # chamada em default de argumento: usado de forma consciente em poucos lugares
+    "B905",  # zip sem strict=: os pares (a, a[1:]) têm tamanhos diferentes de propósito
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["lance", "pipeline"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# lance/ e pipeline/ ficam na raiz e nao sao instalados: o pytest precisa achar a raiz
+pythonpath = ["."]
+addopts = "-q"

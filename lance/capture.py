@@ -20,7 +20,10 @@ def streamlink_cmd() -> list[str] | None:
     try:
         import sysconfig
 
-        for scripts in {sysconfig.get_path("scripts"), str(Path.home() / "AppData/Roaming/Python/Python315/Scripts")}:
+        for scripts in {
+            sysconfig.get_path("scripts"),
+            str(Path.home() / "AppData/Roaming/Python/Python315/Scripts"),
+        }:
             if not scripts:
                 continue
             cand = Path(scripts) / "streamlink.exe"

@@ -1,63 +1,19 @@
-"""Classificador de momento viral (LLM + frames). Prompts afinados para GTA."""
+"""Classificador de momento viral (LLM + frames). Prompts em lance/prompts/, hoje afinados para GTA."""
 
 from __future__ import annotations
 
 import base64
-import json
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from pipeline.util import find_exe
 
-from . import jev
+from . import jev, prompts
 from .llm import LLMRouter
 
-SYSTEM = """Voce e editor-chefe de cortes de gameplay para TikTok, Reels e Shorts.
-Recebe: transcricao de uma janela de live, o perfil de energia do audio, o sinal de chat e alguns frames do video.
-Decida se existe UM corte viral pronto. Voce ve o frame: use-o. Reacao sem evento visivel e corte ruim.
-
-Viral em gameplay (GTA em particular):
-- reacao genuina e forte (raiva, choque, riso) com CAUSA visivel na tela
-- jogada decisiva ou erro absurdo, com reacao
-- bug/glitch engraçado do jogo, NPC surreal, fisica quebrada
-- momento de descoberta (mecanica nova, easter egg, cutscene inesperada)
-- frase curta e afiada que funcione sozinha
-
-Nao vira corte:
-- fala generica ("vou pegar agua", "calma ai")
-- gritaria sem causa visivel
-- explicacao que precisa de 2 minutos de contexto
-- nada acontecendo na tela
-- audio clipado/estourado ou fala inaudivel
-
-Regras do corte:
-- comecar ~1s antes do gatilho, terminar quando a reacao morre, sem sobra
-- a janela recebida costuma ser maior que o corte ideal: cortar o excesso, nao esticar
-- duracao alvo 15-37s; prefira 20-30s, e so passe de 30 se a reacao realmente durar
-- duracao 15-40s
-- o gancho (hook) precisa ser legivel em 2s sem som
-
-Voce tambem escolhe o enquadramento vertical:
-- "face": zoom na facecam. Use quando a REACAO do streamer e o conteudo (cara de choque,
-  raiva, riso). O jogo vira contexto, nao importa.
-- "pip": gameplay em tela cheia + facecam ampliada no canto. Use quando os dois importam
-  (jogada + reacao). E o padrao seguro.
-- "game": so gameplay, sem facecam. Use quando o rosto nao reage ou nao acrescenta.
-
-Responda SOMENTE JSON valido:
-{
-  "score": 0-10,
-  "keep": true|false,
-  "start_s": numero relativo ao inicio da janela,
-  "end_s": numero relativo ao inicio da janela,
-  "layout": "face"|"pip"|"game",
-  "title": "titulo PT-BR, max 60 chars, concreto, sem clickbait vazio",
-  "hook": "texto na tela nos 2 primeiros segundos, MAIUSCULO, max 32 chars",
-  "caption": "legenda PT-BR para o post, 1-2 frases, tom de quem assistiu",
-  "hashtags": ["#gta6", "#gameplay", "..."],
-  "why": "1 frase justificando"
-}"""
+# prompt do LLM de copy/juiz: lance/prompts/classify_system.txt
+SYSTEM = prompts.text("classify_system")
 
 FALLBACK = {
     "score": 0.0,
@@ -175,34 +131,10 @@ def _jev_gate(
     has_facecam: bool,
     cfg: dict[str, Any],
 ) -> dict[str, Any] | None:
-    criteria = [
-        "nada acontece, silencio ou menu",
-        "fala generica, sem evento",
-        "alguma reacao do streamer",
-        "reacao forte com evento visivel na tela",
-        "momento unico e inesperado com reacao forte",
-    ]
-    questions: dict[str, Any] = {
-        "viral": {
-            "type": "score",
-            "instructions": "Quao bom seria este trecho como corte viral?",
-            "criteria": criteria,
-        },
-        "evento": {
-            "type": "noul",
-            "instructions": "Ha um evento visivel na tela (jogada, bug, cena) e nao so conversa?",
-        },
-    }
-    if has_facecam:
-        questions["layout"] = {
-            "type": "choice",
-            "instructions": "Melhor enquadramento vertical para este trecho",
-            "criteria": {
-                "pip": "gameplay importa e a reacao do streamer tambem",
-                "face": "o rosto do streamer e o conteudo",
-                "game": "so o gameplay, rosto nao acrescenta",
-            },
-        }
+    # perguntas em lance/prompts/jev_gate.json; layout so faz sentido com facecam
+    questions: dict[str, Any] = prompts.data("jev_gate")
+    if not has_facecam:
+        questions.pop("layout", None)
 
     res = jev.decide(
         _jev_state(transcript, signals, duration, frames),
@@ -260,16 +192,29 @@ def classify(
     gate: dict[str, Any] | None = None
 
     if mode in ("cascade", "jev") and jev_cfg.get("enabled") and jev.ready():
-        gate = _jev_gate(
-            transcript, signals, duration, frames, has_facecam, jev_cfg
-        )
+        gate = _jev_gate(transcript, signals, duration, frames, has_facecam, jev_cfg)
         if gate is not None and mode == "jev":
-            return {**FALLBACK, **gate, "title": "", "hook": "", "caption": "",
-                    "hashtags": [], "judge": "jev"}
+            return {
+                **FALLBACK,
+                **gate,
+                "title": "",
+                "hook": "",
+                "caption": "",
+                "hashtags": [],
+                "judge": "jev",
+            }
         if gate is not None and not gate["keep"]:
             # reprovado no gate: nao paga LLM
-            return {**FALLBACK, **gate, "title": "", "hook": "", "caption": "",
-                    "hashtags": [], "judge": "jev", "_usage": None}
+            return {
+                **FALLBACK,
+                **gate,
+                "title": "",
+                "hook": "",
+                "caption": "",
+                "hashtags": [],
+                "judge": "jev",
+                "_usage": None,
+            }
 
     if not router:
         return {**FALLBACK, **(gate or {})}
@@ -289,8 +234,16 @@ def classify(
     except Exception as exc:
         # LLM caiu: se o gate do Jev aprovou, ainda vale entregar o corte sem copy
         if gate and gate.get("keep"):
-            return {**FALLBACK, **gate, "title": "", "hook": "", "caption": "",
-                    "hashtags": [], "judge": "jev", "why": gate["why"] + " (llm falhou)"}
+            return {
+                **FALLBACK,
+                **gate,
+                "title": "",
+                "hook": "",
+                "caption": "",
+                "hashtags": [],
+                "judge": "jev",
+                "why": gate["why"] + " (llm falhou)",
+            }
         return {**FALLBACK, "why": f"llm falhou: {exc}"}
 
     merged = dict(FALLBACK)
@@ -359,7 +312,7 @@ def choose_bounds(
 
     if end - start < min_s:
         missing = min_s - (end - start)
-        end = min(ctx_len, end + missing)          # estende o fim primeiro
+        end = min(ctx_len, end + missing)  # estende o fim primeiro
         start = max(0.0, start - (min_s - (end - start)))
     if end - start > max_s:
         end = start + max_s
@@ -368,9 +321,7 @@ def choose_bounds(
 
 
 def heuristic(signals: dict[str, float], peak_rel: float) -> dict[str, Any]:
-    z = max(
-        signals.get("loudness", 0.0), signals.get("chat", 0.0) * 0.8
-    )
+    z = max(signals.get("loudness", 0.0), signals.get("chat", 0.0) * 0.8)
     score = max(0.0, min(10.0, 3.0 + z * 1.4))
     return {
         **FALLBACK,

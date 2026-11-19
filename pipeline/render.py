@@ -35,12 +35,7 @@ def _ass_time(t: float) -> str:
 
 
 def _ass_escape(text: str) -> str:
-    return (
-        text.replace("\\", "\\\\")
-        .replace("{", "\\{")
-        .replace("}", "\\}")
-        .replace("\n", " ")
-    )
+    return text.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\n", " ")
 
 
 def _wrap(text: str, max_chars: int, max_lines: int = 2) -> list[str]:
@@ -112,9 +107,7 @@ def build_ass(
         if lines:
             body = "\\N".join(_ass_escape(line) for line in lines)
             out.append(
-                "Dialogue: 0,{},{},Hook,,0,0,0,,{{\\fs{}}}{}".format(
-                    _ass_time(0.05), _ass_time(min(6.0, clip_len)), chosen, body
-                )
+                f"Dialogue: 0,{_ass_time(0.05)},{_ass_time(min(6.0, clip_len))},Hook,,0,0,0,,{{\\fs{chosen}}}{body}"
             )
 
     if transcript:
@@ -134,9 +127,7 @@ def build_ass(
                 end = min(clip_len, seg["end"])
                 if end - start < 0.25:
                     end = start + 0.25
-                out.append(
-                    f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},Sub,,0,0,0,,{body}"
-                )
+                out.append(f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},Sub,,0,0,0,,{body}")
     return "\n".join(out) + "\n"
 
 
@@ -148,7 +139,11 @@ def _flatten_words(transcript: dict[str, Any]) -> list[dict[str, Any]]:
             if not text:
                 continue
             words.append(
-                {"word": text, "start": float(w.get("start") or 0.0), "end": float(w.get("end") or 0.0)}
+                {
+                    "word": text,
+                    "start": float(w.get("start") or 0.0),
+                    "end": float(w.get("end") or 0.0),
+                }
             )
     words.sort(key=lambda x: x["start"])
     return words
@@ -188,7 +183,7 @@ def _word_events(
 
     cards = _word_cards(words, max_words, max_chars)
     events: list[str] = []
-    for ci, card in enumerate(cards):
+    for _ci, card in enumerate(cards):
         card_end = card[-1]["end"] or card[-1]["start"] + 0.4
         # cada palavra vira um evento: o resto do cartao fica visivel, a atual acende
         for wi, word in enumerate(card):
@@ -227,9 +222,7 @@ def _game_chain(cfg: dict[str, Any], src: str = "0:v") -> str:
     pre = _fps_prefix(cfg) if src == "0:v" else ""
     if mode == "crop":
         focus = min(0.95, max(0.05, float(cfg.get("focus_x", 0.5))))
-        return (
-            f"[{src}]{pre}scale=-2:{h},crop={w}:{h}:(iw-{w})*{focus}:0,setsar=1[v0]"
-        )
+        return f"[{src}]{pre}scale=-2:{h},crop={w}:{h}:(iw-{w})*{focus}:0,setsar=1[v0]"
     if mode != "pad_blur":
         raise ValueError(f"render.mode invalido: {mode}")
     sigma = int(cfg.get("blur_sigma") or 22)
@@ -281,7 +274,7 @@ def _pip_chain(cfg: dict[str, Any], face: dict[str, Any]) -> str:
 
     A facecam original do gameplay e desfocada para nao aparecer duplicada.
     """
-    w, h = int(cfg["width"]), int(cfg["height"])
+    w, _h = int(cfg["width"]), int(cfg["height"])
     pip = max(160, int(w * float(cfg.get("pip_scale", 0.37))))
     border = int(cfg.get("pip_border", 8))
     anchor = str(cfg.get("pip_position", "tr"))
@@ -337,9 +330,7 @@ def render_clip(
     filt = _video_chain(cfg, layout, face)
     if cfg.get("burn_subs", True):
         ass_path = out_path.with_suffix(".ass")
-        ass_path.write_text(
-            build_ass(transcript, hook, clip_len, cfg), encoding="utf-8"
-        )
+        ass_path.write_text(build_ass(transcript, hook, clip_len, cfg), encoding="utf-8")
         filt += f";[v0]ass=filename='{_escape_filter_path(ass_path)}'[v1]"
     else:
         filt += ";[v0]null[v1]"

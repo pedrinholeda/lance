@@ -1,0 +1,26 @@
+{
+  "viral": {
+    "type": "score",
+    "instructions": "Quao bom seria este trecho como corte viral?",
+    "criteria": [
+      "nada acontece, silencio ou menu",
+      "fala generica, sem evento",
+      "alguma reacao do streamer",
+      "reacao forte com evento visivel na tela",
+      "momento unico e inesperado com reacao forte"
+    ]
+  },
+  "evento": {
+    "type": "noul",
+    "instructions": "Ha um evento visivel na tela (jogada, bug, cena) e nao so conversa?"
+  },
+  "layout": {
+    "type": "choice",
+    "instructions": "Melhor enquadramento vertical para este trecho",
+    "criteria": {
+      "pip": "gameplay importa e a reacao do streamer tambem",
+      "face": "o rosto do streamer e o conteudo",
+      "game": "so o gameplay, rosto nao acrescenta"
+    }
+  }
+}

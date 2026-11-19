@@ -49,11 +49,31 @@ def _sample_source(cfg: Any) -> tuple[Path, dict[str, Any] | None]:
         synth.parent.mkdir(parents=True, exist_ok=True)
         run(
             [
-                find_exe("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
-                "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30",
-                "-f", "lavfi", "-i", "sine=frequency=300:sample_rate=48000",
-                "-t", "6", "-c:v", "libx264", "-preset", "ultrafast",
-                "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(synth),
+                find_exe("ffmpeg"),
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=1920x1080:rate=30",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=300:sample_rate=48000",
+                "-t",
+                "6",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "ultrafast",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-shortest",
+                str(synth),
             ]
         )
     return synth, None

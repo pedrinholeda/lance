@@ -16,12 +16,7 @@ POSITIONS = {
 
 
 def _esc_text(text: str) -> str:
-    return (
-        text.replace("\\", "\\\\")
-        .replace(":", "\\:")
-        .replace("'", "\\'")
-        .replace("%", "\\%")
-    )
+    return text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'").replace("%", "\\%")
 
 
 def _esc_path(path: str) -> str:
@@ -65,12 +60,8 @@ def build(
             width = int(branding.get("logo_width", 220))
             x, y = POSITIONS.get(branding.get("logo_position", "tr"), POSITIONS["tr"])
             extra_inputs.append(["-i", str(logo_path)])
-            filters.append(
-                f"[{next_input_index}:v]scale={width}:-1[lg]"
-            )
-            filters.append(
-                f"[{current}][lg]overlay={x}:{y}:format=auto[lgd]"
-            )
+            filters.append(f"[{next_input_index}:v]scale={width}:-1[lg]")
+            filters.append(f"[{current}][lg]overlay={x}:{y}:format=auto[lgd]")
             current = "lgd"
 
     font = _font(branding)

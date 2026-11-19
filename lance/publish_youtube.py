@@ -9,8 +9,9 @@ Como usar:
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from pipeline.util import ROOT, log
 
@@ -135,8 +136,11 @@ def upload(
             "categoryId": category_id,
         },
         "status": {
-            "privacyStatus": ("private" if publish_at else
-                              (privacy if privacy in ("public", "unlisted", "private") else "unlisted")),
+            "privacyStatus": (
+                "private"
+                if publish_at
+                else (privacy if privacy in ("public", "unlisted", "private") else "unlisted")
+            ),
             "selfDeclaredMadeForKids": False,
         },
     }
@@ -152,7 +156,12 @@ def upload(
         except HttpError as exc:
             reason = ""
             try:
-                reason = json.loads(exc.content.decode()).get("error", {}).get("errors", [{}])[0].get("reason", "")
+                reason = (
+                    json.loads(exc.content.decode())
+                    .get("error", {})
+                    .get("errors", [{}])[0]
+                    .get("reason", "")
+                )
             except Exception:
                 pass
             if reason == "quotaExceeded":
