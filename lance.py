@@ -280,6 +280,7 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
         ],
         "language": "pt",
     }
+    scan: dict = {"until": None}
     clips = process_cycle(
         ring=ring,
         work_dir=base / "cycle",
@@ -291,10 +292,14 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
         force_keep=True,
         min_score=0.0,
         transcript_stub=stub,
+        scan=scan,
     )
 
     if not clips:
         print("FAIL: nenhum clipe gerado")
+        return 1
+    if not scan.get("until"):
+        print("FAIL: o ciclo nao registrou ate onde varreu o buffer")
         return 1
 
     for c in clips:

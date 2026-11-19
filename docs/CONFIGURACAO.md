@@ -59,6 +59,14 @@ Limiares, vídeo, marca e publicação valem no próximo ciclo. Modelo de ASR ou
 | `live.cycle_s` | 20 | intervalo entre análises |
 | `classify.min_score` | 7.0 | filtro final do LLM (0–10) |
 | `classify.jev.min_score` | 5.5 | filtro do juiz barato, antes do LLM |
+| `live.max_catchup_s` | 180 | atraso máximo que um ciclo recupera (abaixo) |
+
+**Ciclo lento não perde pico.** Cada ciclo procura picos a partir de onde o anterior
+parou, não numa faixa fixa. Se transcrição, LLM e render demorarem, a janela seguinte cresce
+para cobrir o buraco, até `live.max_catchup_s`. Atraso maior que isso, como uma live que
+ficou parada, pula o trecho mais antigo e avisa no log, para não reprocessar buffer velho
+nem gastar API com ele. Em live movimentada isso significa mais candidatos avaliados do que
+antes, porque antes uma parte deles nunca era vista.
 
 Ajuste fino para lançamento grande (o README original foi escrito pensando no GTA VI):
 
