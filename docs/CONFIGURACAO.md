@@ -7,7 +7,7 @@ Tudo que dá para ajustar no lance, e o que cada ajuste custa ou muda.
 | arquivo | o que guarda | você edita? |
 |---|---|---|
 | `.env` | chaves de API e senha do painel | sim |
-| `config.json` | captura, corte, vídeo, marca, publicação, templates | pelo painel ou à mão |
+| `config.json` (ou o caminho em `LANCE_CONFIG`; no Docker, `config/config.json`) | captura, corte, vídeo, marca, publicação, templates | pelo painel ou à mão |
 | `lance/prompts/` | prompt do LLM e perguntas do juiz Jev | à mão, com cuidado |
 | `work/lance.db` | lives cadastradas, clipes, custo, log | não |
 | `work/panel_auth.json` | hash da senha, segredo da sessão | não |
@@ -17,6 +17,13 @@ Tudo que dá para ajustar no lance, e o que cada ajuste custa ou muda.
 **Por que não tudo no `.env`:** o `.env` é plano (`CHAVE=valor`) e o config é uma árvore,
 com templates por canal, listas e objetos aninhados. Além disso o painel **escreve** no
 `config.json`, e reescrever o `.env` de dentro do app corromperia comentários e aspas.
+
+**Um arquivo para todos.** Worker, supervisor e painel leem e gravam o mesmo arquivo:
+`LANCE_CONFIG` se estiver definido (o `--config` da linha de comando o define), senão o
+`config.json` da raiz. O painel grava de forma atômica (escreve num `.tmp` e troca), então
+ninguém lê o arquivo pela metade, e a versão anterior fica em `config.json.bak`. Se o JSON
+estiver quebrado, quem já está rodando segue com a última config boa e o erro aparece no
+log, em vez de cair calado nos valores padrão.
 
 ### Override por ambiente
 

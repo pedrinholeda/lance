@@ -555,7 +555,10 @@ def main(argv: list[str] | None = None) -> int:
     p_queue.add_argument("--limit", type=int, default=10)
 
     args = parser.parse_args(argv)
-    cfg = Config.load(Path(args.config) if args.config else None)
+    if args.config:
+        # vira LANCE_CONFIG: worker, supervisor e painel recarregam daqui, nao da raiz
+        os.environ["LANCE_CONFIG"] = str(Path(args.config).resolve())
+    cfg = Config.load()
 
     handlers = {
         "add": cmd_add,

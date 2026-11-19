@@ -1,4 +1,10 @@
-﻿services:
+﻿# A config fica numa pasta montada (./config), nao num arquivo: o painel grava nela de
+# forma atomica (arquivo .tmp + troca), e troca de arquivo so funciona dentro de uma pasta.
+# Na primeira subida a pasta vazia recebe o config.json da imagem.
+x-config: &config
+  LANCE_CONFIG: /app/config/config.json
+
+services:
   cortes:
     build: .
     image: lance:latest
@@ -6,10 +12,11 @@
     env_file: .env
     environment:
       TZ: America/Sao_Paulo
+      <<: *config
     volumes:
       - ./work:/app/work
       - ./out:/app/out
-      - ./config.json:/app/config.json:ro
+      - ./config:/app/config
       - ./branding:/app/branding
     restart: unless-stopped
     init: true
@@ -23,14 +30,14 @@
     environment:
       TZ: America/Sao_Paulo
       PANEL_PASSWORD: ${PANEL_PASSWORD:-}
+      <<: *config
     ports:
       - "8787:8787"
     volumes:
       - ./work:/app/work
       - ./out:/app/out
-      - ./config.json:/app/config.json:ro
+      - ./config:/app/config
       - ./branding:/app/branding
     depends_on:
       - cortes
     restart: unless-stopped
-

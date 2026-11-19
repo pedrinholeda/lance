@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import copy
+import json
 import os
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -137,6 +139,42 @@ def _deep_merge(base: dict, override: dict) -> dict:
 
 
 ENV_PREFIX = "LANCE_"
+CONFIG_ENV = "LANCE_CONFIG"
+# variaveis LANCE_* que configuram o processo, nao uma chave do config.json
+RESERVED_ENV = {CONFIG_ENV, "LANCE_PANEL_HOSTS"}
+
+
+def config_path() -> Path:
+    """Onde fica o config.json. LANCE_CONFIG vence (Docker monta uma pasta; --config o
+    define); sem ele, o da raiz do projeto. Todo mundo que le ou grava passa por aqui,
+    para worker, supervisor e painel usarem o mesmo arquivo."""
+    raw = os.environ.get(CONFIG_ENV)
+    return Path(raw) if raw else ROOT / "config.json"
+
+
+def save_config(data: dict[str, Any], path: Path | None = None) -> Path:
+    """Grava sem nunca deixar o arquivo pela metade.
+
+    Escreve num .tmp ao lado e troca com os.replace: quem le ao mesmo tempo (o supervisor
+    relendo a cada 5s, outro container) ve o arquivo antigo inteiro ou o novo inteiro.
+    A versao anterior fica em .bak.
+    """
+    target = path or config_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        shutil.copyfile(target, target.with_name(target.name + ".bak"))
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, target)
+    return target
+
+
+def _seed(path: Path) -> None:
+    """Primeira subida com LANCE_CONFIG numa pasta vazia: comeca do config.json do projeto."""
+    default = ROOT / "config.json"
+    if not path.exists() and path.resolve() != default.resolve() and default.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(default, path)
 
 
 def _coerce(value: str, current: Any) -> Any:
@@ -166,7 +204,7 @@ def _apply_env(data: dict[str, Any]) -> dict[str, Any]:
     Separador __ porque chaves legitimas tem underscore (auto_min_score).
     """
     for key, raw in os.environ.items():
-        if not key.startswith(ENV_PREFIX):
+        if not key.startswith(ENV_PREFIX) or key in RESERVED_ENV:
             continue
         path = key[len(ENV_PREFIX) :].lower().split("__")
         if not all(path):
@@ -194,6 +232,12 @@ class Config:
 
     @classmethod
     def load(cls, path: Path | None = None) -> Config:
-        p = path or (ROOT / "config.json")
-        data = load_json(p, {}) or {}
+        """JSON invalido levanta erro em vez de cair nos padroes calado: o worker e o
+        supervisor pegam o erro e seguem com a ultima config boa."""
+        p = path or config_path()
+        _seed(p)
+        try:
+            data = load_json(p, {}) or {}
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"config invalida em {p}: {exc}") from exc
         return cls(_apply_env(_deep_merge(DEFAULTS, data)))

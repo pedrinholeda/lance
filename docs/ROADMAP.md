@@ -39,7 +39,9 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       não uma faixa fixa do fim da janela; atraso recuperado até `live.max_catchup_s`
 - [x] **Sem anúncio da Twitch no buffer**: `streamlink --stdout | ffmpeg`, com o par
       encerrado junto quando um dos dois cai
-- [ ] **Salvar config funcionando no Docker**: pasta montada + escrita atômica
+- [x] **Salvar config funcionando no Docker**: pasta montada + escrita atômica; de quebra,
+      o `--config` passa a valer para worker, supervisor e painel, e `LANCE_PANEL_HOSTS` e
+      `LANCE_CONFIG` deixam de virar chave dentro da config
 - [ ] Menores: fallback de corte em volta do pico, validar `keep`, job preso em
       `uploading`, `faster-whisper` opcional documentado, caminho `Python315` fixo,
       `Range` no serviço de vídeo

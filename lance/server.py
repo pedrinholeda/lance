@@ -741,13 +741,14 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             if not m:
                 self._send(404, b"not found", "text/plain")
                 return
-            from pipeline.util import ROOT, load_json
+            from pipeline.config import Config, config_path, save_config
+            from pipeline.util import load_json
 
             from .templates import delete as delete_template
 
             try:
                 name = unquote(m.group(1))
-                cfg_path = ROOT / "config.json"
+                cfg_path = config_path()
                 current = load_json(cfg_path, {}) or {}
                 if not delete_template(current, name):
                     self._send(
@@ -756,10 +757,8 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                         "application/json; charset=utf-8",
                     )
                     return
-                cfg_path.write_text(
-                    json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8"
-                )
-                cfg.data = current
+                save_config(current, cfg_path)
+                cfg.data = Config.load(cfg_path).data
             except Exception as exc:
                 self._send(
                     400,
@@ -770,7 +769,8 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             self._send(200, b'{"ok":true}', "application/json; charset=utf-8")
 
         def _handle_save_config(self, body: bytes) -> None:
-            from pipeline.util import ROOT, load_json
+            from pipeline.config import Config, config_path, save_config
+            from pipeline.util import load_json
 
             try:
                 payload = json.loads(body or b"{}")
@@ -781,16 +781,11 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     raise ValueError(
                         "so pode ser alterado editando o config.json: " + ", ".join(blocked)
                     )
-                path = ROOT / "config.json"
+                path = config_path()
                 current = load_json(path, {}) or {}
-                merged = _deep_merge(current, payload)
-                merged = _sanitize_config(merged)
-                if path.exists():
-                    (ROOT / "config.json.bak").write_text(
-                        path.read_text(encoding="utf-8"), encoding="utf-8"
-                    )
-                path.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
-                cfg.data = merged
+                merged = _sanitize_config(_deep_merge(current, payload))
+                save_config(merged, path)
+                cfg.data = Config.load(path).data
             except Exception as exc:
                 self._send(
                     400,
@@ -822,16 +817,17 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             self._send(200, png, "image/png")
 
         def _handle_save_template(self, name: str, body: bytes) -> None:
-            from pipeline.util import ROOT, load_json
+            from pipeline.config import Config, config_path
+            from pipeline.util import load_json
 
             from .templates import save as save_template
 
             try:
                 payload = json.loads(body or b"{}")
-                path = ROOT / "config.json"
+                path = config_path()
                 current = load_json(path, {}) or {}
                 save_template(path, current, name, payload or {})
-                cfg.data = load_json(path, {}) or {}
+                cfg.data = Config.load(path).data
             except Exception as exc:
                 self._send(
                     400,
