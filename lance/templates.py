@@ -37,8 +37,8 @@ def get(cfg: Any, template: str) -> dict[str, Any]:
 
 
 def save(cfg_path, cfg: dict[str, Any], template: str, body: dict[str, Any]) -> None:
-    """Grava/atualiza um template dentro do config.json."""
-    import json
+    """Grava/atualiza um template dentro do config.json (escrita atomica)."""
+    from pipeline.config import save_config
 
     templates = cfg.setdefault("templates", {})
     current = templates.get(template) or {}
@@ -46,7 +46,7 @@ def save(cfg_path, cfg: dict[str, Any], template: str, body: dict[str, Any]) -> 
         if section in body and isinstance(body[section], dict):
             current[section] = _merge(current.get(section) or {}, body[section])
     templates[template] = current
-    cfg_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    save_config(cfg, cfg_path)
 
 
 def delete(cfg: dict[str, Any], template: str) -> bool:
