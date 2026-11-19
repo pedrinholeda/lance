@@ -29,4 +29,6 @@ known-first-party = ["lance", "pipeline"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# lance/ e pipeline/ ficam na raiz e nao sao instalados: o pytest precisa achar a raiz
+pythonpath = ["."]
 addopts = "-q"
