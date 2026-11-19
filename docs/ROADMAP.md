@@ -37,7 +37,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       revisando a página de configurações)
 - [x] **Não perder picos quando o ciclo atrasa**: analisar desde o último ponto varrido,
       não uma faixa fixa do fim da janela; atraso recuperado até `live.max_catchup_s`
-- [ ] **Sem anúncio da Twitch no buffer**: `streamlink --twitch-disable-ads --stdout | ffmpeg`
+- [x] **Sem anúncio da Twitch no buffer**: `streamlink --stdout | ffmpeg`, com o par
+      encerrado junto quando um dos dois cai
 - [x] **Salvar config funcionando no Docker**: pasta montada + escrita atômica; de quebra,
       o `--config` passa a valer para worker, supervisor e painel, e `LANCE_PANEL_HOSTS` e
       `LANCE_CONFIG` deixam de virar chave dentro da config

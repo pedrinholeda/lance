@@ -106,6 +106,105 @@ def build_capture_cmd(
     return cmd
 
 
+def build_streamlink_cmd(streamlink: list[str], url: str, quality: str = "best") -> list[str]:
+    """streamlink baixando a live e escrevendo o video no stdout, para o ffmpeg ler.
+
+    Antes o streamlink so resolvia a URL (--stream-url) e o ffmpeg baixava direto: os
+    blocos de anuncio da Twitch entravam no buffer (audio alto vira pico, gasta ASR e juiz)
+    e o token da URL expirava no meio da live. O filtro de anuncio do streamlink so age
+    quando ele mesmo baixa; baixando por ele, os anuncios ficam de fora e a playlist e
+    renovada sozinha.
+
+    --twitch-disable-ads: no streamlink 8 o filtro e sempre ligado e a flag e aceita e
+    ignorada (oculta); nas versoes 6.x, que o requirements permite, ela liga o filtro.
+    """
+    cmd = [*streamlink, "--stdout", "--loglevel", "warning"]
+    if "twitch.tv" in (url or "").lower():
+        cmd += ["--twitch-disable-ads"]
+    return [*cmd, url, quality]
+
+
+def build_pipe_capture_cmd(ring: RingBuffer) -> list[str]:
+    """ffmpeg lendo o que o streamlink escreve no stdin.
+
+    -nostdin desliga os comandos de teclado (o ffmpeg ja faz isso sozinho com entrada
+    pipe:, mas explicito evita que um byte do video seja lido como 'q' de sair).
+    """
+    return [
+        find_exe("ffmpeg"),
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "warning",
+        # pular anuncio deixa um salto no tempo: gera pts novos e descarta pacote quebrado
+        "-fflags",
+        "+genpts+discardcorrupt",
+        "-i",
+        "pipe:0",
+        *ring.sink_args(),
+    ]
+
+
+class PipedCapture:
+    """streamlink | ffmpeg como uma captura so, com a interface de Popen (poll, terminate).
+
+    Se qualquer um dos dois morre, o outro e encerrado e poll() devolve o codigo de saida:
+    o worker ve "captura caiu" e reinicia o par inteiro, como fazia com o ffmpeg sozinho.
+    """
+
+    def __init__(self, producer: subprocess.Popen, consumer: subprocess.Popen):
+        self.producer = producer
+        self.consumer = consumer
+
+    def poll(self) -> int | None:
+        rc_producer = self.producer.poll()
+        rc_consumer = self.consumer.poll()
+        if rc_producer is None and rc_consumer is None:
+            return None
+        self.terminate()
+        if rc_consumer is not None:
+            return rc_consumer
+        return rc_producer
+
+    def terminate(self) -> None:
+        for proc in (self.producer, self.consumer):
+            if proc.poll() is None:
+                proc.terminate()
+        for proc in (self.producer, self.consumer):
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+
+
+def start_piped_capture(
+    producer_cmd: list[str], consumer_cmd: list[str], log_path: Path
+) -> PipedCapture:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    fh = log_path.open("ab")
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    producer = subprocess.Popen(
+        producer_cmd,
+        stdout=subprocess.PIPE,
+        stderr=fh,
+        stdin=subprocess.DEVNULL,
+        creationflags=flags,
+    )
+    consumer = subprocess.Popen(
+        consumer_cmd,
+        stdin=producer.stdout,
+        stdout=fh,
+        stderr=fh,
+        creationflags=flags,
+    )
+    # so o ffmpeg fica com a ponta de leitura: se ele morrer, o streamlink recebe erro de
+    # escrita e sai, em vez de ficar baixando para ninguem
+    if producer.stdout is not None:
+        producer.stdout.close()
+    log(f"[capture] streamlink | ffmpeg iniciados ({log_path.name})")
+    return PipedCapture(producer, consumer)
+
+
 def capture_process(cmd: list[str], log_path: Path) -> subprocess.Popen:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     fh = log_path.open("ab")

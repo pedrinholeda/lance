@@ -63,7 +63,7 @@ o que o Jev aprovou. É isso que deixa 5 lives em ~US$ 1,80/dia.
 | [`lance.py`](../lance.py) | CLI: `add`, `run`, `serve`, `doctor`, `selftest`, `publish`, `purge`… e a migração do nome do banco. |
 | [`lance/supervisor.py`](../lance/supervisor.py) | Sobe um worker por live ativa, reinicia o que morre, pega lives novas do painel sem reiniciar, roda a fila de publicação (30s) e a limpeza. |
 | [`lance/worker.py`](../lance/worker.py) | O ciclo de uma live: garante a captura, materializa a janela, roda o gate, e para cada candidato chama ASR → juiz → corte → facecam → render → banco → auto-publicação. |
-| [`lance/capture.py`](../lance/capture.py), [`lance/ring.py`](../lance/ring.py) | Resolve a URL do stream e grava segmentos `.ts` de 6s; o ring mantém os últimos N segundos e concatena a janela sem re-encode. |
+| [`lance/capture.py`](../lance/capture.py), [`lance/ring.py`](../lance/ring.py) | Captura como um par `streamlink --stdout \| ffmpeg` (`PipedCapture`: se um morre, o outro é encerrado), gravando segmentos `.ts` de 6s; sem streamlink, o ffmpeg baixa a URL do yt-dlp. O ring mantém os últimos N segundos e concatena a janela sem re-encode. |
 | [`pipeline/audio.py`](../pipeline/audio.py) | STFT do áudio a 16 kHz → volume, fluxo espectral, centroide e ZCR por segundo. |
 | [`pipeline/moments.py`](../pipeline/moments.py) | Funde áudio e chat em z-score robusto (mediana/MAD) e escolhe os picos separados por `min_sep_s`. |
 | [`lance/chatlive.py`](../lance/chatlive.py), [`lance/twitch_irc.py`](../lance/twitch_irc.py) | Mensagens por segundo e mensagens de "hype", em memória. Twitch por IRC anônimo, o resto por chat-downloader. |
@@ -88,6 +88,10 @@ o que o Jev aprovou. É isso que deixa 5 lives em ~US$ 1,80/dia.
   uma live com problema nunca derruba as outras. Fora do loop, a exceção sobe.
 - **Buffer em disco, não em memória.** Segmentos `.ts` com `-c:v copy` custam quase nada
   de CPU, e a janela sai por concat sem re-encode (0,1s).
+- **O streamlink baixa, não só resolve.** O filtro de anúncio da Twitch só age quando o
+  streamlink faz o download; com `--stream-url` os anúncios entravam no buffer e o token da
+  URL expirava no meio da live. No streamlink 8 o filtro é sempre ligado; a flag
+  `--twitch-disable-ads` fica para as versões 6.x.
 - **Captura parada não reprocessa.** Se o segmento mais novo tem mais de ~45s, o worker
   espera em vez de analisar buffer velho, porque isso gastaria API à toa.
 - **Dedupe em dois níveis.** Em memória por tempo de parede (janelas vizinhas veem o mesmo
