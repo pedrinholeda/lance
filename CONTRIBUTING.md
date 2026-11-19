@@ -93,8 +93,20 @@ e um parágrafo `BREAKING CHANGE:` explicando a migração.
   impede um merge no vermelho, então confira os checks antes.
 - Merge com **merge commit**, não squash: assim cada commit convencional do PR chega à
   `main` e o release-please lista todos no changelog. A branch é apagada sozinha depois.
+- **Corpo do merge vazio.** A mensagem padrão do GitHub repete o título do PR no corpo do
+  commit de merge, e o release-please conta isso como mais um commit: o item sai
+  duplicado no changelog. Pela linha de comando:
+
+  ```bash
+  gh pr merge N --merge --body ""
+  ```
+
+  Pelo site, apague o texto da caixa de descrição antes de confirmar o merge.
 - O release-please mantém um PR de release aberto com o changelog acumulado. Fazer merge
-  dele cria a tag `vX.Y.Z` e a Release no GitHub.
+  dele (também com corpo vazio) cria a tag `vX.Y.Z` e a Release no GitHub.
+- Precisa corrigir o changelog antes de publicar? Edite o `CHANGELOG.md` na branch do PR
+  de release, com commit `chore:`, para a correção não virar item da próxima versão, e
+  arrume também a descrição do PR, que é de onde saem as notas da Release.
 
 ## Licença
 
