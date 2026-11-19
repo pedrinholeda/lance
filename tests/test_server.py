@@ -19,10 +19,8 @@ from pipeline.config import DEFAULTS, Config
 
 @pytest.fixture
 def panel(tmp_path, db, monkeypatch):
-    # o painel grava em ROOT/config.json: aponta ROOT para a pasta do teste
-    import pipeline.util
-
-    monkeypatch.setattr(pipeline.util, "ROOT", tmp_path)
+    # o painel grava onde LANCE_CONFIG aponta: a pasta do teste
+    monkeypatch.setenv("LANCE_CONFIG", str(tmp_path / "config.json"))
     monkeypatch.delenv("LANCE_PANEL_HOSTS", raising=False)
     data = json.loads(json.dumps(DEFAULTS))
     data["work_dir"] = str(tmp_path / "work")
