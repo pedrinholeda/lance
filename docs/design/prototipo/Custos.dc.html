@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>lance · Custos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+a:hover{opacity:.85}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 1040px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.45; background: {{t.bg}}; color: {{t.fg}}; font-feature-settings: 'tnum' 1;">
+
+  <nav aria-label="Navegação principal" style="flex: 1 1 220px; max-width: 240px; min-width: 200px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 20px 12px; background: {{t.sidebar}}; border-right: 1px solid {{t.border}};">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 16px;">
+      <div style="width: 30px; height: 30px; border-radius: 8px; background: {{accent}}; color: #141414; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px;">L</div>
+      <div style="display: flex; flex-direction: column;">
+        <span style="font-weight: 700; font-size: 15px; letter-spacing: -0.01em;">lance</span>
+        <span style="font-size: 11px; color: {{t.fgSubtle}};">mesa de cortes</span>
+      </div>
+    </div>
+    <button type="button" style="display: flex; align-items: center; gap: 8px; margin: 0 4px 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fgSubtle}}; font-size: 12px; text-align: left; cursor: pointer;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <span style="flex: 1;">Buscar ou comandar</span>
+      <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid {{t.border}};">⌘K</span>
+    </button>
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"></path></svg>
+      <span style="flex: 1;">Ao vivo</span>
+      <span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.live}};"></span>
+    </a>
+    <a href="Revisao.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"></path><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"></path></svg>
+      <span style="flex: 1;">Revisão</span>
+      <span style="min-width: 18px; padding: 0 6px; border-radius: 9px; background: {{accent}}; color: #141414; font-size: 11px; font-weight: 700; text-align: center;">3</span>
+    </a>
+    <a href="Clipes.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"></path></svg>
+      <span>Clipes</span>
+    </a>
+    <a href="Publicacao.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
+      <span>Publicação</span>
+    </a>
+    <a href="Custos.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: {{t.muted}}; color: {{t.fg}}; font-weight: 600;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+      <span>Custos</span>
+    </a>
+    <a href="Configuracoes.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+      <span>Configurações</span>
+    </a>
+    <div style="flex: 1;"></div>
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 10px 0; border-top: 1px solid {{t.border}}; font-size: 12px;">
+      <span style="display: flex; align-items: center; gap: 6px; color: {{t.fgMuted}};"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.live}};"></span>supervisor rodando · 3 lives</span>
+      <span style="color: {{t.fgSubtle}};">lance v0.1.1</span>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px;">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;">
+      <div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 260px;">
+        <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;">Custos</h1>
+        <p style="margin: 0; color: {{t.fgMuted}};">Medido em cada chamada de API, não estimado. O dinheiro vai na triagem, não no clipe.</p>
+      </div>
+      <div role="group" aria-label="Período" style="display: flex; padding: 2px; border-radius: 8px; background: {{t.muted}};">
+        <sc-for list="{{periods}}" as="p" hint-placeholder-count="3">
+          <button type="button" onClick="{{p.pick}}" aria-pressed="{{p.pressed}}" style="min-height: 32px; padding: 0 14px; border: 0; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; background: {{p.bg}}; color: {{p.fg}};">{{p.label}}</button>
+        </sc-for>
+      </div>
+    </header>
+
+    <section aria-label="Resumo" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+          <span style="font-size: 12px; color: {{t.fgSubtle}};">{{k.label}}</span>
+          <span style="font-size: 24px; font-weight: 700; letter-spacing: -0.02em;">{{k.value}}</span>
+          <span style="font-size: 12px; color: {{t.fgMuted}};">{{k.sub}}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+      <section aria-labelledby="etapa-titulo" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+        <h2 id="etapa-titulo" style="margin: 0; font-size: 14px; font-weight: 600;">Por etapa</h2>
+        <sc-for list="{{stages}}" as="e" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div style="display: flex; justify-content: space-between; gap: 12px;">
+              <span>{{e.label}} <span style="color: {{t.fgSubtle}};">· {{e.note}}</span></span>
+              <span style="font-weight: 600;">{{e.value}}</span>
+            </div>
+            <div style="height: 8px; border-radius: 4px; background: {{t.muted}}; overflow: hidden;"><div style="height: 100%; width: {{e.pct}}; background: {{e.color}};"></div></div>
+          </div>
+        </sc-for>
+      </section>
+
+      <section aria-labelledby="live-titulo" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+        <h2 id="live-titulo" style="margin: 0; font-size: 14px; font-weight: 600;">Por live</h2>
+        <sc-for list="{{lives}}" as="l" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div style="display: flex; justify-content: space-between; gap: 12px;">
+              <span>{{l.label}} <span style="color: {{t.fgSubtle}};">· {{l.clips}}</span></span>
+              <span style="font-weight: 600;">{{l.value}}</span>
+            </div>
+            <div style="height: 8px; border-radius: 4px; background: {{t.muted}}; overflow: hidden;"><div style="height: 100%; width: {{l.pct}}; background: {{t.barStrong}};"></div></div>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+      <section aria-labelledby="dia-titulo" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <h2 id="dia-titulo" style="margin: 0; font-size: 14px; font-weight: 600;">Últimos 7 dias</h2>
+          <span style="font-size: 12px; color: {{t.fgSubtle}};">aviso acima de {{limitLabel}}/dia</span>
+        </div>
+        <div style="position: relative; display: flex; align-items: flex-end; gap: 10px; height: 160px; padding-top: 8px;" role="img" aria-label="Gasto por dia nos últimos 7 dias">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+            <div style="flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px;">
+              <span style="font-size: 11px; color: {{t.fgMuted}};">{{d.value}}</span>
+              <div style="width: 100%; height: {{d.h}}; border-radius: 4px 4px 0 0; background: {{d.color}};"></div>
+            </div>
+          </sc-for>
+          <div style="position: absolute; left: 0; right: 0; bottom: {{limitBottom}}; border-top: 1px dashed {{t.fgSubtle}};"></div>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+            <span style="flex: 1; text-align: center; font-size: 11px; color: {{t.fgSubtle}};">{{d.label}}</span>
+          </sc-for>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid {{t.border}};">
+          <span style="flex: 1; color: {{t.fgMuted}};">Avisar quando o dia passar de</span>
+          <button type="button" onClick="{{limitDown}}" aria-label="Diminuir limite" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; cursor: pointer;">−</button>
+          <span style="min-width: 70px; text-align: center; font-weight: 700;">{{limitLabel}}</span>
+          <button type="button" onClick="{{limitUp}}" aria-label="Aumentar limite" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; cursor: pointer;">+</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="alav-titulo" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+        <h2 id="alav-titulo" style="margin: 0; font-size: 14px; font-weight: 600;">Como gastar menos</h2>
+        <div style="display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: {{t.surfaceMuted}}; border: 1px solid {{t.border}};">
+          <span style="width: 8px; border-radius: 4px; background: {{accent}}; flex-shrink: 0;"></span>
+          <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
+            <span style="font-weight: 600;">Transcrição barata na triagem</span>
+            <span style="color: {{t.fgMuted}};">Groq custa US$ 0,0004/min contra US$ 0,0037 do Scribe. O Scribe fica só para a legenda dos clipes aprovados.</span>
+          </div>
+          <a href="Configuracoes.dc.html" style="align-self: center; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; display: flex; align-items: center; font-weight: 500;">Ajustar</a>
+        </div>
+        <div style="display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: {{t.surfaceMuted}}; border: 1px solid {{t.border}};">
+          <span style="width: 8px; border-radius: 4px; background: {{t.barStrong}}; flex-shrink: 0;"></span>
+          <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
+            <span style="font-weight: 600;">Gate menos sensível</span>
+            <span style="color: {{t.fgMuted}};">Menos candidatos por hora, menos transcrição. O risco é perder pico fraco; acompanhe a precisão dos seus votos.</span>
+          </div>
+          <a href="Configuracoes.dc.html" style="align-self: center; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; display: flex; align-items: center; font-weight: 500;">Ajustar</a>
+        </div>
+        <div style="display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: {{t.surfaceMuted}}; border: 1px solid {{t.border}};">
+          <span style="width: 8px; border-radius: 4px; background: {{t.barStrong}}; flex-shrink: 0;"></span>
+          <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
+            <span style="font-weight: 600;">Menos frames para a copy</span>
+            <span style="color: {{t.fgMuted}};">O juiz já viu todos. Com 1 frame em vez de 3, a copy fica mais barata; o título piora em momento sem fala.</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true,"section":"Tema"},"accent":{"editor":"color","default":"#FFD400","options":["#FFD400","#38BDF8","#FB7185","#A3E635"],"section":"Tema"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { period: 'hoje', limit: 1.5 };
+  }
+
+  theme(dark) {
+    return dark ? {
+      bg: '#09090b', sidebar: '#111113', surface: '#18181b', surfaceMuted: '#121214', input: '#121214', muted: '#27272a',
+      border: '#27272a', fg: '#fafafa', fgMuted: '#a1a1aa', fgSubtle: '#8f8f99', live: '#4ade80',
+      bar: '#3f3f46', barStrong: '#71717a', warn: '#fb923c'
+    } : {
+      bg: '#f4f4f5', sidebar: '#fafafa', surface: '#ffffff', surfaceMuted: '#fafafa', input: '#ffffff', muted: '#e4e4e7',
+      border: '#e4e4e7', fg: '#09090b', fgMuted: '#52525b', fgSubtle: '#63636c', live: '#15803d',
+      bar: '#d4d4d8', barStrong: '#71717a', warn: '#c2410c'
+    };
+  }
+
+  renderVals() {
+    const dark = this.props.dark ?? true;
+    const accent = this.props.accent ?? '#FFD400';
+    const t = this.theme(dark);
+    const s = this.state;
+    const usd = (n) => 'US$ ' + n.toFixed(2).replace('.', ',');
+    const brl = (n) => 'R$ ' + (n * 5.4).toFixed(2).replace('.', ',');
+    const int = (n) => n.toLocaleString('pt-BR');
+
+    const data = {
+      hoje: { total: 0.94, stages: [0.62, 0.05, 0.21, 0.06], lives: [0.41, 0.33, 0.20], liveClips: [5, 3, 2], cands: 440, clips: 10, sub: 'desde 00:00' },
+      d7: { total: 8.72, stages: [5.81, 0.44, 1.92, 0.55], lives: [3.90, 3.00, 1.82], liveClips: [37, 27, 17], cands: 4120, clips: 81, sub: 'média de ' + usd(8.72 / 7) + '/dia' },
+      d30: { total: 35.40, stages: [23.6, 1.8, 7.8, 2.2], lives: [15.9, 12.2, 7.3], liveClips: [148, 108, 66], cands: 16700, clips: 322, sub: 'média de ' + usd(35.4 / 30) + '/dia' }
+    }[s.period];
+
+    const kpis = [
+      { label: 'Total', value: usd(data.total), sub: brl(data.total) + ' · ' + data.sub },
+      { label: 'Por clipe aprovado', value: usd(data.total / data.clips), sub: data.clips + ' clipes aprovados pelo modelo' },
+      { label: 'Candidatos analisados', value: int(data.cands), sub: usd(data.total / data.cands * 1000) + ' a cada mil' },
+      { label: 'Aproveitamento', value: (data.clips / data.cands * 100).toFixed(1).replace('.', ',') + '%', sub: 'dos candidatos viram clipe' }
+    ];
+
+    const stageDefs = [
+      ['Transcrição', 'Scribe, em todo candidato'],
+      ['Juiz', 'Jev, em todo candidato'],
+      ['Copy', 'LLM, só nos aprovados pelo juiz'],
+      ['Facecam', 'Jev, a cada 15 min por live']
+    ];
+    const maxStage = Math.max(...data.stages);
+    const stages = data.stages.map((v, i) => ({
+      label: stageDefs[i][0], note: stageDefs[i][1], value: usd(v),
+      pct: (v / maxStage * 100).toFixed(1) + '%',
+      color: i === 0 ? accent : t.barStrong
+    }));
+
+    const liveNames = ['canal-gta', 'canal-rp', 'canal-corrida'];
+    const maxLive = Math.max(...data.lives);
+    const lives = data.lives.map((v, i) => ({
+      label: liveNames[i], clips: data.liveClips[i] + ' clipes', value: usd(v),
+      pct: (v / maxLive * 100).toFixed(1) + '%'
+    }));
+
+    const daily = [1.12, 1.31, 0.88, 1.74, 1.29, 1.44, 0.94];
+    const labels = ['qui', 'sex', 'sáb', 'dom', 'seg', 'ter', 'hoje'];
+    const top = 2.0;
+    const days = daily.map((v, i) => ({
+      value: v.toFixed(2).replace('.', ','),
+      label: labels[i],
+      h: (v / top * 82).toFixed(1) + '%',
+      color: v > s.limit ? t.warn : (i === 6 ? accent : t.bar)
+    }));
+
+    const periods = [
+      { id: 'hoje', label: 'Hoje' },
+      { id: 'd7', label: '7 dias' },
+      { id: 'd30', label: '30 dias' }
+    ].map((p) => ({
+      ...p,
+      pressed: s.period === p.id ? 'true' : 'false',
+      bg: s.period === p.id ? t.surface : 'transparent',
+      fg: s.period === p.id ? t.fg : t.fgMuted,
+      pick: () => this.setState({ period: p.id })
+    }));
+
+    return {
+      t, accent, kpis, stages, lives, days, periods,
+      limitLabel: usd(s.limit),
+      limitBottom: 'calc(' + (s.limit / top * 82).toFixed(1) + '% + 0px)',
+      limitDown: () => this.setState({ limit: Math.max(0.5, Math.round((s.limit - 0.25) * 100) / 100) }),
+      limitUp: () => this.setState({ limit: Math.min(5, Math.round((s.limit + 0.25) * 100) / 100) })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>lance · Publicação</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+a:hover{opacity:.85}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 1040px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.45; background: {{t.bg}}; color: {{t.fg}}; font-feature-settings: 'tnum' 1;">
+
+  <nav aria-label="Navegação principal" style="flex: 1 1 220px; max-width: 240px; min-width: 200px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 20px 12px; background: {{t.sidebar}}; border-right: 1px solid {{t.border}};">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 16px;">
+      <div style="width: 30px; height: 30px; border-radius: 8px; background: {{accent}}; color: #141414; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px;">L</div>
+      <div style="display: flex; flex-direction: column;">
+        <span style="font-weight: 700; font-size: 15px; letter-spacing: -0.01em;">lance</span>
+        <span style="font-size: 11px; color: {{t.fgSubtle}};">mesa de cortes</span>
+      </div>
+    </div>
+    <button type="button" style="display: flex; align-items: center; gap: 8px; margin: 0 4px 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fgSubtle}}; font-size: 12px; text-align: left; cursor: pointer;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <span style="flex: 1;">Buscar ou comandar</span>
+      <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid {{t.border}};">⌘K</span>
+    </button>
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"></path></svg>
+      <span style="flex: 1;">Ao vivo</span>
+      <span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.live}};"></span>
+    </a>
+    <a href="Revisao.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"></path><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"></path></svg>
+      <span style="flex: 1;">Revisão</span>
+      <span style="min-width: 18px; padding: 0 6px; border-radius: 9px; background: {{accent}}; color: #141414; font-size: 11px; font-weight: 700; text-align: center;">3</span>
+    </a>
+    <a href="Clipes.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"></path></svg>
+      <span>Clipes</span>
+    </a>
+    <a href="Publicacao.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: {{t.muted}}; color: {{t.fg}}; font-weight: 600;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
+      <span>Publicação</span>
+    </a>
+    <a href="Custos.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+      <span>Custos</span>
+    </a>
+    <a href="Configuracoes.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+      <span>Configurações</span>
+    </a>
+    <div style="flex: 1;"></div>
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 10px 0; border-top: 1px solid {{t.border}}; font-size: 12px;">
+      <span style="display: flex; align-items: center; gap: 6px; color: {{t.fgMuted}};"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.live}};"></span>supervisor rodando · 3 lives</span>
+      <span style="color: {{t.fgSubtle}};">lance v0.1.1</span>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px;">
+
+    <header style="display: flex; flex-direction: column; gap: 2px;">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;">Publicação</h1>
+      <p style="margin: 0; color: {{t.fgMuted}};">O que vai para o YouTube, quando, e o que deu errado no caminho.</p>
+    </header>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
+
+      <section aria-labelledby="yt-titulo" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background: #dc2626; color: #fff; display: flex; align-items: center; justify-content: center;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 7.5v9l7.5-4.5z"></path></svg>
+          </div>
+          <div style="display: flex; flex-direction: column; flex: 1;">
+            <h2 id="yt-titulo" style="margin: 0; font-size: 14px; font-weight: 600;">YouTube conectado</h2>
+            <span style="color: {{t.fgSubtle}}; font-size: 12px;">@seucanal · categoria Jogos</span>
+          </div>
+          <button type="button" style="min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: transparent; color: {{t.fg}}; font-size: 12px; cursor: pointer;">Trocar conta</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <div style="display: flex; justify-content: space-between; font-size: 12px;">
+            <span style="color: {{t.fgMuted}};">envios hoje</span>
+            <span><b>12</b> <span style="color: {{t.fgSubtle}};">de 100 · zera à meia-noite de Los Angeles</span></span>
+          </div>
+          <div style="height: 6px; border-radius: 3px; background: {{t.muted}}; overflow: hidden;"><div style="width: 12%; height: 100%; background: {{t.live}};"></div></div>
+        </div>
+        <div role="note" style="display: flex; gap: 10px; padding: 10px 12px; border-radius: 8px; background: {{t.warnBg}}; border: 1px solid {{t.warnBorder}};">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.warn}}" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px;"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+          <span style="color: {{t.fgMuted}};"><b style="color: {{t.fg}};">O acesso vence em 5 dias.</b> App do Google em modo Teste expira o token a cada 7 dias. Reautorize, ou publique o app no Google Cloud para parar de expirar.</span>
+        </div>
+      </section>
+
+      <section aria-labelledby="auto-titulo" style="display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="display: flex; flex-direction: column; flex: 1;">
+            <h2 id="auto-titulo" style="margin: 0; font-size: 14px; font-weight: 600;">Publicar sozinho</h2>
+            <span style="color: {{t.fgSubtle}}; font-size: 12px;">{{autoHint}}</span>
+          </div>
+          <button type="button" role="switch" aria-checked="{{autoChecked}}" aria-label="Publicar sozinho" onClick="{{toggleAuto}}" style="width: 44px; height: 26px; border-radius: 13px; border: 0; padding: 3px; cursor: pointer; background: {{switchBg}}; display: flex; justify-content: {{switchJustify}};">
+            <span style="width: 20px; height: 20px; border-radius: 50%; background: #ffffff;"></span>
+          </button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; opacity: {{autoOpacity}};">
+          <span style="flex: 1; color: {{t.fgMuted}};">A partir da nota</span>
+          <button type="button" onClick="{{scoreDown}}" aria-label="Diminuir nota mínima" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; cursor: pointer;">−</button>
+          <span style="min-width: 44px; text-align: center; font-weight: 700; font-size: 15px;">{{minScore}}</span>
+          <button type="button" onClick="{{scoreUp}}" aria-label="Aumentar nota mínima" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; cursor: pointer;">+</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <span style="color: {{t.fgMuted}};">Visibilidade</span>
+          <div role="group" aria-label="Visibilidade" style="display: flex; padding: 2px; border-radius: 8px; background: {{t.muted}};">
+            <sc-for list="{{privacy}}" as="p" hint-placeholder-count="3">
+              <button type="button" onClick="{{p.pick}}" aria-pressed="{{p.pressed}}" style="flex: 1; min-height: 32px; border: 0; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; background: {{p.bg}}; color: {{p.fg}};">{{p.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="hor-titulo" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+        <div style="display: flex; flex-direction: column;">
+          <h2 id="hor-titulo" style="margin: 0; font-size: 14px; font-weight: 600;">Horários de postagem</h2>
+          <span style="color: {{t.fgSubtle}}; font-size: 12px;">Sem horário, publica assim que aprovar.</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <sc-for list="{{slots}}" as="h" hint-placeholder-count="2">
+            <span style="display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 8px; background: {{t.muted}}; font-weight: 600;">{{h.label}}
+              <button type="button" onClick="{{h.remove}}" aria-label="Remover {{h.label}}" style="width: 22px; height: 22px; border-radius: 6px; border: 0; background: transparent; color: {{t.fgMuted}}; cursor: pointer;">×</button>
+            </span>
+          </sc-for>
+          <button type="button" onClick="{{addSlot}}" style="min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px dashed {{t.border}}; background: transparent; color: {{t.fgMuted}}; font-size: 12px; cursor: pointer;">+ horário</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; padding-top: 4px; border-top: 1px solid {{t.border}};">
+          <span style="flex: 1; color: {{t.fgMuted}};">Espaçar clipes na mesma janela</span>
+          <span style="font-weight: 600;">1 a cada 30 min</span>
+        </div>
+      </section>
+    </div>
+
+    <section aria-labelledby="fila-titulo" style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 16px; border-bottom: 1px solid {{t.border}};">
+        <h2 id="fila-titulo" style="margin: 0; font-size: 14px; font-weight: 600; flex: 1;">Fila</h2>
+        <span style="font-size: 12px; color: {{t.fgSubtle}};">o supervisor confere a fila a cada 30s · erro tenta de novo em 5, 10, 20, 40 e 80 min</span>
+      </div>
+      <sc-for list="{{jobs}}" as="j" hint-placeholder-count="5">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border-bottom: 1px solid {{t.border}};">
+          <span style="width: 30px; height: 50px; border-radius: 5px; background: {{j.thumb}}; flex-shrink: 0;"></span>
+          <div style="display: flex; flex-direction: column; flex: 1 1 260px; min-width: 0;">
+            <span style="font-weight: 600;">{{j.title}}</span>
+            <span style="font-size: 12px; color: {{t.fgSubtle}};">{{j.live}} · nota {{j.score}} · {{j.privacy}}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px; flex: 0 1 300px; min-width: 200px;">
+            <span style="display: flex; align-items: center; gap: 6px; font-weight: 600; color: {{j.fg}};"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{j.fg}};"></span>{{j.state}}</span>
+            <span style="font-size: 12px; color: {{t.fgMuted}};">{{j.detail}}</span>
+            <sc-if value="{{j.showBar}}" hint-placeholder-val="{{false}}">
+              <div style="height: 4px; border-radius: 2px; background: {{t.muted}}; overflow: hidden;"><div style="height: 100%; width: {{j.pct}}; background: {{t.blue}};"></div></div>
+            </sc-if>
+          </div>
+          <sc-if value="{{j.canRetry}}" hint-placeholder-val="{{false}}">
+            <button type="button" onClick="{{j.retry}}" style="min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-weight: 500; cursor: pointer;">Reenviar agora</button>
+          </sc-if>
+          <sc-if value="{{j.hasLink}}" hint-placeholder-val="{{false}}">
+            <a href="https://www.youtube.com/" style="min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; display: flex; align-items: center; color: {{t.fg}}; font-weight: 500;">Abrir no YouTube</a>
+          </sc-if>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true,"section":"Tema"},"accent":{"editor":"color","default":"#FFD400","options":["#FFD400","#38BDF8","#FB7185","#A3E635"],"section":"Tema"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { auto: false, min: 7.5, privacy: 'unlisted', slots: [19, 20], retried: false };
+  }
+
+  theme(dark) {
+    return dark ? {
+      bg: '#09090b', sidebar: '#111113', surface: '#18181b', input: '#121214', muted: '#27272a',
+      border: '#27272a', fg: '#fafafa', fgMuted: '#a1a1aa', fgSubtle: '#8f8f99', live: '#4ade80',
+      blue: '#7dd3fc', danger: '#fca5a5', warn: '#fb923c', warnBg: 'rgba(251,146,60,.08)', warnBorder: 'rgba(251,146,60,.35)',
+      switchOff: '#3f3f46', thumbs: ['#334155', '#57463d', '#3f3a52', '#2f3d33', '#45384a']
+    } : {
+      bg: '#f4f4f5', sidebar: '#fafafa', surface: '#ffffff', input: '#ffffff', muted: '#e4e4e7',
+      border: '#e4e4e7', fg: '#09090b', fgMuted: '#52525b', fgSubtle: '#63636c', live: '#15803d',
+      blue: '#0369a1', danger: '#b91c1c', warn: '#b45309', warnBg: 'rgba(180,83,9,.06)', warnBorder: 'rgba(180,83,9,.30)',
+      switchOff: '#d4d4d8', thumbs: ['#64748b', '#8a7262', '#6b6482', '#5d7563', '#76637c']
+    };
+  }
+
+  renderVals() {
+    const dark = this.props.dark ?? true;
+    const accent = this.props.accent ?? '#FFD400';
+    const t = this.theme(dark);
+    const s = this.state;
+    const fmt = (n) => n.toFixed(1).replace('.', ',');
+    const pad = (h) => String(h).padStart(2, '0') + ':00';
+    const privLabel = { unlisted: 'não listado', public: 'público', private: 'privado' };
+    const next = s.slots.length ? pad(s.slots[0]) : 'agora';
+
+    const jobs = [
+      { title: 'Ultrapassagem por fora na última curva', live: 'canal-corrida', score: '7,3', kind: 'done', detail: 'publicado hoje às 14:00 · 1 tentativa' },
+      { title: 'O helicóptero pousou em cima da viatura', live: 'canal-gta', score: '8,0', kind: 'up', detail: 'enviando · 64% de 18 MB' },
+      { title: 'A perseguição terminou dentro do mar', live: 'canal-rp', score: '7,6', kind: 'sched', detail: 'agendado para ' + next + ' · fica privado até a hora' },
+      { title: 'Chat avisou e ele não ouviu', live: 'canal-rp', score: '7,5', kind: s.retried ? 'up' : 'err', detail: s.retried ? 'enviando · reenviado agora' : 'quotaExceeded · nova tentativa em 20 min (3 de 5)' },
+      { title: 'Explosão do posto no meio da conversa', live: 'canal-gta', score: '7,0', kind: 'fail', detail: 'desistiu após 5 tentativas · token expirado' }
+    ].map((j, i) => {
+      const map = {
+        done: { state: 'Publicado', fg: t.live },
+        up: { state: 'Enviando', fg: t.blue },
+        sched: { state: 'Agendado', fg: dark ? accent : '#7a5c00' },
+        err: { state: 'Erro, vai tentar de novo', fg: t.warn },
+        fail: { state: 'Falhou', fg: t.danger }
+      }[j.kind];
+      return {
+        ...j, ...map,
+        privacy: privLabel[s.privacy],
+        thumb: t.thumbs[i % t.thumbs.length],
+        showBar: j.kind === 'up',
+        pct: j.kind === 'up' ? (s.retried && i === 3 ? '8%' : '64%') : '0%',
+        canRetry: j.kind === 'err' || j.kind === 'fail',
+        hasLink: j.kind === 'done',
+        retry: () => this.setState({ retried: true })
+      };
+    });
+
+    const privacy = ['unlisted', 'public', 'private'].map((id) => ({
+      label: privLabel[id],
+      pressed: s.privacy === id ? 'true' : 'false',
+      bg: s.privacy === id ? t.surface : 'transparent',
+      fg: s.privacy === id ? t.fg : t.fgMuted,
+      pick: () => this.setState({ privacy: id })
+    }));
+
+    const slots = s.slots.map((h) => ({
+      label: pad(h),
+      remove: () => this.setState({ slots: s.slots.filter((x) => x !== h) })
+    }));
+
+    return {
+      t, accent, jobs, privacy, slots,
+      autoChecked: s.auto ? 'true' : 'false',
+      switchBg: s.auto ? accent : t.switchOff,
+      switchJustify: s.auto ? 'flex-end' : 'flex-start',
+      autoOpacity: s.auto ? '1' : '0.5',
+      autoHint: s.auto
+        ? 'Clipe com nota ' + fmt(s.min) + ' ou mais pula a revisão e vai direto para a fila.'
+        : 'Desligado: todo clipe passa pela Revisão antes de ir ao ar.',
+      minScore: fmt(s.min),
+      toggleAuto: () => this.setState({ auto: !s.auto }),
+      scoreDown: () => this.setState({ min: Math.max(5, Math.round((s.min - 0.5) * 10) / 10) }),
+      scoreUp: () => this.setState({ min: Math.min(10, Math.round((s.min + 0.5) * 10) / 10) }),
+      addSlot: () => {
+        const pick = [12, 18, 21, 22].find((h) => !s.slots.includes(h));
+        if (pick !== undefined) this.setState({ slots: [...s.slots, pick].sort((a, b) => a - b) });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>lance · Revisão</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+a:hover{opacity:.85}
+button,input,textarea{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 1040px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.45; background: {{t.bg}}; color: {{t.fg}}; font-feature-settings: 'tnum' 1;">
+
+  <nav aria-label="Navegação principal" style="flex: 1 1 220px; max-width: 240px; min-width: 200px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 20px 12px; background: {{t.sidebar}}; border-right: 1px solid {{t.border}};">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 16px;">
+      <div style="width: 30px; height: 30px; border-radius: 8px; background: {{accent}}; color: #141414; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px;">L</div>
+      <div style="display: flex; flex-direction: column;">
+        <span style="font-weight: 700; font-size: 15px; letter-spacing: -0.01em;">lance</span>
+        <span style="font-size: 11px; color: {{t.fgSubtle}};">mesa de cortes</span>
+      </div>
+    </div>
+    <button type="button" style="display: flex; align-items: center; gap: 8px; margin: 0 4px 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fgSubtle}}; font-size: 12px; text-align: left; cursor: pointer;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <span style="flex: 1;">Buscar ou comandar</span>
+      <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid {{t.border}};">⌘K</span>
+    </button>
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"></path></svg>
+      <span style="flex: 1;">Ao vivo</span>
+      <span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.live}};"></span>
+    </a>
+    <a href="Revisao.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: {{t.muted}}; color: {{t.fg}}; font-weight: 600;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"></path><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"></path></svg>
+      <span style="flex: 1;">Revisão</span>
+      <sc-if value="{{hasPending}}" hint-placeholder-val="{{true}}">
+        <span style="min-width: 18px; padding: 0 6px; border-radius: 9px; background: {{accent}}; color: #141414; font-size: 11px; font-weight: 700; text-align: center;">{{pendingCount}}</span>
+      </sc-if>
+    </a>
+    <a href="Clipes.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"></path></svg>
+      <span>Clipes</span>
+    </a>
+    <a href="Publicacao.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
+      <span>Publicação</span>
+    </a>
+    <a href="Custos.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+      <span>Custos</span>
+    </a>
+    <a href="Configuracoes.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: {{t.fgMuted}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+      <span>Configurações</span>
+    </a>
+    <div style="flex: 1;"></div>
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 10px 0; border-top: 1px solid {{t.border}}; font-size: 12px;">
+      <span style="display: flex; align-items: center; gap: 6px; color: {{t.fgMuted}};"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.live}};"></span>supervisor rodando · 3 lives</span>
+      <span style="color: {{t.fgSubtle}};">lance v0.1.1</span>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px;">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;">
+      <div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 260px;">
+        <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;">Revisão</h1>
+        <p style="margin: 0; color: {{t.fgMuted}};">{{headline}}</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: {{t.fgSubtle}};">
+        <span><kbd style="font-family: inherit; padding: 1px 6px; border-radius: 4px; border: 1px solid {{t.border}}; color: {{t.fgMuted}};">A</kbd> aprovar</span>
+        <span><kbd style="font-family: inherit; padding: 1px 6px; border-radius: 4px; border: 1px solid {{t.border}}; color: {{t.fgMuted}};">R</kbd> rejeitar</span>
+        <span><kbd style="font-family: inherit; padding: 1px 6px; border-radius: 4px; border: 1px solid {{t.border}}; color: {{t.fgMuted}};">J K L</kbd> player</span>
+        <span><kbd style="font-family: inherit; padding: 1px 6px; border-radius: 4px; border: 1px solid {{t.border}}; color: {{t.fgMuted}};">[ ]</kbd> início e fim</span>
+      </div>
+    </header>
+
+    <sc-if value="{{showBanner}}" hint-placeholder-val="{{false}}">
+      <div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-radius: 10px; background: {{bannerBg}}; border: 1px solid {{bannerBorder}};">
+        <span style="font-weight: 600;">{{bannerTitle}}</span>
+        <span style="color: {{t.fgMuted}}; flex: 1;">{{bannerText}}</span>
+        <button type="button" onClick="{{undo}}" style="min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.fg}}; font-weight: 500; cursor: pointer;">Desfazer</button>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+
+      <section aria-label="Fila de revisão" style="flex: 1 1 240px; max-width: 300px; display: flex; flex-direction: column; gap: 8px;">
+        <h2 style="margin: 0 0 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: {{t.fgSubtle}};">Na fila</h2>
+        <sc-for list="{{queue}}" as="q" hint-placeholder-count="3">
+          <button type="button" onClick="{{q.pick}}" aria-pressed="{{q.pressed}}" style="display: flex; gap: 12px; align-items: center; width: 100%; padding: 10px; border-radius: 10px; text-align: left; cursor: pointer; background: {{q.bg}}; border: 1px solid {{q.border}}; color: {{t.fg}}; opacity: {{q.opacity}};">
+            <span style="width: 40px; height: 70px; border-radius: 6px; flex-shrink: 0; background: {{q.thumb}}; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; box-sizing: border-box;"><span style="width: 26px; height: 3px; border-radius: 2px; background: {{accent}};"></span></span>
+            <span style="display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1;">
+              <span style="font-weight: 600; line-height: 1.3;">{{q.title}}</span>
+              <span style="font-size: 12px; color: {{t.fgSubtle}};">{{q.live}} · {{q.dur}} · {{q.when}}</span>
+              <span style="display: flex; gap: 6px; align-items: center; font-size: 12px;">
+                <span style="padding: 0 6px; border-radius: 5px; font-weight: 700; background: {{q.scoreBg}}; color: {{q.scoreFg}};">{{q.score}}</span>
+                <span style="color: {{q.stateFg}}; font-weight: 500;">{{q.state}}</span>
+              </span>
+            </span>
+          </button>
+        </sc-for>
+      </section>
+
+      <section aria-label="Clipe" style="flex: 0 1 360px; min-width: 280px; display: flex; flex-direction: column; gap: 12px; align-items: center;">
+        <div style="position: relative; width: 100%; max-width: 340px; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: #0b0b0d; box-shadow: 0 0 0 1px {{t.border}};" role="img" aria-label="Prévia do clipe vertical com o layout {{layoutName}}">
+
+          <sc-if value="{{isFace}}" hint-placeholder-val="{{false}}">
+            <div style="position: absolute; inset: 0; background: #3b2f2a;"></div>
+            <div style="position: absolute; left: 8%; right: 8%; top: 22%; bottom: 30%; border-radius: 12px; background: #57463d; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.7); font-size: 12px;">facecam em tela cheia</div>
+          </sc-if>
+          <sc-if value="{{isGameish}}" hint-placeholder-val="{{true}}">
+            <div style="position: absolute; inset: 0; background: #1e293b;"></div>
+            <div style="position: absolute; left: 0; right: 0; top: 30%; height: 34%; background: #334155; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.7); font-size: 12px;">gameplay</div>
+          </sc-if>
+          <sc-if value="{{isPip}}" hint-placeholder-val="{{true}}">
+            <div style="position: absolute; right: 7%; top: 15%; width: 34%; aspect-ratio: 1; border-radius: 10px; border: 3px solid #ffffff; background: #57463d; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.75); font-size: 11px;">facecam</div>
+          </sc-if>
+
+          <div style="position: absolute; left: 0; right: 0; top: 5%; display: flex; justify-content: center; padding: 0 8%;">
+            <span style="padding: 6px 10px; border-radius: 6px; background: #ffffff; color: #0b0b0d; font-weight: 900; font-size: 15px; letter-spacing: -0.01em; text-align: center; line-height: 1.15;">{{sel.hook}}</span>
+          </div>
+
+          <div style="position: absolute; left: 0; right: 0; bottom: 19%; display: flex; justify-content: center; gap: 8px; font-weight: 900; font-size: 30px; letter-spacing: -0.02em; text-shadow: 0 2px 0 #000, 0 -2px 0 #000, 2px 0 0 #000, -2px 0 0 #000;">
+            <span style="color: #ffffff;">{{sel.k1}}</span>
+            <span style="color: {{accent}};">{{sel.k2}}</span>
+          </div>
+
+          <div style="position: absolute; left: 0; right: 0; bottom: 6%; display: flex; flex-direction: column; align-items: center; gap: 2px;">
+            <span style="color: #ffffff; font-weight: 700; font-size: 12px;">@seucanal</span>
+            <span style="color: rgba(255,255,255,.8); font-weight: 600; font-size: 10px; letter-spacing: .06em;">SEGUE PRA MAIS</span>
+          </div>
+
+          <button type="button" aria-label="Reproduzir" style="position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+          </button>
+        </div>
+
+        <div role="group" aria-label="Layout" style="display: flex; padding: 3px; border-radius: 10px; background: {{t.muted}}; width: 100%; max-width: 340px; box-sizing: border-box;">
+          <sc-for list="{{layouts}}" as="l" hint-placeholder-count="3">
+            <button type="button" onClick="{{l.pick}}" aria-pressed="{{l.pressed}}" style="flex: 1; min-height: 36px; border: 0; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; background: {{l.bg}}; color: {{l.fg}};">{{l.label}}</button>
+          </sc-for>
+        </div>
+        <span style="font-size: 12px; color: {{t.fgSubtle}}; text-align: center; max-width: 340px;">{{layoutHint}}</span>
+      </section>
+
+      <section aria-label="Detalhes do clipe" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px;">
+
+        <div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <label for="f-title" style="font-size: 12px; font-weight: 600; color: {{t.fgMuted}};">Título</label>
+            <input id="f-title" value="{{sel.title}}" onChange="{{onTitle}}" style="min-height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-size: 13px;">
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; justify-content: space-between;">
+              <label for="f-hook" style="font-size: 12px; font-weight: 600; color: {{t.fgMuted}};">Gancho na tela</label>
+              <span style="font-size: 12px; color: {{hookColor}};">{{hookLen}}</span>
+            </div>
+            <input id="f-hook" value="{{sel.hook}}" onChange="{{onHook}}" style="min-height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-size: 13px; font-weight: 700; text-transform: uppercase;">
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <label for="f-caption" style="font-size: 12px; font-weight: 600; color: {{t.fgMuted}};">Legenda do post</label>
+            <textarea id="f-caption" rows="2" value="{{sel.caption}}" onChange="{{onCaption}}" style="padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-size: 13px; line-height: 1.45; resize: vertical;"></textarea>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <sc-for list="{{sel.tags}}" as="tag" hint-placeholder-count="4">
+              <span style="padding: 3px 8px; border-radius: 999px; background: {{t.muted}}; color: {{t.fgMuted}}; font-size: 12px;">{{tag}}</span>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="min-width: 40px; padding: 2px 0; border-radius: 6px; text-align: center; font-weight: 800; font-size: 15px; background: {{accent}}; color: #141414;">{{sel.score}}</span>
+            <h2 style="margin: 0; font-size: 13px; font-weight: 600; flex: 1;">Por que o modelo aprovou</h2>
+            <span style="font-size: 12px; color: {{t.fgSubtle}};">{{sel.cost}}</span>
+          </div>
+          <p style="margin: 0; color: {{t.fgMuted}};">{{sel.why}}</p>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;">
+            <sc-for list="{{sel.signals}}" as="g" hint-placeholder-count="4">
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 8px; background: {{t.surfaceMuted}}; border: 1px solid {{t.border}};">
+                <span style="font-size: 11px; color: {{t.fgSubtle}};">{{g.label}}</span>
+                <span style="font-weight: 700; font-size: 14px;">{{g.value}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section aria-labelledby="corte-titulo" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}};">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;">
+        <h2 id="corte-titulo" style="margin: 0; font-size: 13px; font-weight: 600;">Corte</h2>
+        <span style="color: {{t.fgMuted}}; flex: 1;">{{cutLabel}}</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          <button type="button" onClick="{{startBack}}" style="min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-size: 12px; cursor: pointer;">início −0,5s</button>
+          <button type="button" onClick="{{startFwd}}" style="min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-size: 12px; cursor: pointer;">início +0,5s</button>
+          <button type="button" onClick="{{endBack}}" style="min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-size: 12px; cursor: pointer;">fim −0,5s</button>
+          <button type="button" onClick="{{endFwd}}" style="min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.input}}; color: {{t.fg}}; font-size: 12px; cursor: pointer;">fim +0,5s</button>
+        </div>
+      </div>
+
+      <div style="position: relative; display: flex; flex-direction: column; gap: 4px; padding: 6px 0;">
+        <div style="display: flex; gap: 2px; height: 34px; border-radius: 6px; overflow: hidden;" aria-hidden="true">
+          <sc-for list="{{film}}" as="fr" hint-placeholder-count="12">
+            <div style="flex: 1; background: {{fr}};"></div>
+          </sc-for>
+        </div>
+        <div style="display: flex; align-items: center; gap: 2px; height: 48px;" role="img" aria-label="Forma de onda do trecho, com o corte selecionado">
+          <sc-for list="{{wave}}" as="w" hint-placeholder-count="74">
+            <div style="flex: 1; height: {{w.h}}; background: {{w.c}}; border-radius: 1px;"></div>
+          </sc-for>
+        </div>
+        <div style="position: absolute; top: 0; bottom: 0; left: {{rangeLeft}}; width: {{rangeWidth}}; border: 2px solid {{accent}}; border-radius: 8px; box-sizing: border-box; pointer-events: none;">
+          <span style="position: absolute; left: -5px; top: 50%; width: 8px; height: 26px; margin-top: -13px; border-radius: 3px; background: {{accent}};"></span>
+          <span style="position: absolute; right: -5px; top: 50%; width: 8px; height: 26px; margin-top: -13px; border-radius: 3px; background: {{accent}};"></span>
+        </div>
+        <div style="position: absolute; top: -2px; bottom: -2px; left: {{peakLeft}}; width: 2px; background: {{t.fg}}; opacity: .55;" aria-hidden="true"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: {{t.fgSubtle}};">
+        <span>0s</span><span>pico em {{sel.peakLabel}}</span><span>{{ctxLabel}}</span>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px;">
+      <span style="color: {{t.fgMuted}}; flex: 1 1 240px;">Aprovar coloca na fila: próxima janela 19:00 · não listado. Rejeitar conta como voto negativo e ensina o gate.</span>
+      <button type="button" onClick="{{reject}}" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.fg}}; font-weight: 600; font-size: 13px; cursor: pointer;">Rejeitar <span style="color: {{t.fgSubtle}}; font-weight: 500;">R</span></button>
+      <button type="button" onClick="{{approve}}" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: {{accent}}; color: #141414; font-weight: 700; font-size: 13px; cursor: pointer;">Aprovar e agendar <span style="opacity: .6; font-weight: 600;">A</span></button>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true,"section":"Tema"},"accent":{"editor":"color","default":"#FFD400","options":["#FFD400","#38BDF8","#FB7185","#A3E635"],"section":"Tema"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 0, decisions: {}, edits: {}, layouts: {}, cuts: {}, last: null };
+  }
+
+  theme(dark) {
+    return dark ? {
+      bg: '#09090b', sidebar: '#111113', surface: '#18181b', surfaceMuted: '#121214', input: '#121214', muted: '#27272a',
+      border: '#27272a', fg: '#fafafa', fgMuted: '#a1a1aa', fgSubtle: '#8f8f99', live: '#4ade80',
+      bar: '#3f3f46', approve: '#4ade80', reject: '#a1a1aa', pickBg: '#202024', okBg: 'rgba(74,222,128,.10)', okBorder: 'rgba(74,222,128,.35)',
+      noBg: 'rgba(161,161,170,.10)', noBorder: '#3f3f46', warn: '#fb923c',
+      film: ['#1e293b', '#273449', '#334155', '#2b3a4f', '#3b4a60', '#334155', '#22303f', '#2f3d52', '#3a4558', '#283547', '#334155', '#1f2b3a']
+    } : {
+      bg: '#f4f4f5', sidebar: '#fafafa', surface: '#ffffff', surfaceMuted: '#fafafa', input: '#ffffff', muted: '#e4e4e7',
+      border: '#e4e4e7', fg: '#09090b', fgMuted: '#52525b', fgSubtle: '#63636c', live: '#15803d',
+      bar: '#d4d4d8', approve: '#15803d', reject: '#52525b', pickBg: '#fafafa', okBg: 'rgba(21,128,61,.08)', okBorder: 'rgba(21,128,61,.35)',
+      noBg: 'rgba(82,82,91,.08)', noBorder: '#d4d4d8', warn: '#b45309',
+      film: ['#94a3b8', '#a3b1c4', '#b6c2d2', '#9fadc0', '#c0cad7', '#b6c2d2', '#8fa0b5', '#a8b5c7', '#bcc6d4', '#9aa9bd', '#b6c2d2', '#8c9db2']
+    };
+  }
+
+  clips() {
+    return [
+      {
+        id: 'c15', live: 'canal-gta', when: 'há 2 min', score: 8.2, ctx: 37, peak: 12, start: 4, end: 28, layout: 'pip',
+        title: 'NPC atravessou a parede e ele travou', hook: 'ELE ATRAVESSOU A PAREDE',
+        caption: 'O NPC simplesmente sumiu na parede e a reação foi impagável.',
+        tags: ['#gta', '#gameplay', '#bug', '#cortes'], k1: 'NÃO É', k2: 'POSSÍVEL',
+        why: 'Reação forte com causa visível: o NPC some na parede, o streamer trava e o chat explode em kkkk logo depois.',
+        signals: [['nota do juiz', '7,5'], ['áudio z', '3,1'], ['chat z', '2,4'], ['evento', '0,92']], cost: 'US$ 0,0023'
+      },
+      {
+        id: 'c14', live: 'canal-rp', when: 'há 9 min', score: 7.6, ctx: 37, peak: 14, start: 3, end: 34, layout: 'game',
+        title: 'A perseguição terminou dentro do mar', hook: 'ERA SÓ UMA CURVA',
+        caption: 'Dez minutos de perseguição pra acabar assim.',
+        tags: ['#gta', '#roleplay', '#fail'], k1: 'CADÊ A', k2: 'PISTA',
+        why: 'Fim de perseguição inesperado, com o carro caindo no mar; a risada dura uns 10s e o trecho se explica sozinho.',
+        signals: [['nota do juiz', '7,0'], ['áudio z', '2,6'], ['chat z', '1,9'], ['evento', '0,88']], cost: 'US$ 0,0026'
+      },
+      {
+        id: 'c13', live: 'canal-corrida', when: 'há 18 min', score: 7.1, ctx: 37, peak: 9, start: 2, end: 20, layout: 'face',
+        title: 'Errou o mesmo pulo três vezes seguidas', hook: 'TERCEIRA VEZ',
+        caption: 'A frustração crescendo a cada tentativa.',
+        tags: ['#corrida', '#fail', '#raiva'], k1: 'DE NOVO', k2: 'NÃO',
+        why: 'Erro repetido com frustração crescente; a reação é o conteúdo e não precisa de contexto.',
+        signals: [['nota do juiz', '6,5'], ['áudio z', '2,2'], ['chat z', '1,4'], ['evento', '0,71']], cost: 'US$ 0,0019'
+      }
+    ];
+  }
+
+  renderVals() {
+    const dark = this.props.dark ?? true;
+    const accent = this.props.accent ?? '#FFD400';
+    const t = this.theme(dark);
+    const accentText = dark ? accent : '#7a5c00';
+    const s = this.state;
+    const base = this.clips();
+    const fmt = (n) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
+
+    const merged = base.map((c) => {
+      const e = s.edits[c.id] || {};
+      const cut = s.cuts[c.id] || { start: c.start, end: c.end };
+      return { ...c, ...e, layout: s.layouts[c.id] || c.layout, start: cut.start, end: cut.end };
+    });
+    const idx = Math.min(s.sel, merged.length - 1);
+    const cur = merged[idx];
+    const pending = merged.filter((c) => !s.decisions[c.id]);
+
+    const setEdit = (field) => (ev) => {
+      const v = ev && ev.target ? ev.target.value : '';
+      this.setState({ edits: { ...s.edits, [cur.id]: { ...(s.edits[cur.id] || {}), [field]: v } } });
+    };
+    const nudge = (which, delta) => () => {
+      let start = cur.start; let end = cur.end;
+      if (which === 'start') start = Math.max(0, Math.min(end - 10, start + delta));
+      else end = Math.min(cur.ctx, Math.max(start + 10, end + delta));
+      this.setState({ cuts: { ...s.cuts, [cur.id]: { start, end } } });
+    };
+    const decide = (kind) => () => {
+      const decisions = { ...s.decisions, [cur.id]: kind };
+      const next = merged.findIndex((c, i) => i !== idx && !decisions[c.id]);
+      this.setState({ decisions, last: { id: cur.id, kind, title: cur.title }, sel: next >= 0 ? next : idx });
+    };
+
+    const queue = merged.map((c, i) => {
+      const d = s.decisions[c.id];
+      const selected = i === idx;
+      return {
+        title: c.title, live: c.live, when: c.when,
+        dur: fmt(c.end - c.start).replace(',0', '') + 's',
+        score: fmt(c.score),
+        scoreBg: d ? t.muted : accent, scoreFg: d ? t.fgMuted : '#141414',
+        state: d === 'ok' ? 'aprovado · 19:00' : d === 'no' ? 'rejeitado' : 'esperando',
+        stateFg: d === 'ok' ? t.approve : d === 'no' ? t.reject : accentText,
+        bg: selected ? t.surface : 'transparent',
+        border: selected ? accent : t.border,
+        opacity: d && !selected ? '0.6' : '1',
+        pressed: selected ? 'true' : 'false',
+        thumb: c.layout === 'face' ? '#57463d' : '#334155',
+        pick: () => this.setState({ sel: i })
+      };
+    });
+
+    const layoutDefs = [
+      { id: 'pip', label: 'pip', hint: 'Gameplay em tela cheia e a facecam ampliada no canto.' },
+      { id: 'face', label: 'face', hint: 'A reação é o conteúdo: zoom na facecam, o jogo vira fundo.' },
+      { id: 'game', label: 'game', hint: 'Só o gameplay; a facecam não acrescenta.' }
+    ];
+    const layouts = layoutDefs.map((l) => ({
+      label: l.label,
+      pressed: cur.layout === l.id ? 'true' : 'false',
+      bg: cur.layout === l.id ? t.surface : 'transparent',
+      fg: cur.layout === l.id ? t.fg : t.fgMuted,
+      pick: () => this.setState({ layouts: { ...s.layouts, [cur.id]: l.id } })
+    }));
+    const layoutHint = layoutDefs.find((l) => l.id === cur.layout).hint
+      + (cur.layout !== base[idx].layout ? ' Trocar o layout re-renderiza o clipe.' : '');
+
+    let x = 11;
+    const rnd = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
+    const n = 74;
+    const wave = [];
+    for (let i = 0; i < n; i++) {
+      const tsec = (i + 0.5) / n * cur.ctx;
+      const near = Math.abs(tsec - cur.peak);
+      let v = 20 + 30 * rnd();
+      if (near < 6) v = Math.max(v, 95 - near * 10);
+      const inside = tsec >= cur.start && tsec <= cur.end;
+      wave.push({ h: Math.round(Math.min(100, v)) + '%', c: inside ? (near < 3 ? accent : t.fgMuted) : t.bar });
+    }
+
+    const hookLen = (cur.hook || '').length;
+    const last = s.last;
+
+    return {
+      t, accent,
+      queue, layouts, layoutHint, wave, film: t.film,
+      sel: {
+        ...cur,
+        score: fmt(cur.score),
+        tags: cur.tags,
+        signals: cur.signals.map(([label, value]) => ({ label, value })),
+        peakLabel: fmt(cur.peak) + 's'
+      },
+      isPip: cur.layout === 'pip',
+      isFace: cur.layout === 'face',
+      isGameish: cur.layout !== 'face',
+      layoutName: cur.layout,
+      hookLen: hookLen + '/32',
+      hookColor: hookLen > 32 ? t.warn : t.fgSubtle,
+      cutLabel: fmt(cur.start) + 's → ' + fmt(cur.end) + 's · ' + fmt(cur.end - cur.start) + 's (mín. 10s, máx. 37s)',
+      ctxLabel: fmt(cur.ctx) + 's de contexto',
+      rangeLeft: (cur.start / cur.ctx * 100).toFixed(2) + '%',
+      rangeWidth: ((cur.end - cur.start) / cur.ctx * 100).toFixed(2) + '%',
+      peakLeft: (cur.peak / cur.ctx * 100).toFixed(2) + '%',
+      onTitle: setEdit('title'), onHook: setEdit('hook'), onCaption: setEdit('caption'),
+      startBack: nudge('start', -0.5), startFwd: nudge('start', 0.5),
+      endBack: nudge('end', -0.5), endFwd: nudge('end', 0.5),
+      approve: decide('ok'), reject: decide('no'),
+      undo: () => {
+        if (!last) return;
+        const decisions = { ...s.decisions };
+        delete decisions[last.id];
+        const back = merged.findIndex((c) => c.id === last.id);
+        this.setState({ decisions, last: null, sel: back >= 0 ? back : s.sel });
+      },
+      hasPending: pending.length > 0,
+      pendingCount: pending.length,
+      headline: pending.length
+        ? pending.length + (pending.length === 1 ? ' clipe esperando' : ' clipes esperando') + ' · o modelo aprovou, você decide se vai ao ar'
+        : 'Fila vazia. Os próximos aprovados pelo modelo aparecem aqui.',
+      showBanner: !!last,
+      bannerTitle: last ? (last.kind === 'ok' ? 'Aprovado' : 'Rejeitado') : '',
+      bannerText: last ? (last.kind === 'ok' ? '“' + last.title + '” entrou na fila para as 19:00.' : '“' + last.title + '” não vai ao ar; o voto negativo fica registrado.') : '',
+      bannerBg: last && last.kind === 'ok' ? t.okBg : t.noBg,
+      bannerBorder: last && last.kind === 'ok' ? t.okBorder : t.noBorder
+    };
+  }
+}
+</script>
+</body>
+</html>
