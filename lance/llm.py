@@ -22,6 +22,10 @@ class Provider:
     model: str
     key_env: str
     timeout: int = 120
+    # parametro "reasoning" do OpenRouter. Modelos com raciocinio obrigatorio (GLM 5.3
+    # Flash) as vezes gastam todo o max_tokens pensando e devolvem resposta vazia;
+    # {"effort": "low"} deixa espaco para a resposta.
+    reasoning: dict[str, Any] | None = None
 
     @property
     def key(self) -> str | None:
@@ -116,6 +120,18 @@ class LLMRouter:
                 {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}
                 for b64 in images
             ]
+        body: dict[str, Any] = {
+            "model": prov.model,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": content},
+            ],
+        }
+        if prov.reasoning:
+            body["reasoning"] = prov.reasoning
         resp = requests.post(
             prov.base_url.rstrip("/") + "/chat/completions",
             headers={
@@ -124,24 +140,25 @@ class LLMRouter:
                 "HTTP-Referer": "http://localhost",
                 "X-Title": "lance",
             },
-            json={
-                "model": prov.model,
-                "temperature": temperature,
-                "max_tokens": max_tokens,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": content},
-                ],
-            },
+            json=body,
             timeout=prov.timeout,
         )
         if resp.status_code >= 300:
             raise RuntimeError(f"HTTP {resp.status_code}: {resp.text[:200]}")
         data = resp.json()
         usage = data.get("usage") or {}
+        choice = (data.get("choices") or [{}])[0]
+        text = (choice.get("message") or {}).get("content") or ""
+        if not text.strip():
+            reason = choice.get("finish_reason")
+            hint = (
+                " (o raciocinio gastou o limite de tokens: use reasoning effort low)"
+                if reason == "length"
+                else ""
+            )
+            raise RuntimeError(f"resposta vazia, finish_reason={reason}{hint}")
         return (
-            data["choices"][0]["message"]["content"],
+            text,
             {
                 "in": int(usage.get("prompt_tokens") or 0),
                 "out": int(usage.get("completion_tokens") or 0),
