@@ -189,6 +189,12 @@ nativa da Anthropic. A primeira que responder ganha; quando ela cai, fica `coold
 }
 ```
 
+**Modelo com raciocínio** (o GLM 5.3 Flash do padrão é um): às vezes ele gasta todo o
+limite de tokens pensando e devolve resposta vazia, e o lance cai para o próximo provedor.
+O raciocínio do GLM não pode ser desligado, mas pode ser limitado no provedor:
+`"reasoning": {"effort": "low"}` (é o padrão do `config.json`). No primeiro teste, sem isso
+5 de 13 respostas falharam; com isso, todas as de diagnóstico vieram certas.
+
 Medido no mesmo clipe (3 frames, ~1.700 tokens de entrada):
 
 | modelo | tempo | custo/chamada | observação |
