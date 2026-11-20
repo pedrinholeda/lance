@@ -162,15 +162,16 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
 
     print("chaves:")
     check("OPENROUTER_API_KEY (juiz)", bool(os.environ.get("OPENROUTER_API_KEY")))
-    has_asr = bool(os.environ.get("GROQ_API_KEY") or os.environ.get("OPENAI_API_KEY"))
-    check("ASR: GROQ_API_KEY ou OPENAI_API_KEY", has_asr, "sem isso nao ha legenda")
-    if not has_asr:
-        try:
-            import faster_whisper  # noqa: F401
+    # a mesma regra do ASR de verdade: a chave do OpenRouter ja basta (antes so contava
+    # Groq/OpenAI e acusava FAIL com a transcricao funcionando)
+    from lance.asr import ASR
 
-            print("         faster-whisper local disponivel")
-        except Exception:
-            pass
+    asr_chain = ASR(cfg["asr"]).chain
+    check(
+        f"transcricao: {' -> '.join(asr_chain) or 'nenhuma'}",
+        bool(asr_chain),
+        "sem chave de transcricao (OpenRouter, Groq ou OpenAI) -> clipes sem legenda",
+    )
 
     print("config:")
     providers = cfg["llm"].get("providers") or []
@@ -180,9 +181,12 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
         print(f"         {p['name']}: {p['model']} [{p['key_env']} {'ok' if key else 'vazio'}]")
     check("branding/logo.png (opcional)", True)
     free = shutil.disk_usage(ROOT).free / 1e9
-    need = float(cfg["live"]["buffer_seconds"]) * 0.5 / 60 * (cfg["live"].get("max_streams", 5))
+    # ~4 Mbps por live = 0,5 MB/s; buffer_seconds em s -> MB -> GB (antes dividia por 60
+    # e saia ~25 GB para 5 lives, quando o certo e ~1,5 GB)
+    streams = int(cfg["live"].get("max_streams", 5))
+    need = float(cfg["live"]["buffer_seconds"]) * 0.5 / 1024 * streams
     check(f"disco livre {free:.0f} GB", free > 5, "buffer de varias lives enche rapido")
-    print(f"  [info] buffer ~{need:.0f} GB estimado para as lives configuradas")
+    print(f"  [info] buffer ~{need:.1f} GB estimado para {streams} lives")
 
     print("\npronto" if ok else "\nresolva os FAIL acima")
     return 0 if ok else 1

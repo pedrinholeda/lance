@@ -252,6 +252,9 @@ def classify(
     merged["_model"] = verdict.get("_model")
     merged["_usage"] = verdict.get("_usage")
     merged["judge"] = "llm"
+    # o FALLBACK diz "sem classificador"; aqui houve classificador, so faltou o motivo
+    if not str(verdict.get("why") or "").strip():
+        merged["why"] = "o modelo nao deu justificativa"
     if gate:
         merged["_gate"] = gate.get("_gate")
         merged["gate_score"] = gate.get("score")
