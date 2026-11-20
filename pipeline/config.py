@@ -111,6 +111,8 @@ DEFAULTS: dict[str, Any] = {
         "stack_caption_at_seam": True,
         # no empilhado, @ e chamada no alto da webcam (fora da legenda do jogo)
         "stack_brand_top": True,
+        # tira "[risos]", "(musica)" e afins da legenda (o juiz ainda le)
+        "caption_drop_events": True,
     },
     "publish": {
         "auto": False,

@@ -63,23 +63,36 @@ def _add_asr_usage(db: Any, slug: str, pricing: dict[str, Any], raw: dict[str, A
 
 
 def _shift(transcript: dict[str, Any] | None, delta: float) -> dict[str, Any] | None:
+    """Move os tempos da transcricao em delta segundos.
+
+    O que fica antes do zero (fala de antes do inicio do corte) sai. Antes ia para 0s:
+    a legenda do clipe abria com varias palavras piscando juntas no primeiro decimo.
+    """
     if not transcript:
         return None
     segs = []
     for seg in transcript["segments"]:
+        if seg["end"] + delta <= 0.05:
+            continue
+        words = [
+            {
+                "start": max(0.0, w["start"] + delta),
+                "end": max(0.0, w["end"] + delta),
+                "word": w["word"],
+            }
+            for w in seg.get("words", [])
+            if w["end"] + delta > 0.05
+        ]
+        had_words = bool(seg.get("words"))
+        if had_words and not words:
+            continue
+        cut = had_words and len(words) < len(seg["words"])
         segs.append(
             {
                 "start": max(0.0, seg["start"] + delta),
                 "end": max(0.0, seg["end"] + delta),
-                "text": seg["text"],
-                "words": [
-                    {
-                        "start": max(0.0, w["start"] + delta),
-                        "end": max(0.0, w["end"] + delta),
-                        "word": w["word"],
-                    }
-                    for w in seg.get("words", [])
-                ],
+                "text": " ".join(w["word"].strip() for w in words) if cut else seg["text"],
+                "words": words,
             }
         )
     return {**transcript, "segments": segs}

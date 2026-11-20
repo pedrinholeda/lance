@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from pathlib import Path
 from typing import Any
 
@@ -111,13 +112,16 @@ def build_ass(
             )
 
     if transcript:
-        words = _flatten_words(transcript)
+        drop_events = bool(cfg.get("caption_drop_events", True))
+        words = _flatten_words(transcript, drop_events)
         if words:
             out.extend(_word_events(words, clip_len, cfg, w))
         else:
             for seg in transcript["segments"]:
                 text = (seg["text"] or "").strip()
-                if not text:
+                if drop_events:
+                    text = strip_sound_tags(text)
+                if not text or seg["end"] <= 0.05:
                     continue
                 lines = _wrap(text, max_chars)
                 if not lines:
@@ -131,22 +135,48 @@ def build_ass(
     return "\n".join(out) + "\n"
 
 
-def _flatten_words(transcript: dict[str, Any]) -> list[dict[str, Any]]:
+_SOUND_TAG = re.compile(r"[\(\[][^\)\]]*[\)\]]")
+
+
+def strip_sound_tags(text: str) -> str:
+    """Tira anotacao de som do ASR: "[risos]", "(musica)", "(risos altos)"."""
+    return re.sub(r"\s{2,}", " ", _SOUND_TAG.sub("", text)).strip()
+
+
+def _drop_sound_words(words: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Mesma coisa palavra a palavra: a anotacao pode vir partida ("(risos", "altos)")."""
+    out: list[dict[str, Any]] = []
+    depth = 0
+    for w in words:
+        kept = []
+        for ch in w["word"]:
+            if ch in "([":
+                depth += 1
+            elif ch in ")]":
+                depth = max(0, depth - 1)
+            elif depth == 0:
+                kept.append(ch)
+        text = "".join(kept).strip()
+        if text:
+            out.append({**w, "word": text})
+    return out
+
+
+def _flatten_words(transcript: dict[str, Any], drop_events: bool = True) -> list[dict[str, Any]]:
     words: list[dict[str, Any]] = []
     for seg in transcript.get("segments") or []:
         for w in seg.get("words") or []:
             text = (w.get("word") or "").strip()
             if not text:
                 continue
-            words.append(
-                {
-                    "word": text,
-                    "start": float(w.get("start") or 0.0),
-                    "end": float(w.get("end") or 0.0),
-                }
-            )
+            start = float(w.get("start") or 0.0)
+            end = float(w.get("end") or 0.0)
+            # palavra parada em 0s e de antes do corte (fala que nao entrou no clipe)
+            if end <= 0.05:
+                continue
+            words.append({"word": text, "start": start, "end": end})
     words.sort(key=lambda x: x["start"])
-    return words
+    return _drop_sound_words(words) if drop_events else words
 
 
 def _word_cards(
@@ -183,8 +213,10 @@ def _word_events(
 
     cards = _word_cards(words, max_words, max_chars)
     events: list[str] = []
-    for _ci, card in enumerate(cards):
+    for ci, card in enumerate(cards):
         card_end = card[-1]["end"] or card[-1]["start"] + 0.4
+        # o cartao seguinte pode comecar antes do fim deste: dois na tela ao mesmo tempo
+        next_start = cards[ci + 1][0]["start"] if ci + 1 < len(cards) else clip_len
         # cada palavra vira um evento: o resto do cartao fica visivel, a atual acende
         for wi, word in enumerate(card):
             start = max(0.0, word["start"])
@@ -192,7 +224,7 @@ def _word_events(
                 end = max(start + 0.1, card[wi + 1]["start"])
             else:
                 end = max(start + 0.15, min(card_end, clip_len))
-            end = min(end, clip_len)
+            end = min(end, clip_len, next_start)
             if end <= start:
                 continue
             parts = []
