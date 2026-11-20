@@ -3,9 +3,9 @@
   "out_dir": "out",
   "live": {
     "buffer_seconds": 600,
-    "window_s": 60,
+    "window_s": 90,
     "cycle_s": 20,
-    "min_buffer_s": 75,
+    "min_buffer_s": 95,
     "quality": "best",
     "chat_enabled": true,
     "max_streams": 5
@@ -14,12 +14,12 @@
     "top_n": 10,
     "min_sep_s": 45,
     "peak_z": 1.3,
-    "pre_roll_s": 10,
+    "pre_roll_s": 15,
     "post_roll_s": 20,
-    "context_pre_s": 12,
+    "context_pre_s": 35,
     "context_post_s": 25,
-    "min_clip_s": 10,
-    "max_clip_s": 37,
+    "min_clip_s": 20,
+    "max_clip_s": 45,
     "weights": {
       "loudness": 1.0,
       "flux": 0.7,
