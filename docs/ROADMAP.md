@@ -98,6 +98,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] Fim sem corte seco: respiro depois da fala, fade no vídeo e no áudio, cartão com a
       chamada nos últimos segundos
 - [x] Editor de gancho e chamada no cartão do clipe, no lugar das janelas do navegador
+- [x] Título, gancho e texto do post no idioma da legenda (português, inglês ou espanhol)
 - [ ] Frames em volta do pico para o juiz, não espaçados uniformes
 - [ ] `loudnorm` no áudio em −14 LUFS, o padrão de Shorts e TikTok (artbyjazi/autoclip);
       gancho desde o primeiro frame
