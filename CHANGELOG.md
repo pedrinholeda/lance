@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.2.0](https://github.com/pedrinholeda/lance/compare/v0.1.1...v0.2.0) (2026-11-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* **docker:** no Docker a config passa de ./config.json para ./config/config.json. Antes de subir a versao nova, copie o arquivo: mkdir config && cp config.json config/
+
+### Novidades
+
+* **render:** layout empilhado, webcam em cima e jogo embaixo ([abd2444](https://github.com/pedrinholeda/lance/commit/abd2444acb2d228af47705b5808095136cf2bca5))
+
+
+### Correções
+
+* **capture:** anuncio da Twitch fica fora do buffer ([11f1c23](https://github.com/pedrinholeda/lance/commit/11f1c239517b9008c21fb41fa83edcc74f4f62ce))
+* **classify:** corte no pico sem limites do modelo e veredito normalizado ([634061c](https://github.com/pedrinholeda/lance/commit/634061ce3aa20390d98b875f65482a6f5f9d1c33))
+* **config:** um caminho de config para todos e escrita atomica ([139272b](https://github.com/pedrinholeda/lance/commit/139272b240310293e134d4cced08b517e532271d))
+* **docker:** config numa pasta montada, gravavel pelo painel ([99f4bb7](https://github.com/pedrinholeda/lance/commit/99f4bb73e63c08c1cc3f6a872522fd6c4daf3dc0))
+* **gate:** ciclo lento nao deixa mais picos sem avaliar ([7bd9890](https://github.com/pedrinholeda/lance/commit/7bd9890637df3fc441084571d9d19fde6c397302))
+* **painel:** barra DNS rebinding, CSRF e desvio da chave de API ([97efd0c](https://github.com/pedrinholeda/lance/commit/97efd0ca98104a7a458d6bcd28f2d6b6fcbf83ae))
+* **painel:** envio interrompido volta para a fila, video com Range e template sem vazar para a base ([e4db454](https://github.com/pedrinholeda/lance/commit/e4db4543a31d2270d0ed3a48dd4fab7a8d097f42))
+
+
+### Documentação
+
+* captura pelo streamlink e o porque dos anuncios ([dd87110](https://github.com/pedrinholeda/lance/commit/dd87110c7317cf66dc16f3c796f29526bab3ae98))
+* config em pasta no Docker, LANCE_CONFIG e migracao ([818bd92](https://github.com/pedrinholeda/lance/commit/818bd925ab87db9785652677357ff24d450d92ea))
+* CONTRIBUTING pede merge com corpo vazio ([e1f8239](https://github.com/pedrinholeda/lance/commit/e1f82392610af1be8601d9c43687cf691472d36e))
+* corte sem limites do modelo e conferencia do veredito ([28589a7](https://github.com/pedrinholeda/lance/commit/28589a775a41748b3d9ecf96dd232e763a7c282c))
+* **design:** copia do prototipo em docs/design/prototipo ([eba17b1](https://github.com/pedrinholeda/lance/commit/eba17b16fe8efc8af390496b83b76f63c5da3d56))
+* **design:** DESIGN.md com a direcao do painel novo ([5f471d7](https://github.com/pedrinholeda/lance/commit/5f471d798f3a3c043f334883c1efb3e34df9c08c))
+* layout empilhado e render.cam_layout ([5096b1f](https://github.com/pedrinholeda/lance/commit/5096b1ff58b270048d34ac496c4f446284f960e7))
+* protecao do painel, LANCE_PANEL_HOSTS e campos travados ([a924189](https://github.com/pedrinholeda/lance/commit/a92418936738a6abb4e4ad89616567debee6497e))
+* roadmap com painel novo, montagem do corte e app desktop ([ecd108c](https://github.com/pedrinholeda/lance/commit/ecd108c9c1872aa8560cfca56bf5c2fd56584b32))
+* roadmap marca as correcoes do painel e da publicacao ([97e158f](https://github.com/pedrinholeda/lance/commit/97e158fc628b4623e1889727c2f021f088a7414a))
+* varredura continua e live.max_catchup_s ([4226778](https://github.com/pedrinholeda/lance/commit/42267789fceabfd0106fc21a9f535889ce35ae90))
+
 ## [0.1.1](https://github.com/pedrinholeda/lance/compare/v0.1.0...v0.1.1) (2026-11-19)
 
 
