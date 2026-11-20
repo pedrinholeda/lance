@@ -273,3 +273,31 @@ def test_idioma_ou_template_desconhecido_e_recusado(panel):
             {**JSON, **origin},
         )
         assert status == 400 and not json.loads(out)["ok"]
+
+
+def test_remover_live_e_apagar_clipe_pelo_painel(panel, db, stream_id, tmp_path):
+    origin = {"Origin": f"http://127.0.0.1:{panel['port']}"}
+    mp4 = tmp_path / "c.mp4"
+    mp4.write_bytes(b"x")
+    cid = db.add_clip(stream_id, path=str(mp4), score=7.0)
+
+    status, out, _ = panel["request"]("POST", f"/api/clip/{cid}/delete", {}, {**JSON, **origin})
+    assert status == 200 and json.loads(out)["ok"]
+    assert db.clip(cid) is None and not mp4.exists()
+    status, out, _ = panel["request"]("POST", f"/api/clip/{cid}/delete", {}, {**JSON, **origin})
+    assert status == 400
+
+    status, _, _ = panel["request"]("POST", "/api/streams/canal/remove", {}, {**JSON, **origin})
+    assert status == 200
+    _, state, _ = panel["request"]("GET", "/api/state")
+    assert all(s["slug"] != "canal" for s in json.loads(state)["streams"])
+
+
+def test_apagar_clipe_de_outro_site_e_barrado(panel, db, stream_id, tmp_path):
+    mp4 = tmp_path / "c.mp4"
+    mp4.write_bytes(b"x")
+    cid = db.add_clip(stream_id, path=str(mp4), score=7.0)
+    status, _, _ = panel["request"](
+        "POST", f"/api/clip/{cid}/delete", {}, {**JSON, "Origin": "http://evil.example"}
+    )
+    assert status == 403 and mp4.exists()

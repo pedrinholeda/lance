@@ -41,6 +41,35 @@ def _size(path: Path) -> int:
         return 0
 
 
+def clip_files(path: Path) -> list[Path]:
+    """O .mp4 do clipe e tudo o que vive e morre com ele."""
+    return [path] + [path.with_suffix(s) for s in (".jpg", ".json", ".txt", ".ass", ".src.mp4")]
+
+
+def delete_clip(db: DB, clip_id: int) -> dict[str, Any]:
+    """Apaga um clipe de vez: arquivos, fila de publicacao e registro.
+
+    Clipe ja no YouTube continua la; aqui some so a copia local. Recusa durante o envio.
+    """
+    row = db.clip(clip_id)
+    if row is None:
+        raise ValueError(f"clipe #{clip_id} nao existe")
+    if _published_state(row["published"]) == "uploading":
+        raise ValueError("clipe sendo enviado agora: espere terminar")
+    freed = 0
+    path = Path(row["path"]) if row["path"] else None
+    for file in clip_files(path) if path else []:
+        if file.exists():
+            freed += _size(file)
+            try:
+                file.unlink()
+            except OSError as exc:
+                raise ValueError(f"nao deu para apagar {file.name}: {exc}") from exc
+    db.conn().execute("DELETE FROM publish_queue WHERE clip_id=?", (clip_id,))
+    db.conn().execute("DELETE FROM clips WHERE id=?", (clip_id,))
+    return {"id": clip_id, "bytes_freed": freed}
+
+
 def purge(cfg: Any, db: DB, dry_run: bool = False) -> dict[str, Any]:
     """Aplica a retencao. Devolve relatorio do que saiu (ou sairia)."""
     m = cfg.data.get("maintenance") or {}
@@ -88,13 +117,7 @@ def purge(cfg: Any, db: DB, dry_run: bool = False) -> dict[str, Any]:
 
         report["clips_removed"] += 1
         report["bytes_freed"] += _size(path)
-        for extra in (
-            path.with_suffix(".jpg"),
-            path.with_suffix(".json"),
-            path.with_suffix(".txt"),
-            path.with_suffix(".ass"),
-            path.with_suffix(".src.mp4"),
-        ):
+        for extra in clip_files(path)[1:]:
             report["bytes_freed"] += _size(extra)
             if not dry_run and extra.exists():
                 try:

@@ -118,6 +118,8 @@ python lance.py add --url https://www.twitch.tv/ishowspeed --idioma en --legenda
 python lance.py run                 # todas as lives ativas
 python lance.py serve               # painel em http://127.0.0.1:8787
 python lance.py editar 15 --gancho "O NPC SURTOU" --sem-chamada   # refaz o clipe #15
+python lance.py apagar 15          # apaga o clipe #15 e os arquivos dele
+python lance.py remover canal1     # tira a live da lista (os clipes ficam)
 ```
 
 Os clipes saem em `out/AAAA-MM-DD/<live>/<live>_HHMMSS_<nota>.mp4`, com um `.txt` (título,

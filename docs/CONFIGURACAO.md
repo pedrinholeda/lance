@@ -260,6 +260,21 @@ Clipe já publicado não é editado. A fonte ocupa ~1 MB por segundo de clipe e 
 com ele na limpeza automática. `render.keep_source: false` desliga, e aí não há edição.
 A chamada padrão de todo clipe continua em `branding.cta` (vazio = sem chamada).
 
+### Apagar um clipe e tirar uma live da lista
+
+No painel, **apagar clipe** (no cartão do clipe) apaga o vídeo e tudo o que vive com ele
+(miniatura, `.json`, `.txt`, legenda e a fonte para editar), tira da fila de publicação e
+do banco. Não dá para desfazer; o painel pede confirmação. Clipe já no YouTube continua
+lá: some só a cópia local. Durante o envio, não apaga.
+
+**remover** (no cartão da live) tira a live da lista e para de acompanhar. Os clipes dela
+ficam. Cadastrar a mesma live de novo traz de volta. **parar** só pausa e deixa na lista.
+
+```bash
+python lance.py apagar 15
+python lance.py remover canal1
+```
+
 ## Modelos e como trocar
 
 | papel | padrão | onde trocar |

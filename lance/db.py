@@ -135,6 +135,10 @@ class DB:
     def set_template(self, slug: str, template: str | None) -> None:
         self.conn().execute("UPDATE streams SET template=? WHERE slug=?", (template or None, slug))
 
+    def remove_stream(self, slug: str) -> None:
+        """Tira a live da lista. Os clipes dela ficam; cadastrar de novo traz de volta."""
+        self.conn().execute("UPDATE streams SET status='removed' WHERE slug=?", (slug,))
+
     def set_stream_status(self, slug: str, status: str) -> None:
         self.conn().execute(
             "UPDATE streams SET status=?, last_seen=? WHERE slug=?",
