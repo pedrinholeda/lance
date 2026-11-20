@@ -155,6 +155,8 @@ O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que ex
 - [ ] Template inicial: empilhado 40%, legenda na divisão, gancho por 3s, barra de progresso
 - [ ] Compilado "melhores da live" com os clipes do dia (Clips Kitty)
 - [ ] Dublagem da fala traduzida com voz local (Clips Kitty); hoje só a legenda é traduzida
+- [x] Topo do empilhado só com a câmera: caixa apertada nas bordas de verdade (sem chat,
+      jogo ou placa de sub junto) e recorte centralizado no rosto
 - [x] Empilhado com a caixa inteira da câmera, não só o quadrado do rosto (no teste, a
       webcam de uma live 720p saiu ampliada demais e um pouco borrada)
 - [x] Chamada final fora da área da legenda do próprio jogo (no teste, "SEGUE PRA MAIS"

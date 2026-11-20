@@ -157,7 +157,13 @@ Empilhado: `render.stack_split` (0.4, de 0.25 a 0.6) é quanto da altura vai par
 `stack_border` (6px) a faixa entre as duas, `stack_caption_at_seam` (ligado) põe a legenda
 na divisão e `stack_brand_top` (ligado) leva o @ e a chamada para o alto da webcam,
 depois que o gancho sai, para não cobrir a legenda do próprio jogo. O topo usa a caixa
-inteira da câmera que o Jev detectou (sem ela, o quadrado do rosto). Janela: `render.pip_scale`, `pip_position` (`tr`,`tl`,`br`,`bl`) e
+inteira da câmera que o Jev detectou (sem ela, o quadrado do rosto), apertada nas bordas
+de verdade: a caixa do Jev é aproximada e levava junto um pedaço do chat, do jogo ou da
+placa de "último sub". Nos frames que o Jev viu, o lance procura do rosto para fora a
+primeira linha reta que fica parada e atravessa a câmera (só nos 30% de fora da caixa,
+para não confundir com a quina da parede atrás do streamer) e corta nela; embaixo,
+também a faixa de overlay que o streamer põe por cima da própria câmera. O recorte que
+preenche a faixa de cima centraliza no rosto, não no meio da caixa. Janela: `render.pip_scale`, `pip_position` (`tr`,`tl`,`br`,`bl`) e
 `pip_offset_y`.
 
 ```bash
