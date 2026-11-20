@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0](https://github.com/pedrinholeda/lance/compare/v0.3.0...v0.4.0) (2026-11-20)
+
+
+### Novidades
+
+* **asr:** transcricao em dois niveis ([2a0c535](https://github.com/pedrinholeda/lance/commit/2a0c535b6a74645051f26493fcd4b4d72a9b6a2f))
+* **moments:** referencia longa e piso de escala no z dos picos ([1f3d60b](https://github.com/pedrinholeda/lance/commit/1f3d60b5c4309e0f4fb50cfb2e868dd17f0c1ebd))
+* **worker:** retranscreve so o clipe aprovado com o ASR final ([a779c8c](https://github.com/pedrinholeda/lance/commit/a779c8ca3314922da99d2935384bcb3ec24fbb83))
+* **worker:** z dos picos contra os ultimos 20 min de cada live ([a9a16e4](https://github.com/pedrinholeda/lance/commit/a9a16e4f26fdf13c49c532cf3eefe130db6ccac2))
+
+
+### Documentação
+
+* referencia longa no gatilho de picos ([332f7c1](https://github.com/pedrinholeda/lance/commit/332f7c16da79571e6bddef578e9fba4fb9ea5d15))
+* transcricao em dois niveis ([34db9ca](https://github.com/pedrinholeda/lance/commit/34db9ca668fc0f75d1e9dd4c11f8f3b4e7dbb881))
+
 ## [0.3.0](https://github.com/pedrinholeda/lance/compare/v0.2.1...v0.3.0) (2026-11-20)
 
 
