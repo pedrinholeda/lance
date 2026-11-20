@@ -177,6 +177,26 @@ cai para legenda por frase inteira.
 `asr.keyterms` enviesa o reconhecimento para nomes e gírias ("GTA", "Trevor",
 "Los Santos"). Se o provedor não aceitar, a chamada é refeita sem.
 
+### Idioma e estilo de cada live
+
+Ao cadastrar uma live no painel, antes de ela começar a ser analisada, abre uma janela com:
+
+- **a live fala em**: português, inglês ou espanhol. É o idioma passado para a transcrição
+  daquela live; vazio usa `asr.language`. Uma live em inglês e outra em português rodam
+  juntas no mesmo processo.
+- **legenda em**: "igual à live" ou outro idioma (a tradução da legenda vem num passo à
+  parte).
+- **estilo**: um dos templates (abaixo). Vêm quatro prontos: `default` (2–3 palavras, a
+  falada em amarelo), `palavra-grande` (uma palavra por vez, grande), `destaque-verde` e
+  `frase-inteira` (frase toda, menor, sem destaque).
+
+Dá para trocar depois no botão **opções** do cartão da live; vale no próximo ciclo. Pela
+linha de comando:
+
+```bash
+python lance.py add --url https://www.twitch.tv/ishowspeed --idioma en --legenda pt --template palavra-grande
+```
+
 ### Fim do clipe
 
 O clipe não acaba mais num corte seco:
@@ -340,4 +360,6 @@ No painel: *configurações → limpeza de disco*.
 ## Templates por canal
 
 `templates` no `config.json` guarda variações de render e marca (logo, @, cores, posição
-da facecam). Cada live usa o template escolhido no painel; sem escolha, usa `default`.
+da facecam). Cada live usa o template escolhido no painel (opções da live); sem escolha, usa `default`.
+Os quatro estilos prontos de legenda (`palavra-grande`, `destaque-verde`, `frase-inteira`)
+são templates como os outros: dá para editar ou criar novos em Configurações.

@@ -114,6 +114,7 @@ Feche e reabra o terminal depois de instalar, para entrar no PATH.
 
 ```bash
 python lance.py add --url https://www.twitch.tv/canal1
+python lance.py add --url https://www.twitch.tv/ishowspeed --idioma en --legenda pt
 python lance.py run                 # todas as lives ativas
 python lance.py serve               # painel em http://127.0.0.1:8787
 python lance.py editar 15 --gancho "O NPC SURTOU" --sem-chamada   # refaz o clipe #15

@@ -40,6 +40,18 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)
 .addlive button:hover{border-color:#4a515f}
 .stream .kill{margin-left:auto;background:none;border:1px solid var(--line);color:var(--dim);border-radius:7px;padding:4px 9px;cursor:pointer;font-size:12px}
 .stream .kill:hover{border-color:rgba(255,92,92,.5);color:var(--bad)}
+.stream .opt{background:none;border:1px solid var(--line);color:var(--dim);border-radius:7px;padding:4px 9px;cursor:pointer;font-size:12px}
+.stream .opt:hover{border-color:#4a515f;color:var(--fg)}
+#opts{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--fg);width:min(92vw,380px)}
+#opts h3{margin:0 0 4px;font-size:15px}
+#opts .sub{color:var(--dim);font-size:12px;margin:0 0 12px;word-break:break-all}
+#opts label{display:grid;gap:5px;font-size:12px;color:var(--dim);margin-bottom:10px}
+#opts select{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0f1116;color:var(--fg);font-size:13px}
+#opts .hint{font-size:11px;color:#6b7280;margin:-4px 0 10px}
+#opts .row{display:flex;gap:8px;margin-top:6px}
+#opts .row button{position:static;flex:1;padding:8px 0;border-radius:8px;border:1px solid #2f3540;background:#1b1e25;color:var(--fg);font-size:13px;cursor:pointer}
+#opts .row button.ok{border-color:rgba(255,212,0,.5);color:var(--acc)}
+#opts .err{color:var(--bad);font-size:12px;min-height:16px}
 .stream{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;gap:12px;align-items:center}
 .pv{width:184px;aspect-ratio:16/9;border-radius:8px;background:#000;object-fit:cover;flex:0 0 auto;display:block}
 .sinfo{flex:1 1 auto;min-width:0;display:grid;gap:7px}
@@ -129,6 +141,16 @@ dialog button{position:absolute;top:-34px;right:0;background:none;border:none;co
   </div>
 </main>
 <dialog id="player"><button onclick="closePlayer()">×</button><video id="v" controls playsinline></video></dialog>
+<dialog id="opts"><form method="dialog" id="optsform">
+  <h3 id="opts-title">nova live</h3><p class="sub" id="opts-sub"></p>
+  <label>a live fala em<select id="opt-spoken"></select></label>
+  <label>legenda em<select id="opt-caption"></select></label>
+  <p class="hint">idioma diferente da live: a legenda sai traduzida. Fala de outro idioma no meio (o jogo em inglês) também é traduzida ou tirada.</p>
+  <label>estilo do vídeo e da legenda<select id="opt-tpl"></select></label>
+  <p class="hint">os estilos são os templates de Configurações.</p>
+  <div class="err" id="opts-err"></div>
+  <div class="row"><button type="button" class="ok" id="opts-ok">salvar</button><button type="button" id="opts-cancel">cancelar</button></div>
+</form></dialog>
 <script>
 let lastJson='';
 const cards=new Map();
@@ -150,10 +172,11 @@ function buildCard(){
   const mBuf=document.createElement('span');mBuf.className='meta';
   const mFace=document.createElement('span');mFace.className='meta';
   const mClips=document.createElement('span');mClips.className='meta';
+  const opt=document.createElement('button');opt.className='opt';opt.textContent='opções';
   const kill=document.createElement('button');kill.className='kill';kill.textContent='parar';
-  row2.append(bar,mBuf,mFace,mClips,kill);
+  row2.append(bar,mBuf,mFace,mClips,opt,kill);
   info.append(row1,row2);root.append(vid,info);
-  return {root,vid,dot,name,meta,fill,mBuf,mFace,mClips,kill,previewAt:null};
+  return {root,vid,dot,name,meta,fill,mBuf,mFace,mClips,opt,kill,previewAt:null};
 }
 
 function renderStreams(list){
@@ -166,7 +189,8 @@ function renderStreams(list){
     if(!c){c=buildCard();cards.set(s.slug,c);host.appendChild(c.root)}
     c.dot.className='dot'+(s.live?' on':'');
     c.name.textContent=s.slug;
-    c.meta.textContent=s.platform+' · '+(s.title||'—');
+    c.meta.textContent=s.platform+' · '+(s.title||'—')+' · '+langLabel(s);
+    c.opt.onclick=()=>openOpts({slug:s.slug, spoken_lang:s.spoken_lang, caption_lang:s.caption_lang, template:s.template});
     c.fill.style.width=s.buffer_pct+'%';
     c.mBuf.textContent=s.buffer_s+'s buffer';
     c.mFace.textContent=s.facecam?('facecam '+(s.facecam.w|0)+'px'):'sem facecam';
@@ -184,6 +208,7 @@ function renderStreams(list){
 
 function render(d){
   window.CAN_PUBLISH = !!(d.publish && d.publish.ready);
+  window.OPTS = d.options;
   const ap=d.auto_publish||{};
   if(ap.enabled){
     document.getElementById('clip-pill').title = 'publica sozinho a partir de nota '+ap.min_score+' ('+ap.privacy+')';
@@ -316,15 +341,45 @@ async function stopStream(slug){
   await fetch('/api/streams/'+encodeURIComponent(slug)+'/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   lastJson='';tick();
 }
-document.getElementById('addform').addEventListener('submit', async (e)=>{
-  e.preventDefault();
-  const url=document.getElementById('newurl'), title=document.getElementById('newtitle');
-  const r = await fetch('/api/streams',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({url:url.value.trim(), title:title.value.trim()})});
-  const j = await r.json().catch(()=>({}));
-  if(!j.ok){ alert('erro: '+(j.error||r.status)); return; }
-  url.value=''; title.value='';
+// antes de comecar a analisar: em que idioma a live fala, em qual sai a legenda, que estilo
+function langLabel(s){
+  const o=window.OPTS||{}, def=o.default_lang||'pt';
+  const sp=s.spoken_lang||def, cap=s.caption_lang||sp;
+  return (sp===cap? 'legenda '+cap : sp+' → legenda '+cap)+(s.template&&s.template!=='default'? ' · '+s.template:'');
+}
+function fillSelect(el, items, value){
+  el.innerHTML=items.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===(value||'')?' selected':'')+'>'+esc(l)+'</option>').join('');
+}
+function openOpts(st){
+  const o=window.OPTS||{langs:{pt:'português'},default_lang:'pt',templates:['default']};
+  const langs=Object.entries(o.langs);
+  document.getElementById('opts-title').textContent= st.slug? 'opções de '+st.slug : 'nova live';
+  document.getElementById('opts-sub').textContent= st.slug? '' : st.url;
+  fillSelect(document.getElementById('opt-spoken'), langs, st.spoken_lang||o.default_lang);
+  fillSelect(document.getElementById('opt-caption'), [['','igual à live']].concat(langs), st.caption_lang||'');
+  fillSelect(document.getElementById('opt-tpl'), o.templates.map(t=>[t,t]), st.template||'default');
+  document.getElementById('opts-err').textContent='';
+  window.OPTS_FOR=st;
+  document.getElementById('opts').showModal();
+}
+document.getElementById('opts-cancel').onclick=()=>document.getElementById('opts').close();
+document.getElementById('opts-ok').onclick=async()=>{
+  const st=window.OPTS_FOR||{}, err=document.getElementById('opts-err');
+  const opts={spoken_lang:document.getElementById('opt-spoken').value,
+              caption_lang:document.getElementById('opt-caption').value,
+              template:document.getElementById('opt-tpl').value};
+  const url= st.slug? '/api/streams/'+encodeURIComponent(st.slug)+'/options' : '/api/streams';
+  const body= st.slug? opts : Object.assign({url:st.url, title:st.title}, opts);
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!j.ok){ err.textContent=j.error||('erro '+r.status); return; }
+  document.getElementById('opts').close();
+  if(!st.slug){ document.getElementById('newurl').value=''; document.getElementById('newtitle').value=''; }
   lastJson=''; tick();
+};
+document.getElementById('addform').addEventListener('submit', (e)=>{
+  e.preventDefault();
+  openOpts({url:document.getElementById('newurl').value.trim(), title:document.getElementById('newtitle').value.trim()});
 });
 function play(url){document.getElementById('v').src=url;document.getElementById('player').showModal()}
 function closePlayer(){const v=document.getElementById('v');v.pause();v.src='';document.getElementById('player').close()}
@@ -701,6 +756,21 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._handle_save_template(unquote(mtpl.group(1)), body)
                 return
 
+            mopt = re.match(r"^/api/streams/([^/]+)/options$", path)
+            if mopt:
+                try:
+                    payload = json.loads(body or b"{}")
+                    if not isinstance(payload, dict):
+                        raise ValueError("corpo precisa ser um objeto")
+                    db.set_stream_options(unquote(mopt.group(1)), **self._stream_opts(payload))
+                    self._send(200, b'{"ok":true}', "application/json; charset=utf-8")
+                except Exception as exc:
+                    self._send(
+                        400,
+                        json.dumps({"ok": False, "error": str(exc)}).encode(),
+                        "application/json; charset=utf-8",
+                    )
+                return
             mstpl = re.match(r"^/api/streams/([^/]+)/template$", path)
             if mstpl:
                 try:
@@ -773,6 +843,19 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             body = json.dumps({"ok": ok, **stats}).encode("utf-8")
             self._send(200 if ok else 404, body, "application/json; charset=utf-8")
 
+        def _stream_opts(self, payload: dict[str, Any]) -> dict[str, str | None]:
+            from pipeline.config import Config
+
+            from .streams import options
+            from .templates import names
+
+            return options(
+                payload.get("spoken_lang"),
+                payload.get("caption_lang"),
+                payload.get("template"),
+                templates=names(Config.load()),
+            )
+
         def _handle_add_stream(self, body: bytes) -> None:
             from .streams import add
 
@@ -781,7 +864,7 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 url = str(payload.get("url") or "").strip()
                 title = str(payload.get("title") or "").strip()
                 platform = payload.get("platform") or None
-                slug, sid = add(db, url, platform, title)
+                slug, sid = add(db, url, platform, title, opts=self._stream_opts(payload))
             except ValueError as exc:
                 self._send(
                     400,

@@ -239,3 +239,37 @@ def test_editar_frases_pelo_painel(panel, db, stream_id, monkeypatch):
         {**JSON, "Origin": "https://evil.example"},
     )
     assert status == 403
+
+
+def test_cadastrar_live_com_idioma_e_trocar_depois(panel, db):
+    origin = {"Origin": f"http://127.0.0.1:{panel['port']}"}
+    body = {"url": "https://www.twitch.tv/speed", "spoken_lang": "en", "caption_lang": "pt"}
+    status, out, _ = panel["request"]("POST", "/api/streams", body, {**JSON, **origin})
+    assert status == 200, out
+    slug = json.loads(out)["slug"]
+
+    _, state, _ = panel["request"]("GET", "/api/state")
+    state = json.loads(state)
+    live = next(s for s in state["streams"] if s["slug"] == slug)
+    assert (live["spoken_lang"], live["caption_lang"]) == ("en", "pt")
+    assert "pt" in state["options"]["langs"] and "default" in state["options"]["templates"]
+
+    # vazio volta ao padrao do config: legenda igual a live
+    status, _, _ = panel["request"](
+        "POST", f"/api/streams/{slug}/options", {"caption_lang": ""}, {**JSON, **origin}
+    )
+    assert status == 200
+    row = db.conn().execute("SELECT * FROM streams WHERE slug=?", (slug,)).fetchone()
+    assert row["caption_lang"] is None
+
+
+def test_idioma_ou_template_desconhecido_e_recusado(panel):
+    origin = {"Origin": f"http://127.0.0.1:{panel['port']}"}
+    for extra in ({"spoken_lang": "klingon"}, {"template": "nao-existe"}):
+        status, out, _ = panel["request"](
+            "POST",
+            "/api/streams",
+            {"url": "https://www.twitch.tv/canal", **extra},
+            {**JSON, **origin},
+        )
+        assert status == 400 and not json.loads(out)["ok"]

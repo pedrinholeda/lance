@@ -132,6 +132,10 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
                 "title": row["title"],
                 "status": row["status"],
                 "url": row["url"],
+                # vazio = padrao do config; o painel mostra e deixa trocar
+                "spoken_lang": row["spoken_lang"],
+                "caption_lang": row["caption_lang"],
+                "template": row["template"],
                 **info,
                 "buffer_pct": round(
                     min(100.0, info["buffer_s"] / max(1, cfg["live"]["buffer_seconds"]) * 100),
@@ -177,6 +181,7 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
         "clips": clips,
         "logs": logs,
         "candidates": candidates,
+        "options": _stream_options(cfg),
         "feedback": db.feedback_stats(),
         "publish": yt.status(),
         "auto_publish": _auto_publish(cfg),
@@ -190,6 +195,18 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
             "clips": len(clips),
             "streams_live": sum(1 for s in streams if s["live"]),
         },
+    }
+
+
+def _stream_options(cfg: Any) -> dict[str, Any]:
+    """O que o painel oferece ao cadastrar uma live: idiomas e templates."""
+    from .streams import LANGS
+    from .templates import names
+
+    return {
+        "langs": LANGS,
+        "default_lang": str((cfg["asr"] or {}).get("language") or "pt"),
+        "templates": names(cfg),
     }
 
 

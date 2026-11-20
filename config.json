@@ -175,7 +175,25 @@
     "run_every_hours": 6
   },
   "templates": {
-    "default": {}
+    "default": {},
+    "palavra-grande": {
+      "render": {
+        "karaoke_words": 1,
+        "karaoke_size": 130
+      }
+    },
+    "destaque-verde": {
+      "render": {
+        "karaoke_accent": "&H0066FF00"
+      }
+    },
+    "frase-inteira": {
+      "render": {
+        "karaoke_words": 6,
+        "karaoke_size": 72,
+        "karaoke_accent": "&H00FFFFFF"
+      }
+    }
   },
   "branding": {
     "logo": "branding/logo.png",

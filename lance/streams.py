@@ -34,8 +34,37 @@ def make_slug(url: str, platform: str) -> str:
     return slug[:40]
 
 
+# idiomas que a live pode falar e em que a legenda pode sair
+LANGS = {"pt": "português", "en": "inglês", "es": "espanhol"}
+
+
+def options(
+    spoken_lang: str | None = None,
+    caption_lang: str | None = None,
+    template: str | None = None,
+    templates: list[str] | None = None,
+) -> dict[str, str | None]:
+    """Valida as opcoes de uma live. Vazio = padrao do config (sem traducao)."""
+    out: dict[str, str | None] = {}
+    for key, value in (("spoken_lang", spoken_lang), ("caption_lang", caption_lang)):
+        value = (value or "").strip().lower() or None
+        if value is not None and value not in LANGS:
+            raise ValueError(f"{key}: idioma desconhecido '{value}' (use {', '.join(LANGS)})")
+        out[key] = value
+    template = (template or "").strip() or None
+    if template is not None and templates is not None and template not in templates:
+        raise ValueError(f"template desconhecido: {template}")
+    out["template"] = template
+    return out
+
+
 def add(
-    db: DB, url: str, platform: str | None = None, title: str = "", slug: str | None = None
+    db: DB,
+    url: str,
+    platform: str | None = None,
+    title: str = "",
+    slug: str | None = None,
+    opts: dict[str, str | None] | None = None,
 ) -> tuple[str, int]:
     url = (url or "").strip()
     if not url.startswith(("http://", "https://")):
@@ -43,6 +72,8 @@ def add(
     plat = platform or detect_platform(url)
     final_slug = slug or make_slug(url, plat)
     sid = db.add_stream(final_slug, url, plat, title)
+    if opts:
+        db.set_stream_options(final_slug, **opts)
     return final_slug, sid
 
 

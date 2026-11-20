@@ -62,11 +62,20 @@ def make_slug(url: str, platform: str) -> str:
 
 
 def cmd_add(cfg: Config, args: argparse.Namespace) -> int:
+    from lance.streams import add, options
+    from lance.templates import names
+
     db = db_for(cfg)
+    try:
+        opts = options(args.idioma, args.legenda, args.template, templates=names(cfg))
+        slug, sid = add(db, args.url, args.platform, args.title or "", args.slug, opts=opts)
+    except ValueError as exc:
+        print(f"erro: {exc}")
+        return 1
+    spoken = opts["spoken_lang"] or str(cfg["asr"].get("language") or "pt")
+    caption = opts["caption_lang"] or spoken
     platform = args.platform or detect_platform(args.url)
-    slug = args.slug or make_slug(args.url, platform)
-    sid = db.add_stream(slug, args.url, platform, args.title or "")
-    print(f"live cadastrada: {slug} (id {sid}, {platform})")
+    print(f"live cadastrada: {slug} (id {sid}, {platform}) fala {spoken}, legenda {caption}")
     return 0
 
 
@@ -302,10 +311,10 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
         def __bool__(self) -> bool:
             return True
 
-        def triage(self, wav: Path) -> dict:
+        def triage(self, wav: Path, language: str | None = None) -> dict:
             return {**stub, "backend": "triagem-falsa", "tier": "triage"}
 
-        def transcribe(self, wav: Path) -> dict:
+        def transcribe(self, wav: Path, language: str | None = None) -> dict:
             self.final_s.append(_wav_duration(wav))
             return {**stub, "backend": "final-falso", "tier": "final"}
 
@@ -625,6 +634,9 @@ def main(argv: list[str] | None = None) -> int:
     p_add.add_argument("--platform", default=None)
     p_add.add_argument("--slug", default=None)
     p_add.add_argument("--title", default="")
+    p_add.add_argument("--idioma", default=None, help="idioma da live: pt, en, es")
+    p_add.add_argument("--legenda", default=None, help="idioma da legenda (traduz se diferente)")
+    p_add.add_argument("--template", default=None, help="estilo do video e da legenda")
 
     p_rm = sub.add_parser("rm", help="para uma live")
     p_rm.add_argument("slug")

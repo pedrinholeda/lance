@@ -8,14 +8,17 @@ from lance import asr as asr_mod
 from lance.asr import ASR
 
 CFG = {"chain": ["openrouter"], "triage_chain": ["groq"], "language": "pt"}
+idiomas: list[str | None] = []
 
 
 @pytest.fixture
 def chamadas(monkeypatch):
     feitas = []
+    idiomas.clear()
 
-    def fake_remote(self, wav, spec):
+    def fake_remote(self, wav, spec, language=None):
         feitas.append(spec["key_env"])
+        idiomas.append(language)
         return {"text": "oi", "segments": [{"start": 0, "end": 1, "text": "oi", "words": []}]}
 
     monkeypatch.setattr(asr_mod.ASR, "_remote", fake_remote)
@@ -55,3 +58,14 @@ def test_so_triagem_configurada_ainda_transcreve(monkeypatch, chamadas, tmp_path
     asr = ASR(CFG)
     assert asr and not asr.two_tier
     assert asr.triage(tmp_path / "a.wav")["tier"] == "triage"
+
+
+def test_idioma_da_live_vence_o_do_config(monkeypatch, chamadas, tmp_path):
+    # uma live em ingles e outra em portugues no mesmo processo, com o mesmo ASR
+    monkeypatch.setenv("OPENROUTER_API_KEY", "x")
+    monkeypatch.setenv("GROQ_API_KEY", "x")
+    asr = ASR(CFG)
+    asr.triage(tmp_path / "a.wav", "en")
+    asr.transcribe(tmp_path / "a.wav", "en")
+    asr.triage(tmp_path / "a.wav")
+    assert idiomas == ["en", "en", "pt"]
