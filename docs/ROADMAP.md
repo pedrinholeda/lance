@@ -42,9 +42,12 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] **Salvar config funcionando no Docker**: pasta montada + escrita atômica; de quebra,
       o `--config` passa a valer para worker, supervisor e painel, e `LANCE_PANEL_HOSTS` e
       `LANCE_CONFIG` deixam de virar chave dentro da config
-- [ ] Menores: fallback de corte em volta do pico, validar `keep`, job preso em
-      `uploading`, `faster-whisper` opcional documentado, caminho `Python315` fixo,
-      `Range` no serviço de vídeo
+- [x] Corte em volta do pico quando o modelo não dá limites (usava 0..30s do contexto, e
+      o fallback recebia o contexto em vez de `pre_roll_s`/`post_roll_s`)
+- [x] Veredito do LLM normalizado: `keep` em texto, nota com vírgula ou fora de 0–10 (uma
+      nota `"8,5"` derrubava o ciclo e perdia todos os candidatos da janela)
+- [ ] Menores do painel e da publicação: job preso em `uploading`, `Range` no serviço de
+      vídeo, `faster-whisper` opcional documentado, caminho `Python315` fixo
 
 ## Fase 2 — custo menor
 

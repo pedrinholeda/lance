@@ -301,8 +301,10 @@ def process_cycle(
             if router
             else classify_mod.heuristic(signals, peak_s - ctx_start)
         )
+        # o JSON vem de um modelo: tipos errados nao podem derrubar o ciclo
+        verdict = classify_mod.normalize_verdict(verdict)
 
-        score = float(verdict.get("score") or 0.0)
+        score = float(verdict["score"])
         if db is not None and verdict.get("_gate"):
             g = verdict["_gate"]
             if float(g.get("cost") or 0) > 0:
@@ -334,7 +336,8 @@ def process_cycle(
         if not force_keep and (not verdict.get("keep") or score < gate):
             continue
 
-        # limites do corte decididos pelo modelo, ancorados em fala
+        # limites do corte decididos pelo modelo, ancorados em fala; sem eles, pre/post roll
+        # em volta do pico (antes ia o contexto inteiro, 12s + 25s)
         bounds = classify_mod.choose_bounds(
             verdict,
             transcript,
@@ -342,8 +345,8 @@ def process_cycle(
             ctx_len,
             min_clip,
             max_clip,
-            ctx_pre,
-            ctx_post,
+            float(moments_cfg["pre_roll_s"]),
+            float(moments_cfg["post_roll_s"]),
         )
         clip_start = ctx_start + bounds["start"]
         clip_end = ctx_start + bounds["end"]

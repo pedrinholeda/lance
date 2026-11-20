@@ -55,3 +55,36 @@ def test_prompts_carregam_dos_arquivos():
     gate = prompts.data("jev_gate")
     assert len(gate["viral"]["criteria"]) == 5
     assert set(gate["layout"]["criteria"]) == {"pip", "face", "game"}
+
+
+def test_sem_limites_do_modelo_corta_em_volta_do_pico():
+    # Jev puro ou LLM fora do ar: o veredito vem sem start_s/end_s
+    from lance.classify import FALLBACK
+
+    bounds = choose_bounds(dict(FALLBACK), None, 12.0, 37.0, 10, 37, 10.0, 20.0)
+    assert bounds == {"start": 2.0, "end": 32.0}
+
+
+@pytest.mark.parametrize(
+    ("raw", "keep", "score"),
+    [
+        ({"keep": True, "score": 8}, True, 8.0),
+        ({"keep": "false", "score": "8,5"}, False, 8.5),  # texto e virgula decimal
+        ({"keep": "sim", "score": "7.2"}, True, 7.2),
+        ({"keep": None, "score": "otimo"}, False, 0.0),  # lixo vira reprovado, nao erro
+        ({"keep": 1, "score": 14}, True, 10.0),  # nota fora da escala e limitada
+    ],
+)
+def test_veredito_do_llm_e_normalizado(raw, keep, score):
+    from lance.classify import normalize_verdict
+
+    out = normalize_verdict(dict(raw))
+    assert out["keep"] is keep
+    assert out["score"] == pytest.approx(score)
+
+
+def test_limites_com_virgula_viram_numero():
+    from lance.classify import normalize_verdict
+
+    out = normalize_verdict({"start_s": "3,5", "end_s": "x"})
+    assert out["start_s"] == 3.5 and out["end_s"] is None
