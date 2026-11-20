@@ -85,6 +85,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 ## Fase 4 — clipe melhor
 
+- [x] Legenda num idioma só: traduz a live de outro idioma e a fala do jogo no meio
 - [x] Idioma e estilo de legenda por live, escolhidos ao cadastrar (janela no painel)
 - [x] Clipe com setup e payoff: o juiz vê 35s antes do pico, mínimo de 20s, o que falta
       entra antes do pico e não depois

@@ -62,6 +62,47 @@ def _add_asr_usage(db: Any, slug: str, pricing: dict[str, Any], raw: dict[str, A
         )
 
 
+def _one_language(
+    router: Any,
+    transcript: dict[str, Any] | None,
+    cfg: Any,
+    db: Any,
+    slug: str,
+    spoken_lang: str | None,
+    caption_lang: str | None,
+) -> dict[str, Any] | None:
+    """Legenda num idioma so: traduz a live de outro idioma e a fala do jogo no meio.
+
+    Uma chamada ao LLM barato por clipe aprovado, e so quando precisa. Se falhar, o clipe
+    sai com a legenda como veio (melhor misturada do que sem clipe).
+    """
+    from . import caption_lang as cl
+
+    spoken = spoken_lang or str(cfg["asr"].get("language") or "pt")
+    target = caption_lang or spoken
+    if router is None or not cfg["render"].get("caption_one_language", True):
+        return transcript
+    if not cl.needs_pass(transcript, target, spoken):
+        return transcript
+    try:
+        out, raw = cl.unify(router, transcript or {}, target)
+    except Exception as exc:
+        _log(db, slug, "warn", f"legenda em {target} falhou ({exc}) -> legenda como veio")
+        return transcript
+    if db is not None and raw.get("_usage"):
+        c = costs.llm_cost(cfg["pricing"], raw.get("_model"), raw.get("_usage"))
+        if c > 0:
+            db.add_usage(
+                slug, "llm", c, {"model": raw.get("_model"), "task": "legenda", **raw["_usage"]}
+            )
+    moved = sum(1 for seg in out.get("segments") or [] if seg.get("translated"))
+    dropped = len((transcript or {}).get("segments") or []) - len(out.get("segments") or [])
+    _log(
+        db, slug, "info", f"legenda em {target}: {moved} fala(s) traduzida(s), {dropped} tirada(s)"
+    )
+    return out
+
+
 def _shift(transcript: dict[str, Any] | None, delta: float) -> dict[str, Any] | None:
     """Move os tempos da transcricao em delta segundos.
 
@@ -171,6 +212,7 @@ def process_cycle(
     template: str | None = None,
     scan: dict[str, Any] | None = None,
     spoken_lang: str | None = None,
+    caption_lang: str | None = None,
 ) -> list[dict[str, Any]]:
     """Um ciclo de uma live. `scan` guarda entre ciclos ate onde ja foi varrido
     ({"until": tempo de parede}); sem ele, cada ciclo olha so a faixa de um ciclo."""
@@ -391,6 +433,9 @@ def process_cycle(
                 _add_asr_usage(db, slug, cfg["pricing"], final)
             else:
                 _log(db, slug, "warn", "ASR final falhou -> legenda da triagem")
+        clip_transcript = _one_language(
+            router, clip_transcript, cfg, db, slug, spoken_lang, caption_lang
+        )
         _log(
             db,
             slug,
@@ -734,6 +779,7 @@ class StreamWorker(threading.Thread):
                     template=self.template,
                     scan=self.scan,
                     spoken_lang=self.spoken_lang,
+                    caption_lang=self.caption_lang,
                 )
             except Exception as exc:
                 _log(self.db, self.slug, "error", f"cycle falhou: {exc}")

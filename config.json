@@ -155,7 +155,8 @@
     "pip_margin": 44,
     "pip_border": 8,
     "fade_out_s": 0.35,
-    "audio_fade_out_s": 0.6
+    "audio_fade_out_s": 0.6,
+    "caption_one_language": true
   },
   "publish": {
     "auto": false,
