@@ -321,21 +321,45 @@ def _stack_chain(cfg: dict[str, Any], face: dict[str, Any]) -> str:
     top, border, bottom = stack_geometry(cfg)
     blur = int(cfg.get("face_patch_blur", 18))
     focus = min(0.95, max(0.05, float(cfg.get("focus_x", 0.5))))
-    fx, fy, fside = _face_box(face)
+    bx, by, bw, bh = cam_box(face)
+    # a caixa inteira da cam preenche a faixa de cima cortando so o que sobra nas
+    # laterais; antes era o quadrado do rosto, ampliado demais numa live 720p
     cam = (
-        f"[sa]crop={fside}:{fside}:{fx}:{fy},scale={w}:{w}:flags=lanczos,"
-        f"crop={w}:{top}:0:({w}-{top})/2"
+        f"[sa]crop={bw}:{bh}:{bx}:{by},"
+        f"scale={w}:{top}:force_original_aspect_ratio=increase:flags=lanczos,"
+        f"crop={w}:{top}"
     )
     if border:
         cam += f",pad={w}:{top + border}:0:0:color=white@1"
     return (
         f"[0:v]{_fps_prefix(cfg)}split=3[sa][g1][g2];"
         f"{cam}[cam];"
-        f"[g1]crop={fside}:{fside}:{fx}:{fy},gblur=sigma={blur}[bp];"
-        f"[g2][bp]overlay={fx}:{fy},scale=-2:{bottom},"
+        f"[g1]crop={bw}:{bh}:{bx}:{by},gblur=sigma={blur}[bp];"
+        f"[g2][bp]overlay={bx}:{by},scale=-2:{bottom},"
         f"crop={w}:{bottom}:(iw-{w})*{focus}:0[game];"
         f"[cam][game]vstack=inputs=2,setsar=1[v0]"
     )
+
+
+def cam_box(face: dict[str, Any]) -> tuple[int, int, int, int]:
+    """(x, y, largura, altura) da webcam inteira, par e dentro do frame.
+
+    Usa a caixa da cam quando a deteccao trouxe (Jev); senao o quadrado do rosto.
+    """
+    box = face.get("box") or {}
+    if not box or box.get("w", 0) < 16 or box.get("h", 0) < 16:
+        x, y, side = _face_box(face)
+        return x, y, side, side
+    sw = int(face.get("source_w") or 0)
+    sh = int(face.get("source_h") or 0)
+    x, y = max(0, int(box["x"])), max(0, int(box["y"]))
+    bw, bh = int(box["w"]), int(box["h"])
+    if sw:
+        bw = min(bw, sw - x)
+    if sh:
+        bh = min(bh, sh - y)
+    bw, bh = max(16, bw - bw % 2), max(16, bh - bh % 2)
+    return x, y, bw, bh
 
 
 def resolve_layout(chosen: str, face: dict[str, Any] | None, cfg: dict[str, Any]) -> str:
