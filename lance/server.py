@@ -87,6 +87,16 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)
 .log .warn{color:var(--acc)}
 .log .score{color:var(--ok)}
 .empty{padding:24px;text-align:center;color:#4d5460;font-size:12px}
+.clip .edit{display:grid;gap:7px;margin-top:8px;padding:9px;border:1px solid var(--line);border-radius:9px;background:#0f1116}
+.clip .edit label{display:grid;gap:4px;font-size:11px;color:var(--dim)}
+.clip .edit input[type=text]{width:100%;box-sizing:border-box;padding:7px 9px;border-radius:7px;border:1px solid var(--line);background:#14171d;color:var(--fg);font-size:12px}
+.clip .edit .sw{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim)}
+.clip .edit .row{display:flex;gap:6px}
+.clip .edit .row button{flex:1;padding:6px 0;border-radius:7px;border:1px solid #2f3540;background:#1b1e25;color:var(--fg);font-size:11px;cursor:pointer}
+.clip .edit .row button.ok{border-color:rgba(255,212,0,.5);color:var(--acc)}
+.clip .edit .row button:disabled{opacity:.5;cursor:wait}
+.clip .edit .msg{font-size:11px;color:var(--dim);min-height:14px}
+.clip .edit .msg.err{color:var(--bad)}
 dialog{border:none;background:transparent;padding:0;max-width:min(92vw,420px)}
 dialog::backdrop{background:rgba(0,0,0,.8)}
 dialog video{width:100%;border-radius:12px;display:block}
@@ -202,8 +212,23 @@ function render(d){
   renderStreams(d.streams);
 
   window.LAST_CLIPS=d.clips;
-  document.getElementById('clips').innerHTML = d.clips.length? d.clips.map(c=>{
-    const thumb=c.has_thumb? '<img loading="lazy" src="'+c.thumb_url+'?t='+c.id+'" alt="">':'<div class="nocap">sem preview</div>';
+  // editor aberto: nao redesenha a grade, senao o que esta sendo digitado some
+  if(!window.EDITING) drawClips(d.clips);
+
+  document.getElementById('cands').innerHTML = d.candidates.length? d.candidates.map(c=>{
+    const m=c.msg||''; const sc=(m.match(/score=([\d.]+)/)||[])[1];
+    const keep=/keep=True/.test(m);
+    return '<div><time>'+c.time+'</time><span class="'+(keep?'score':'')+'">'+esc(c.slug)+' '+esc(m.replace('candidato ',''))+'</span></div>';
+  }).join('') : '<div class="empty">—</div>';
+
+  document.getElementById('logs').innerHTML = d.logs.length? d.logs.map(l=>{
+    const cls=l.level==='error'?'err':(l.level==='warn'?'warn':'');
+    return '<div><time>'+l.time+'</time><span class="'+cls+'">'+esc(l.slug||'')+' '+esc(l.msg)+'</span></div>';
+  }).join('') : '<div class="empty">—</div>';
+}
+function drawClips(clips){
+  document.getElementById('clips').innerHTML = clips.length? clips.map(c=>{
+    const thumb=c.has_thumb? '<img loading="lazy" src="'+c.thumb_url+'" alt="">':'<div class="nocap">sem preview</div>';
     const click=c.video_url? 'onclick="play(\''+c.video_url+'\')"':'';
     return '<div class="clip"><div class="thumbwrap" '+click+'>'+thumb+
       '<div class="badges"><span class="badge score">'+c.score+'</span>'+
@@ -218,20 +243,10 @@ function render(d){
         '<button class="up'+(c.feedback===1?' on':'')+'" onclick="vote('+c.id+',1)" title="publicaria">👍</button>'+
         '<button class="dn'+(c.feedback===-1?' on':'')+'" onclick="vote('+c.id+',-1)" title="nao presta">👎</button>'+
       '</div>'+publishControl(c)+
-      (c.editable && !(c.published&&c.published.state==='done')? '<button class="pub" onclick="editClip('+c.id+')">editar frases</button>':'')+
+      (c.editable && !(c.published&&c.published.state==='done')?
+        (window.EDITING&&window.EDITING===c.id? editForm(c) : '<button class="pub" onclick="editClip('+c.id+')">editar frases</button>'):'')+
       '</div></div>';
   }).join('') : '<div class="empty">nenhum clipe ainda. o sistema espera o buffer encher e um pico de energia.</div>';
-
-  document.getElementById('cands').innerHTML = d.candidates.length? d.candidates.map(c=>{
-    const m=c.msg||''; const sc=(m.match(/score=([\d.]+)/)||[])[1];
-    const keep=/keep=True/.test(m);
-    return '<div><time>'+c.time+'</time><span class="'+(keep?'score':'')+'">'+esc(c.slug)+' '+esc(m.replace('candidato ',''))+'</span></div>';
-  }).join('') : '<div class="empty">—</div>';
-
-  document.getElementById('logs').innerHTML = d.logs.length? d.logs.map(l=>{
-    const cls=l.level==='error'?'err':(l.level==='warn'?'warn':'');
-    return '<div><time>'+l.time+'</time><span class="'+cls+'">'+esc(l.slug||'')+' '+esc(l.msg)+'</span></div>';
-  }).join('') : '<div class="empty">—</div>';
 }
 async function tick(){
   try{
@@ -257,17 +272,38 @@ function publishControl(c){
   if(!window.CAN_PUBLISH) return '';
   return '<button class="pub" onclick="publishClip('+c.id+')">publicar no YouTube</button>';
 }
-async function editClip(id){
-  const c=(window.LAST_CLIPS||[]).find(x=>x.id===id)||{};
-  const hook=prompt('Gancho (vazio = sem gancho):', c.hook||'');
-  if(hook===null) return;
-  const cta=prompt('Chamada embaixo, ex.: SEGUE AÍ (vazio = sem chamada):', c.cta||'');
-  if(cta===null) return;
-  const body={hook:hook.trim(), show_hook:!!hook.trim(), cta:cta.trim(), show_cta:!!cta.trim()};
-  const r=await fetch('/api/clip/'+id+'/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));
-  if(!j.ok){ alert(j.error||'falhou'); return; }
-  lastJson=''; tick();
+function editForm(c){
+  const hook=c.hook||'', cta=c.cta||'';
+  return '<div class="edit">'+
+    '<label>gancho (no topo, nos primeiros segundos)<input type="text" id="ed-hook" maxlength="120" value="'+esc(hook)+'"></label>'+
+    '<label class="sw"><input type="checkbox" id="ed-sh"'+(c.show_hook!==false?' checked':'')+'> mostrar gancho</label>'+
+    '<label>chamada (ex.: SEGUE AÍ, embaixo e no fim)<input type="text" id="ed-cta" maxlength="120" value="'+esc(cta)+'"></label>'+
+    '<label class="sw"><input type="checkbox" id="ed-sc"'+(c.show_cta!==false?' checked':'')+'> mostrar chamada</label>'+
+    '<div class="row"><button class="ok" id="ed-save" onclick="saveEdit('+c.id+')">salvar e refazer</button>'+
+    '<button onclick="cancelEdit()">cancelar</button></div>'+
+    '<div class="msg" id="ed-msg"></div></div>';
+}
+function editClip(id){
+  window.EDITING=id;
+  drawClips(window.LAST_CLIPS||[]);
+  const el=document.getElementById('ed-hook'); if(el) el.focus();
+}
+function cancelEdit(){
+  window.EDITING=null;
+  drawClips(window.LAST_CLIPS||[]);
+}
+async function saveEdit(id){
+  const v=k=>document.getElementById(k);
+  const body={hook:v('ed-hook').value.trim(), show_hook:v('ed-sh').checked,
+              cta:v('ed-cta').value.trim(), show_cta:v('ed-sc').checked};
+  const msg=v('ed-msg'), btn=v('ed-save');
+  btn.disabled=true; msg.className='msg'; msg.textContent='refazendo o vídeo…';
+  try{
+    const r=await fetch('/api/clip/'+id+'/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(!j.ok){ msg.className='msg err'; msg.textContent=j.error||'falhou'; btn.disabled=false; return; }
+  }catch(e){ msg.className='msg err'; msg.textContent='servidor fora'; btn.disabled=false; return; }
+  window.EDITING=null; lastJson=''; tick();
 }
 async function publishClip(id){
   const r = await fetch('/api/clip/'+id+'/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
