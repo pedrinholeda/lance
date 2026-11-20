@@ -63,6 +63,8 @@ def _clip_row(row: Any, db: DB) -> dict[str, Any]:
         published = None
     path = Path(row["path"]) if row["path"] else None
     has_file = bool(path and path.exists())
+    # muda quando o clipe e refeito: miniatura e video novos, nao os do cache do navegador
+    rev = int(path.stat().st_mtime) if has_file else 0
     return {
         "id": row["id"],
         "score": row["score"],
@@ -73,29 +75,35 @@ def _clip_row(row: Any, db: DB) -> dict[str, Any]:
         "layout": meta.get("layout") or "game",
         "created_at": row["created_at"],
         "when": time.strftime("%H:%M:%S", time.localtime(row["created_at"])),
-        "video_url": f"/media/{row['id']}.mp4" if has_file else None,
-        "thumb_url": f"/media/{row['id']}.jpg",
+        "video_url": f"/media/{row['id']}.mp4?v={rev}" if has_file else None,
+        "thumb_url": f"/media/{row['id']}.jpg?v={rev}",
         "has_thumb": bool(path and path.with_suffix(".jpg").exists()),
         "size_mb": round(path.stat().st_size / 1e6, 1) if has_file else 0,
         "feedback": row["feedback"],
         "published": published,
         # da para trocar gancho e chamada (lance/edit.py): ha fonte limpa ao lado
         "editable": bool(path and path.with_suffix(".src.mp4").exists()),
-        "cta": _clip_cta(path),
+        **clip_phrases(path),
     }
 
 
-def _clip_cta(path: Path | None) -> str:
+def clip_phrases(path: Path | None) -> dict[str, Any]:
+    """Chamada guardada e o que esta ligado, para o editor do painel.
+
+    A chamada desligada continua guardada: ligar de novo nao obriga a digitar outra vez.
+    """
+    out: dict[str, Any] = {"cta": "", "show_cta": True, "show_hook": True}
     if not path:
-        return ""
+        return out
     try:
         record = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return ""
+        return out
     edit = record.get("edit") or {}
-    if not edit.get("show_cta", True):
-        return ""
-    return str((edit.get("branding") or {}).get("cta") or "")
+    out["cta"] = str((edit.get("branding") or {}).get("cta") or "")
+    out["show_cta"] = bool(edit.get("show_cta", True))
+    out["show_hook"] = bool(edit.get("show_hook", True))
+    return out
 
 
 def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
