@@ -334,8 +334,12 @@ def choose_bounds(
     max_s: float,
     fallback_pre: float = 10.0,
     fallback_post: float = 20.0,
+    tail_s: float = 0.0,
 ) -> dict[str, float]:
-    """Converte start_s/end_s do modelo em limites reais do corte."""
+    """Converte start_s/end_s do modelo em limites reais do corte.
+
+    tail_s deixa um respiro depois da ultima fala: o fim nao corta a reacao na ultima silaba.
+    """
     raw_start = verdict.get("start_s")
     raw_end = verdict.get("end_s")
     if raw_start is None or raw_end is None:
@@ -351,6 +355,7 @@ def choose_bounds(
     if segs:
         start = _snap_back(start, [s["start"] for s in segs])
         end = _snap_forward(end, [s["end"] for s in segs])
+    end = min(ctx_len, end + max(0.0, tail_s))
 
     if end - start < min_s:
         # o que falta vai para tras primeiro: clipe curto costuma ser clipe sem o setup
