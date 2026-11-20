@@ -134,6 +134,7 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [ ] Backend: série do sinal por live e eventos por SSE
 - [x] Editar gancho e chamada de um clipe pronto com re-render (`lance.py editar`, botão no
       painel atual), a partir da fonte limpa guardada ao lado do clipe
+- [x] Apagar um clipe e tirar uma live da lista pelo painel (e por `apagar` e `remover`)
 - [ ] Backend: status de revisão no clipe; editar título, layout e corte com re-render
 - [ ] Backend: chave de API só de escrita (salvar, testar, mostrar só o fim)
 - [ ] `web/` com React + Vite + TS + Tailwind + TanStack Query, servido pelo `server.py`
