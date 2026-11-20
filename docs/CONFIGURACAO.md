@@ -176,7 +176,15 @@ cai para legenda por frase inteira.
 | Facecam | Jev, com YuNet local de reserva | `facecam.provider` |
 
 **A cadeia de transcrição** (`asr.chain`) é tentada em ordem: sem chave ou com falha,
-passa para a próxima. **A cascata de copy** (`llm.providers`) aceita qualquer endpoint
+passa para a próxima.
+
+**Transcrição em dois níveis.** Todo candidato tem a janela transcrita para o juiz, e a
+maioria é descartada. Com `GROQ_API_KEY` no `.env`, essa triagem vai na
+`asr.triage_chain` (padrão `["groq"]`, ~9x mais barata) e a `asr.chain` (Scribe) só
+transcreve o trecho do clipe aprovado, para a legenda sair com timestamp por palavra. Sem
+chave de triagem, tudo vai na `asr.chain`, como antes. Se o ASR final falhar no clipe, a
+legenda usa a transcrição da triagem. `python lance.py doctor` mostra se a triagem está
+ligada. **A cascata de copy** (`llm.providers`) aceita qualquer endpoint
 OpenAI-compatible (OpenRouter, OpenAI, Groq, Ollama); `kind: "anthropic"` fala a API
 nativa da Anthropic. A primeira que responder ganha; quando ela cai, fica `cooldown_s`
 (180s) de fora.
@@ -236,8 +244,8 @@ Numa live calma de GTA V:
 | Copy (só nos aprovados) | 1.600 in + 110 out | US$ 0,0008 |
 
 ~26 candidatos/hora numa live calma → **~US$ 1,80/dia em 5 lives**. O custo está na
-triagem, não no clipe. Alavancas: ASR no Groq (9x mais barato), `moments.peak_z` mais
-alto, modelo de visão mais barato. Preços em `config.json` → `pricing`.
+triagem, não no clipe. Alavancas: triagem no Groq (`GROQ_API_KEY`, veja dois níveis
+acima), `moments.peak_z` mais alto, modelo de visão mais barato. Preços em `config.json` → `pricing`.
 
 Fora a API: 5 lives 1080p60 ≈ 20 Mbps ≈ 72 GB/dia de download e ~1,5 GB de buffer.
 

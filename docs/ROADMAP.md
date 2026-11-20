@@ -67,7 +67,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 ## Fase 2 — custo menor
 
-- [ ] Transcrição em dois níveis: Groq barato na triagem, Scribe só no clipe aprovado
+- [x] Transcrição em dois níveis: Groq barato na triagem, Scribe só no clipe aprovado
+      (liga com `GROQ_API_KEY`; sem ela, um nível só)
 - [ ] Média de comparação longa (10–30 min por live) no z-score dos picos. Hoje ruído
       comum de live calma passa do `peak_z`; `test_ruido_de_janela_calma_vira_candidato`
       documenta isso e deve ser invertido quando este item sair

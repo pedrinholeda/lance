@@ -31,7 +31,8 @@ atualizadas no mesmo PR.
 `tests/` cobre o que é função pura: config, gate de picos, limites do corte, leitura do
 JSON do LLM, banco, sessão do painel e fila. O **selftest** cobre o caminho de vídeo de
 ponta a ponta com um vídeo gerado pelo próprio ffmpeg (duas explosões de áudio),
-heurística no lugar do LLM e transcrição falsa. Nenhum dos dois cobre captura real, chat
+heurística no lugar do LLM e um ASR falso em dois níveis (confere que o ASR final só
+recebe o trecho do clipe). Nenhum dos dois cobre captura real, chat
 ou APIs: mudanças nessas partes precisam de um teste numa live.
 
 ## Arquitetura
@@ -67,7 +68,7 @@ o que o Jev aprovou. É isso que deixa 5 lives em ~US$ 1,80/dia.
 | [`pipeline/audio.py`](../pipeline/audio.py) | STFT do áudio a 16 kHz → volume, fluxo espectral, centroide e ZCR por segundo. |
 | [`pipeline/moments.py`](../pipeline/moments.py) | Funde áudio e chat em z-score robusto (mediana/MAD) e escolhe os picos separados por `min_sep_s`. |
 | [`lance/chatlive.py`](../lance/chatlive.py), [`lance/twitch_irc.py`](../lance/twitch_irc.py) | Mensagens por segundo e mensagens de "hype", em memória. Twitch por IRC anônimo, o resto por chat-downloader. |
-| [`lance/asr.py`](../lance/asr.py) | Cadeia de transcrição (OpenRouter → Groq → OpenAI → faster-whisper local), com timestamp por palavra quando o backend dá. |
+| [`lance/asr.py`](../lance/asr.py) | Transcrição em dois níveis: triagem barata (`triage_chain`, Groq) no candidato e cadeia final (OpenRouter → Groq → OpenAI → faster-whisper local) no clipe aprovado, com timestamp por palavra quando o backend dá. |
 | [`lance/jev.py`](../lance/jev.py) | Cliente da Decisions API do OpenRouter para o Jev: várias perguntas tipadas numa chamada. |
 | [`lance/classify.py`](../lance/classify.py) | A cascata Jev → LLM, extração de frames, e `choose_bounds`, que ancora o corte em fala e aplica piso e teto. |
 | [`lance/prompts/`](../lance/prompts) | Prompt do LLM (`classify_system.txt`) e perguntas do Jev (`jev_gate.json`). |
