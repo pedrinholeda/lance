@@ -85,6 +85,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 ## Fase 4 — clipe melhor
 
+- [x] Editor de gancho e chamada no cartão do clipe, no lugar das janelas do navegador
 - [ ] Frames em volta do pico para o juiz, não espaçados uniformes
 - [ ] `loudnorm` no áudio, gancho desde o primeiro frame
 - [ ] Revisão da legenda pelo LLM só nos aprovados
