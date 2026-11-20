@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from pipeline import cvio
 from pipeline.util import ROOT, find_exe, log, run, save_json
 
 from . import jev
@@ -182,7 +183,7 @@ def detect(
     if not model:
         return None
     try:
-        cv2 = _cv()
+        _cv()  # so confere que o opencv esta instalado; a leitura vai pelo cvio
     except Exception:
         return None
 
@@ -194,11 +195,11 @@ def detect(
         return None
 
     W, H = _probe_size(video)
-    detector = cv2.FaceDetectorYN.create(str(model), "", (320, 320), conf, 0.3, 5000)
+    detector = cvio.face_detector(model, (320, 320), conf, 0.3, 5000)
 
     per_frame: list[list[dict[str, float]]] = []
     for idx, path in enumerate(frames):
-        img = cv2.imread(str(path))
+        img = cvio.imread(path)
         if img is None:
             continue
         h, w = img.shape[:2]
@@ -393,7 +394,7 @@ def confirm(
     if not model or not rect:
         return None
     try:
-        cv2 = _cv()
+        _cv()  # so confere que o opencv esta instalado; a leitura vai pelo cvio
     except Exception:
         return None
 
@@ -438,7 +439,7 @@ def confirm(
         probe_w, probe_h = _probe_size(video)
         W = int(rect.get("source_w") or probe_w)
         H = int(rect.get("source_h") or probe_h)
-        detector = cv2.FaceDetectorYN.create(str(model), "", (320, 320), 0.55, 0.3, 5000)
+        detector = cvio.face_detector(model, (320, 320), 0.55, 0.3, 5000)
 
         best: tuple[float, dict[str, Any]] | None = None
         for cand in candidates:
@@ -450,7 +451,7 @@ def confirm(
             hits = 0
             shifts: list[tuple[float, float]] = []
             for shot in shots:
-                img = cv2.imread(str(shot))
+                img = cvio.imread(shot)
                 if img is None:
                     continue
                 crop = img[y0 : y0 + side, x0 : x0 + side]

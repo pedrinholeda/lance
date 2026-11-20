@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import cvio
 from .util import find_exe, log, run
 
 
@@ -68,7 +69,8 @@ def focus_x(
         except Exception:
             return 0.5
 
-        pixels = [cv2.imread(str(p), cv2.IMREAD_GRAYSCALE) for p in frames]
+        # cvio.imread: cv2.imread falha em caminho com acento no Windows
+        pixels = [cvio.imread(p, cv2.IMREAD_GRAYSCALE) for p in frames]
         pixels = [p for p in pixels if p is not None]
         if len(pixels) < 2:
             return 0.5
