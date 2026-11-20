@@ -174,6 +174,22 @@ cai para legenda por frase inteira.
 `asr.keyterms` enviesa o reconhecimento para nomes e gírias ("GTA", "Trevor",
 "Los Santos"). Se o provedor não aceitar, a chamada é refeita sem.
 
+### Fim do clipe
+
+O clipe não acaba mais num corte seco:
+
+| chave | padrão | o que faz |
+|---|---|---|
+| `moments.tail_s` | 1.0 | respiro depois da última fala, para não cortar a reação na última sílaba |
+| `render.fade_out_s` | 0.35 | o vídeo escurece até o preto no fim (0 desliga) |
+| `render.audio_fade_out_s` | 0.6 | o áudio abaixa no fim; no começo entra em 0,1s, sem estalo |
+| `branding.end_card` | true | nos últimos segundos o vídeo escurece e a chamada aparece grande no meio, com o @ embaixo |
+| `branding.end_card_s` | 1.8 | quanto tempo o cartão fica |
+
+O cartão só aparece com chamada: clipe sem chamada (ou com ela desligada no editor) acaba
+só com o fade. Enquanto o cartão está na tela, o @ e a chamada pequenos saem, para não
+repetir. Clipe com menos de 3s antes do cartão fica sem ele.
+
 ### Trocar o gancho e a chamada de um clipe
 
 Cada clipe guarda ao lado do `.mp4` o trecho limpo, sem legenda nem marca (`.src.mp4`), e
