@@ -10,6 +10,9 @@ depois da fase 1: a API nova não pode nascer em cima do buraco de CSRF do paine
 
 Legenda: `[ ]` pendente · `[x]` feito
 
+Os itens com nome entre parênteses vêm do levantamento de ferramentas parecidas no GitHub
+(novembro de 2026): a ideia é daquele projeto, a implementação aqui é nossa.
+
 ## Fase 0 — fork
 
 - [x] Repositório próprio, nome `lance`, crédito ao original
@@ -82,6 +85,9 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [ ] Energia na faixa de voz + detector de fala local (separar reação de som do jogo)
 - [ ] Chat: pessoas únicas, reações BR/Twitch, compensação de atraso
 - [ ] Clipes criados por espectadores na Twitch como sinal forte
+- [ ] Chat com anti-flood: "todo mundo manda W" e um só espectador repetindo não contam
+      (ClipMint, HotClip)
+- [ ] Formato "silêncio → explosão" do áudio como sinal (Clips Kitty)
 
 ## Fase 4 — clipe melhor
 
@@ -93,14 +99,31 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       chamada nos últimos segundos
 - [x] Editor de gancho e chamada no cartão do clipe, no lugar das janelas do navegador
 - [ ] Frames em volta do pico para o juiz, não espaçados uniformes
-- [ ] `loudnorm` no áudio, gancho desde o primeiro frame
+- [ ] `loudnorm` no áudio em −14 LUFS, o padrão de Shorts e TikTok (artbyjazi/autoclip);
+      gancho desde o primeiro frame
 - [ ] Revisão da legenda pelo LLM só nos aprovados
 - [ ] Prompt por canal/jogo no template (sem GTA fixo)
+- [ ] Gancho teaser: 2–3s do clímax no começo, depois o clipe volta ao início
+      (opensource-clipping)
+- [ ] Fim da fala protegido por detector de voz: não corta enquanto ainda há voz (HotClip)
+- [ ] Cortar silêncio e "é..." mantendo tiro, explosão e a pausa antes do payoff (ClipMint)
+- [ ] Censurar palavrão na legenda queimada, com o áudio igual, para a plataforma não
+      limitar o clipe (GTA-Auto-Clipper)
+- [ ] Corrigir uma palavra errada da legenda no editor do clipe (ClipMint)
+- [ ] Duração por live: curto, padrão, longo (HotClip)
+- [ ] Juntar clipes que se sobrepõem mais de 50% e ficar com o de maior nota
+      (AI-Youtube-Shorts-Generator)
+- [ ] Rodar a partir de um VOD: parar no fim do arquivo, não recomeçar (no teste, o VOD do
+      Speed recomeçou e repetiu clipes)
+- [ ] Log do candidato diz `keep=True` mesmo quando a nota fica abaixo de `min_score`
 
 ## Fase 5 — aprender com o resultado
 
 - [ ] Calibrar limiares com os votos 👍/👎
-- [ ] Loop de views do YouTube (score × views)
+- [ ] Loop de views do YouTube (score × views): dizer o que funciona no canal e ajustar o
+      ranking quando a evidência for forte (ClipMint)
+- [ ] Nota dividida em Gancho, Momento, Visual, Energia e Ritmo, com o motivo de cada uma
+      (ClipMint)
 
 ## Fase 6 — painel novo
 
@@ -130,6 +153,8 @@ O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que ex
 - [ ] Gancho em caixa ou faixa e duração configurável (hoje fixa em 6s)
 - [ ] Barra de progresso e chamada só no fim do clipe
 - [ ] Template inicial: empilhado 40%, legenda na divisão, gancho por 3s, barra de progresso
+- [ ] Compilado "melhores da live" com os clipes do dia (Clips Kitty)
+- [ ] Dublagem da fala traduzida com voz local (Clips Kitty); hoje só a legenda é traduzida
 - [x] Empilhado com a caixa inteira da câmera, não só o quadrado do rosto (no teste, a
       webcam de uma live 720p saiu ampliada demais e um pouco borrada)
 - [x] Chamada final fora da área da legenda do próprio jogo (no teste, "SEGUE PRA MAIS"
