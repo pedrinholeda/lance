@@ -37,13 +37,39 @@ def _font(branding: dict[str, Any]) -> str | None:
     return None
 
 
+def text_positions(
+    branding: dict[str, Any], placement: str = "bottom"
+) -> tuple[str | None, str | None]:
+    """Expressao y do @ e da chamada.
+
+    bottom: perto do rodape (o padrao). top: no alto do video, usado no empilhado, onde o
+    rodape e a faixa do jogo e a chamada caia em cima da legenda do proprio jogo.
+    """
+    handle = (branding.get("handle") or "").strip()
+    cta = (branding.get("cta") or "").strip()
+    if placement == "top":
+        y = 56
+        handle_y = str(y) if handle else None
+        cta_y = str(y + 74 if handle else y) if cta else None
+        return handle_y, cta_y
+    handle_y = f"h-{int(branding.get('handle_offset', 210))}" if handle else None
+    cta_y = f"h-{int(branding.get('cta_offset', 150))}" if cta else None
+    return handle_y, cta_y
+
+
 def build(
     vin: str,
     vout: str,
     next_input_index: int,
     branding: dict[str, Any] | None,
+    placement: str = "bottom",
+    show_after: float = 0.0,
 ) -> tuple[list[list[str]], str]:
-    """Devolve (inputs extras, trecho de filtro) ligando [vin] a [vout]."""
+    """Devolve (inputs extras, trecho de filtro) ligando [vin] a [vout].
+
+    show_after > 0 so mostra o @ e a chamada a partir desse segundo (no topo, o gancho
+    ocupa o mesmo lugar nos primeiros segundos).
+    """
     if not branding:
         return [], f"[{vin}]null[{vout}]"
 
@@ -67,24 +93,26 @@ def build(
     font = _font(branding)
     if font:
         font_arg = f"fontfile='{_esc_path(font)}'"
+        handle_y, cta_y = text_positions(branding, placement)
+        enable = f":enable='gte(t,{show_after:.2f})'" if show_after > 0 else ""
 
         handle = (branding.get("handle") or "").strip()
-        if handle:
+        if handle and handle_y:
             filters.append(
                 f"[{current}]drawtext={font_arg}:text='{_esc_text(handle)}'"
                 f":fontsize=46:fontcolor=white:borderw=3:bordercolor=black@0.8"
                 f":box=1:boxcolor=black@0.35:boxborderw=16"
-                f":x=(w-text_w)/2:y=h-{int(branding.get('handle_offset', 210))}[hd]"
+                f":x=(w-text_w)/2:y={handle_y}{enable}[hd]"
             )
             current = "hd"
 
         cta = (branding.get("cta") or "").strip()
-        if cta:
+        if cta and cta_y:
             filters.append(
                 f"[{current}]drawtext={font_arg}:text='{_esc_text(cta.upper())}'"
                 f":fontsize=40:fontcolor={branding.get('accent', '0xFFD400')}"
                 f":borderw=3:bordercolor=black@0.85"
-                f":x=(w-text_w)/2:y=h-{int(branding.get('cta_offset', 150))}[ct]"
+                f":x=(w-text_w)/2:y={cta_y}{enable}[ct]"
             )
             current = "ct"
 

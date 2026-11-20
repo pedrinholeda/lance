@@ -8,7 +8,14 @@ from __future__ import annotations
 import pytest
 
 from pipeline.config import DEFAULTS
-from pipeline.render import _caption_at_seam, _video_chain, resolve_layout, stack_geometry
+from pipeline.render import (
+    _brand_placement,
+    _caption_at_seam,
+    _video_chain,
+    cam_box,
+    resolve_layout,
+    stack_geometry,
+)
 
 CFG = dict(DEFAULTS["render"])
 FACE = {"x": 980, "y": 20, "w": 280, "h": 280, "source_w": 1280, "source_h": 720}
@@ -62,3 +69,32 @@ def test_legenda_fica_centrada_na_divisao():
         **CFG,
         "stack_caption_at_seam": False,
     }
+
+
+BOX_FACE = {**FACE, "box": {"x": 880.4, "y": 10.0, "w": 384.0, "h": 216.0}}
+
+
+def test_empilhado_usa_a_caixa_inteira_da_webcam():
+    # cam 16:9 detectada: o recorte e a caixa toda, nao o quadrado do rosto com zoom
+    assert cam_box(BOX_FACE) == (880, 10, 384, 216)
+    assert "crop=384:216:880:10" in _video_chain(CFG, "stack", BOX_FACE)
+
+
+def test_caixa_que_passa_do_frame_e_cortada_e_fica_par():
+    face = {**FACE, "box": {"x": 1000, "y": 600, "w": 400, "h": 200}}
+    x, y, w, h = cam_box(face)
+    assert x + w <= 1280 and y + h <= 720
+    assert w % 2 == 0 and h % 2 == 0
+
+
+def test_sem_caixa_usa_o_quadrado_do_rosto():
+    x, y, w, h = cam_box(FACE)
+    assert w == h
+
+
+def test_marca_no_empilhado_vai_para_o_topo_depois_do_gancho():
+    assert _brand_placement(CFG, "stack", FACE, "gancho", 30.0) == ("top", 6.2)
+    assert _brand_placement(CFG, "stack", FACE, "", 30.0) == ("top", 0.0)
+    assert _brand_placement(CFG, "game", FACE, "gancho", 30.0) == ("bottom", 0.0)
+    off = {**CFG, "stack_brand_top": False}
+    assert _brand_placement(off, "stack", FACE, "gancho", 30.0) == ("bottom", 0.0)

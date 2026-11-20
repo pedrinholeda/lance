@@ -376,6 +376,22 @@ def resolve_layout(chosen: str, face: dict[str, Any] | None, cfg: dict[str, Any]
     return chosen if chosen in ("pip", "face", "stack") else "game"
 
 
+def _brand_placement(
+    cfg: dict[str, Any], layout: str, face: dict[str, Any] | None, hook: str, clip_len: float
+) -> tuple[str, float]:
+    """Onde vai o @ e a chamada, e a partir de quando.
+
+    No empilhado o rodape e a faixa do jogo, e la a chamada caia em cima da legenda do
+    proprio jogo. Ela sobe para o alto da webcam e entra quando o gancho sai (o gancho
+    ocupa o topo nos primeiros segundos).
+    """
+    if layout != "stack" or not face or not cfg.get("stack_brand_top", True):
+        return "bottom", 0.0
+    if hook and cfg.get("hook_caption", True):
+        return "top", round(min(6.0, clip_len) + 0.2, 2)
+    return "top", 0.0
+
+
 def _caption_at_seam(cfg: dict[str, Any]) -> dict[str, Any]:
     """No empilhado, a legenda fica centrada na divisao entre webcam e jogo (ASS mede a
     margem a partir de baixo)."""
@@ -436,7 +452,10 @@ def render_clip(
 
     from lance.branding import build as build_branding
 
-    extra_inputs, brand_filter = build_branding("v1", "vout", 1, branding)
+    placement, show_after = _brand_placement(cfg, layout, face, hook, clip_len)
+    extra_inputs, brand_filter = build_branding(
+        "v1", "vout", 1, branding, placement=placement, show_after=show_after
+    )
     filt += ";" + brand_filter
 
     log(f"[render] {out_path.name}  {start_s:.1f}s -> {end_s:.1f}s ({clip_len:.0f}s)")
@@ -508,7 +527,9 @@ def render_still(
         filt += ";[v0]null[v1]"
     from lance.branding import build as build_branding
 
-    extra_inputs, brand_filter = build_branding("v1", "vout", 1, branding)
+    # previa de um quadro: mostra a marca onde ela vai ficar, sem esperar o gancho sair
+    placement, _ = _brand_placement(cfg, layout, face, hook, 0.0)
+    extra_inputs, brand_filter = build_branding("v1", "vout", 1, branding, placement=placement)
     filt += ";" + brand_filter
     out_path.parent.mkdir(parents=True, exist_ok=True)
     run(
