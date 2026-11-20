@@ -14,9 +14,10 @@ DEFAULTS: dict[str, Any] = {
     "out_dir": "out",
     "live": {
         "buffer_seconds": 600,
-        "window_s": 60,
+        # cabe context_pre + context_post + um ciclo: ate o primeiro pico ganha o setup inteiro
+        "window_s": 90,
         "cycle_s": 20,
-        "min_buffer_s": 75,
+        "min_buffer_s": 95,
         "quality": "best",
         "chat_enabled": True,
         "max_streams": 5,
@@ -32,12 +33,15 @@ DEFAULTS: dict[str, Any] = {
         "baseline_min_s": 180,
         # piso da escala do volume: menos que isso de variacao e ruido, nao pico
         "loud_min_scale_db": 1.5,
-        "pre_roll_s": 10,
+        "pre_roll_s": 15,
         "post_roll_s": 20,
-        "context_pre_s": 12,
+        # o modelo so escolhe o inicio dentro do que ve: 35s antes do pico cabe o setup
+        "context_pre_s": 35,
         "context_post_s": 25,
-        "min_clip_s": 10,
-        "max_clip_s": 37,
+        "min_clip_s": 20,
+        "max_clip_s": 45,
+        # respiro depois da ultima fala, para o fim nao cortar a reacao na ultima silaba
+        "tail_s": 1.0,
         "weights": {"loudness": 1.0, "flux": 0.7, "chat": 1.3},
     },
     "asr": {
@@ -84,6 +88,9 @@ DEFAULTS: dict[str, Any] = {
     "render": {
         "mode": "pad_blur",
         "focus_x": 0.5,
+        # fim suave: video escurece e audio abaixa nos ultimos instantes
+        "fade_out_s": 0.35,
+        "audio_fade_out_s": 0.6,
         "width": 1080,
         "height": 1920,
         "fps": 30,
@@ -143,6 +150,9 @@ DEFAULTS: dict[str, Any] = {
         "accent": "0xFFD400",
         "handle_offset": 210,
         "cta_offset": 150,
+        # ultimos segundos: video escurece e a chamada aparece grande no meio
+        "end_card": True,
+        "end_card_s": 1.8,
     },
 }
 

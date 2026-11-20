@@ -62,10 +62,10 @@ Limiares, vídeo, marca e publicação valem no próximo ciclo. Modelo de ASR ou
 | `moments.peak_z` | 1.3 | limiar do gate. Mais alto = menos candidatos (e menos custo) |
 | `moments.min_sep_s` | 45 | distância mínima entre dois candidatos |
 | `moments.baseline_s` | 1200 | quanto da live serve de referência para o z dos picos (20 min) |
-| `moments.baseline_min_s` | 180 | antes disso, a referência é só a janela de 60s |
+| `moments.baseline_min_s` | 180 | antes disso, a referência é só a janela de 90s |
 | `moments.loud_min_scale_db` | 1.5 | variação de volume menor que isso conta como ruído |
 | `moments.weights` | loudness 1.0, flux 0.7, chat 1.3 | peso de cada sinal no score |
-| `live.window_s` | 60 | janela de análise. Não desça de `pre_roll + post_roll + cycle` |
+| `live.window_s` | 90 | janela de análise. Não desça de `context_pre + context_post + cycle` |
 | `live.cycle_s` | 20 | intervalo entre análises |
 | `classify.min_score` | 7.0 | filtro final do LLM (0–10) |
 | `classify.jev.min_score` | 5.5 | filtro do juiz barato, antes do LLM |
@@ -79,7 +79,7 @@ nem gastar API com ele. Em live movimentada isso significa mais candidatos avali
 antes, porque antes uma parte deles nunca era vista.
 
 **Referência longa.** O z de cada segundo compara com os últimos 20 minutos da live, não
-só com a janela de 60s. Antes, toda janela tinha "picos" relativos a ela mesma, e ruído de
+só com a janela de 90s. Antes, toda janela tinha "picos" relativos a ela mesma, e ruído de
 live calma virava candidato (e custo de ASR e juiz). Nos 3 primeiros minutos de uma live
 ainda não há histórico e vale a janela. Trocar de jogo ou de cena muda a média; ela se
 ajusta em alguns minutos.
@@ -94,16 +94,19 @@ Ajuste fino para lançamento grande (o README original foi escrito pensando no G
 ## Duração do corte
 
 O corte **não é fixo**. Para cada candidato, o modelo recebe uma janela de contexto
-(`context_pre_s` 12s antes + `context_post_s` 25s depois do pico), vê a transcrição e
-devolve `start_s`/`end_s` do trecho que vale a pena. Depois o código ancora os limites:
+(`context_pre_s` 35s antes + `context_post_s` 25s depois do pico), vê a transcrição e
+devolve `start_s`/`end_s` do trecho que vale a pena. O prompt pede o **setup** (o que o
+streamer fazia, o que causou a reação) e o **payoff** (a reação inteira): quem não viu a
+live precisa entender o clipe sozinho. Depois o código ancora os limites:
 
 1. **snap em fala**: o início volta para o começo da frase e o fim avança até o término.
    Não corta palavra nem reação no meio.
-2. **piso** `min_clip_s` (10s): se o modelo pedir menos, estende.
-3. **teto** `max_clip_s` (37s): se pedir mais, corta.
+2. **piso** `min_clip_s` (20s): se o modelo pedir menos, estende **para trás** primeiro
+   (o que falta costuma ser o setup) e só estende o fim se não houver mais janela antes.
+3. **teto** `max_clip_s` (45s): se pedir mais, corta.
 
 Se o modelo não devolver limites (juiz Jev sozinho, ou o LLM fora do ar), o corte vai de
-`pre_roll_s` (10s) antes a `post_roll_s` (20s) depois do pico, com os mesmos três ajustes.
+`pre_roll_s` (15s) antes a `post_roll_s` (20s) depois do pico, com os mesmos três ajustes.
 
 A resposta do modelo é conferida antes de usar: `"keep": "false"` em texto vale como
 reprovado, nota com vírgula (`"8,5"`) é lida como número, nota fora de 0 a 10 é limitada, e
@@ -173,6 +176,22 @@ cai para legenda por frase inteira.
 
 `asr.keyterms` enviesa o reconhecimento para nomes e gírias ("GTA", "Trevor",
 "Los Santos"). Se o provedor não aceitar, a chamada é refeita sem.
+
+### Fim do clipe
+
+O clipe não acaba mais num corte seco:
+
+| chave | padrão | o que faz |
+|---|---|---|
+| `moments.tail_s` | 1.0 | respiro depois da última fala, para não cortar a reação na última sílaba |
+| `render.fade_out_s` | 0.35 | o vídeo escurece até o preto no fim (0 desliga) |
+| `render.audio_fade_out_s` | 0.6 | o áudio abaixa no fim; no começo entra em 0,1s, sem estalo |
+| `branding.end_card` | true | nos últimos segundos o vídeo escurece e a chamada aparece grande no meio, com o @ embaixo |
+| `branding.end_card_s` | 1.8 | quanto tempo o cartão fica |
+
+O cartão só aparece com chamada: clipe sem chamada (ou com ela desligada no editor) acaba
+só com o fade. Enquanto o cartão está na tela, o @ e a chamada pequenos saem, para não
+repetir. Clipe com menos de 3s antes do cartão fica sem ele.
 
 ### Trocar o gancho e a chamada de um clipe
 

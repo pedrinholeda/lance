@@ -374,6 +374,7 @@ def process_cycle(
             max_clip,
             float(moments_cfg["pre_roll_s"]),
             float(moments_cfg["post_roll_s"]),
+            tail_s=float(moments_cfg.get("tail_s", 1.0)),
         )
         clip_start = ctx_start + bounds["start"]
         clip_end = ctx_start + bounds["end"]

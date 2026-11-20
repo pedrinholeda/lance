@@ -17,10 +17,13 @@ Nao vira corte:
 - audio clipado/estourado ou fala inaudivel
 
 Regras do corte:
-- comecar ~1s antes do gatilho, terminar quando a reacao morre, sem sobra
-- a janela recebida costuma ser maior que o corte ideal: cortar o excesso, nao esticar
-- duracao alvo 15-37s; prefira 20-30s, e so passe de 30 se a reacao realmente durar
-- duracao 15-40s
+- quem nunca viu a live precisa entender o clipe sozinho: inclua o SETUP (o que o streamer
+  estava fazendo ou tentando, o que causou a reacao) e o PAYOFF (a reacao inteira)
+- comece no inicio do setup, em uma fala, nunca no meio de uma frase
+- termine 1-2s depois que a reacao morre, numa pausa, nao no meio de uma palavra
+- a janela vem com ~35s antes do pico de proposito: use o que explica o momento, corte o
+  que e enrolacao
+- duracao alvo 20-45s; prefira 25-35s
 - o gancho (hook) precisa ser legivel em 2s sem som
 
 Voce tambem escolhe o enquadramento vertical:

@@ -454,6 +454,38 @@ def _video_chain(
     return _game_chain(cfg)
 
 
+def end_card_start(branding: dict[str, Any] | None, clip_len: float) -> float:
+    """Segundo em que o cartao final entra; 0 = sem cartao.
+
+    So com chamada, e so em clipe que sobra pelo menos 3s antes do cartao.
+    """
+    if not branding or not branding.get("end_card", True):
+        return 0.0
+    if not (branding.get("cta") or "").strip():
+        return 0.0
+    length = float(branding.get("end_card_s", 1.8))
+    if length <= 0 or clip_len - length < 3.0:
+        return 0.0
+    return round(clip_len - length, 2)
+
+
+def _video_fade(cfg: dict[str, Any], clip_len: float, vin: str, vout: str) -> str:
+    """Escurece os ultimos instantes: o fim deixa de ser um corte seco."""
+    d = min(float(cfg.get("fade_out_s", 0.35)), clip_len / 4)
+    if d <= 0:
+        return f"[{vin}]null[{vout}]"
+    return f"[{vin}]fade=t=out:st={clip_len - d:.3f}:d={d:.3f}[{vout}]"
+
+
+def _audio_fade(cfg: dict[str, Any], clip_len: float) -> str:
+    """Entrada curta (sem estalo) e saida suave do audio."""
+    d = min(float(cfg.get("audio_fade_out_s", 0.6)), clip_len / 4)
+    parts = ["afade=t=in:d=0.1"]
+    if d > 0:
+        parts.append(f"afade=t=out:st={clip_len - d:.3f}:d={d:.3f}")
+    return ",".join(parts)
+
+
 def render_clip(
     source: Path,
     start_s: float,
@@ -486,9 +518,15 @@ def render_clip(
 
     placement, show_after = _brand_placement(cfg, layout, face, hook, clip_len)
     extra_inputs, brand_filter = build_branding(
-        "v1", "vout", 1, branding, placement=placement, show_after=show_after
+        "v1",
+        "vb",
+        1,
+        branding,
+        placement=placement,
+        show_after=show_after,
+        end_card_at=end_card_start(branding, clip_len),
     )
-    filt += ";" + brand_filter
+    filt += ";" + brand_filter + ";" + _video_fade(cfg, clip_len, "vb", "vout")
 
     log(f"[render] {out_path.name}  {start_s:.1f}s -> {end_s:.1f}s ({clip_len:.0f}s)")
     run(
@@ -511,6 +549,8 @@ def render_clip(
             "[vout]",
             "-map",
             "0:a:0?",
+            "-af",
+            _audio_fade(cfg, clip_len),
             "-c:v",
             "libx264",
             "-preset",
