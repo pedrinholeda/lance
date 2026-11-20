@@ -50,6 +50,16 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       `Range` no serviço de vídeo, caminho `Python315` fixo removido
 - [ ] `faster-whisper` opcional documentado
 
+## Achados do primeiro teste com conteúdo real (VOD, 30 min)
+
+- [x] **Facecam nunca confirmada no Windows com acento no caminho**: o OpenCV não abre
+      `C:\Users\Usuário\...`, então todo clipe saía em "só jogo". Leitura pelos bytes
+      (`pipeline/cvio.py`)
+- [ ] GLM Flash devolveu JSON inválido em 5 de 13 chamadas (o Haiku de reserva segurou)
+- [ ] "sem classificador" aparece quando o modelo responde sem justificativa
+- [ ] `doctor`: diz que sem Groq/OpenAI não há legenda (o OpenRouter basta) e estima o
+      buffer em ~25 GB (o certo é ~1,5 GB para 5 lives)
+
 ## Fase 2 — custo menor
 
 - [ ] Transcrição em dois níveis: Groq barato na triagem, Scribe só no clipe aprovado
@@ -101,6 +111,10 @@ O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que ex
 - [ ] Gancho em caixa ou faixa e duração configurável (hoje fixa em 6s)
 - [ ] Barra de progresso e chamada só no fim do clipe
 - [ ] Template inicial: empilhado 40%, legenda na divisão, gancho por 3s, barra de progresso
+- [ ] Empilhado com a caixa inteira da câmera, não só o quadrado do rosto (no teste, a
+      webcam de uma live 720p saiu ampliada demais e um pouco borrada)
+- [ ] Chamada final fora da área da legenda do próprio jogo (no teste, "SEGUE PRA MAIS"
+      ficou em cima do diálogo do GTA)
 
 ## Fase 8 — app para Windows e Mac
 
