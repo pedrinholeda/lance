@@ -86,6 +86,25 @@ def cmd_rm(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_remover(cfg: Config, args: argparse.Namespace) -> int:
+    db = db_for(cfg)
+    db.remove_stream(args.slug)
+    print(f"{args.slug} removida da lista (os clipes ficam; add de novo traz de volta)")
+    return 0
+
+
+def cmd_apagar(cfg: Config, args: argparse.Namespace) -> int:
+    from lance.maintenance import delete_clip
+
+    try:
+        out = delete_clip(db_for(cfg), args.clip)
+    except ValueError as exc:
+        print(f"erro: {exc}")
+        return 1
+    print(f"clipe #{args.clip} apagado ({out['bytes_freed'] / 1e6:.1f} MB)")
+    return 0
+
+
 def cmd_list(cfg: Config, args: argparse.Namespace) -> int:
     from lance.supervisor import status
 
@@ -641,6 +660,12 @@ def main(argv: list[str] | None = None) -> int:
     p_rm = sub.add_parser("rm", help="para uma live")
     p_rm.add_argument("slug")
 
+    p_remover = sub.add_parser("remover", help="tira uma live da lista (os clipes ficam)")
+    p_remover.add_argument("slug")
+
+    p_apagar = sub.add_parser("apagar", help="apaga um clipe e os arquivos dele")
+    p_apagar.add_argument("clip", type=int, help="numero do clipe (#id no painel)")
+
     sub.add_parser("list", help="lista lives")
 
     p_run = sub.add_parser("run", help="roda o supervisor")
@@ -699,6 +724,8 @@ def main(argv: list[str] | None = None) -> int:
     handlers = {
         "add": cmd_add,
         "rm": cmd_rm,
+        "remover": cmd_remover,
+        "apagar": cmd_apagar,
         "list": cmd_list,
         "run": cmd_run,
         "clips": cmd_clips,
