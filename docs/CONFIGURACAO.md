@@ -143,7 +143,9 @@ Ajustes: `facecam.pad` se o recorte pegar jogo demais ou cortar a cabeça;
 `facecam.min_frame_hits` (0.3) se a detecção falhar com o streamer pouco visível.
 Empilhado: `render.stack_split` (0.4, de 0.25 a 0.6) é quanto da altura vai para a webcam,
 `stack_border` (6px) a faixa entre as duas, `stack_caption_at_seam` (ligado) põe a legenda
-na divisão. Janela: `render.pip_scale`, `pip_position` (`tr`,`tl`,`br`,`bl`) e
+na divisão e `stack_brand_top` (ligado) leva o @ e a chamada para o alto da webcam,
+depois que o gancho sai, para não cobrir a legenda do próprio jogo. O topo usa a caixa
+inteira da câmera que o Jev detectou (sem ela, o quadrado do rosto). Janela: `render.pip_scale`, `pip_position` (`tr`,`tl`,`br`,`bl`) e
 `pip_offset_y`.
 
 ```bash
