@@ -206,7 +206,10 @@ python lance.py editar 15 --sem-chamada          # tira
 python lance.py editar 15 --sem-gancho
 ```
 
-No painel, o botão **editar frases** do clipe faz o mesmo (campo vazio tira a frase).
+No painel, o botão **editar frases** abre no próprio cartão do clipe os campos do gancho e
+da chamada, cada um com um botão de mostrar ou esconder; **salvar e refazer** gera o vídeo de
+novo e atualiza a miniatura. A chamada escondida continua guardada, para ligar de novo sem
+digitar.
 Clipe já publicado não é editado. A fonte ocupa ~1 MB por segundo de clipe e sai junto
 com ele na limpeza automática. `render.keep_source: false` desliga, e aí não há edição.
 A chamada padrão de todo clipe continua em `branding.cta` (vazio = sem chamada).

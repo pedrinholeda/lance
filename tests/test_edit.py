@@ -89,3 +89,14 @@ def test_edicao_atualiza_json_e_banco(tmp_path, monkeypatch):
     assert saved["hook"] == "NOVO" and saved["edit"]["show_cta"] is False
     assert saved["edit"]["branding"]["cta"] == "SEGUE PRA MAIS"  # texto guardado para religar
     assert db.updated == {"hook": "NOVO"}
+
+
+def test_painel_recebe_a_chamada_guardada_mesmo_desligada(tmp_path):
+    from lance.dashboard import clip_phrases
+
+    clip = tmp_path / "c.mp4"
+    state = {"edit": {"branding": {"cta": "segue ai"}, "show_cta": False, "show_hook": True}}
+    clip.with_suffix(".json").write_text(json.dumps(state), encoding="utf-8")
+    assert clip_phrases(clip) == {"cta": "segue ai", "show_cta": False, "show_hook": True}
+    # clipe antigo, sem estado de edicao: tudo ligado e sem chamada guardada
+    assert clip_phrases(tmp_path / "velho.mp4") == {"cta": "", "show_cta": True, "show_hook": True}
