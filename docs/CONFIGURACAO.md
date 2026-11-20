@@ -165,7 +165,9 @@ python lance.py facecam --file gravacao.mp4 # ou num arquivo
 ## Legenda
 
 Com timestamp por palavra (scribe-v2), a legenda sai no formato de clipe viral: 2–3
-palavras por vez, grandes, e a palavra falada acende em amarelo. `render.karaoke_size`
+palavras por vez, grandes, e a palavra falada acende em amarelo. Anotações de som do ASR
+(`[risos]`, `(música)`) saem da legenda; o juiz continua lendo, porque risada é sinal.
+`render.caption_drop_events: false` mantém na legenda. `render.karaoke_size`
 (96), `karaoke_words` (3) e `karaoke_accent` controlam isso. Sem timestamp por palavra,
 cai para legenda por frase inteira.
 
