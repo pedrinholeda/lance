@@ -311,10 +311,10 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
         def __bool__(self) -> bool:
             return True
 
-        def triage(self, wav: Path) -> dict:
+        def triage(self, wav: Path, language: str | None = None) -> dict:
             return {**stub, "backend": "triagem-falsa", "tier": "triage"}
 
-        def transcribe(self, wav: Path) -> dict:
+        def transcribe(self, wav: Path, language: str | None = None) -> dict:
             self.final_s.append(_wav_duration(wav))
             return {**stub, "backend": "final-falso", "tier": "final"}
 
