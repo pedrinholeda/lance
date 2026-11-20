@@ -64,6 +64,10 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] "sem classificador" aparece quando o modelo responde sem justificativa
 - [x] `doctor`: diz que sem Groq/OpenAI não há legenda (o OpenRouter basta) e estima o
       buffer em ~25 GB (o certo é ~1,5 GB para 5 lives)
+- [x] Legenda abria com várias palavras piscando juntas em 0s: a fala de antes do início do
+      corte ia para o zero. Agora sai da legenda
+- [x] `[risos]` e `(música)` do ASR apareciam na legenda (`render.caption_drop_events`)
+- [x] Dois cartões de legenda na tela ao mesmo tempo quando a fala era rápida
 
 ## Fase 2 — custo menor
 
