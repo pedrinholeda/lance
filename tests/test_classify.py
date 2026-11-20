@@ -119,3 +119,24 @@ def test_modelo_sem_justificativa_nao_vira_sem_classificador():
 
     out = classify(Router(), None, {"loudness": 1.0}, 10.0, 37.0, gate_cfg={"mode": "llm"})
     assert out["why"] == "o modelo nao deu justificativa"
+
+
+@pytest.mark.parametrize(
+    ("lang", "expected"),
+    [("pt", "portugues do Brasil"), ("es", "espanhol"), ("en", "ingles"), (None, "portugues")],
+)
+def test_copy_sai_no_idioma_da_legenda(lang, expected):
+    from lance.classify import classify
+
+    seen = {}
+
+    class Router:
+        def __bool__(self):
+            return True
+
+        def chat_json(self, system, user):
+            seen["user"] = user
+            return {"score": 8, "keep": True, "layout": "game"}
+
+    classify(Router(), None, {"loudness": 1.0}, 10.0, 37.0, gate_cfg={"mode": "llm"}, language=lang)
+    assert f"Idioma do clipe: {expected}" in seen["user"]

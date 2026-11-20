@@ -184,8 +184,12 @@ def classify(
     chat_peak: float = 0.0,
     has_facecam: bool = False,
     gate_cfg: dict[str, Any] | None = None,
+    language: str = "pt",
 ) -> dict[str, Any]:
-    """Cascata: Jev decide (barato/rapido), LLM escreve a copy so no aprovado."""
+    """Cascata: Jev decide (barato/rapido), LLM escreve a copy so no aprovado.
+
+    language: idioma da legenda da live; titulo, gancho e texto do post saem nele.
+    """
     gate_cfg = gate_cfg or {}
     mode = str(gate_cfg.get("mode", "llm"))
     jev_cfg = gate_cfg.get("jev") or {}
@@ -220,6 +224,7 @@ def classify(
         return {**FALLBACK, **(gate or {})}
 
     user_text = _user_prompt(transcript, signals, peak_rel, duration, chat_peak)
+    user_text += "\n\n" + copy_language(language)
     if has_facecam:
         user_text += "\n\nFacecam do streamer: detectada. Voce pode usar layout face/pip/game."
     else:
@@ -264,6 +269,22 @@ def classify(
     if not has_facecam or merged.get("layout") not in ("face", "pip", "game"):
         merged["layout"] = "game"
     return merged
+
+
+COPY_LANGS = {
+    "pt": "portugues do Brasil",
+    "en": "ingles (como quem posta corte para o publico gringo)",
+    "es": "espanhol (como quem posta corte para o publico latino)",
+}
+
+
+def copy_language(language: str | None) -> str:
+    """Instrucao de idioma da copy: o clipe sai inteiro num idioma so, legenda e texto."""
+    name = COPY_LANGS.get(language or "pt", COPY_LANGS["pt"])
+    return (
+        f"Idioma do clipe: {name}. Escreva title, hook, caption e hashtags nesse idioma, "
+        "mesmo que a fala da live seja em outro."
+    )
 
 
 def _snap_back(value: float, boundaries: list[float], tol: float = 2.5) -> float:

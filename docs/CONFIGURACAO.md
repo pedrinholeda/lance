@@ -196,6 +196,10 @@ Ao cadastrar uma live no painel, antes de ela começar a ser analisada, abre uma
   falada em amarelo), `palavra-grande` (uma palavra por vez, grande), `destaque-verde` e
   `frase-inteira` (frase toda, menor, sem destaque).
 
+O título, o gancho, o texto do post e as hashtags saem no idioma da legenda: uma live em
+espanhol com legenda em espanhol ganha gancho em espanhol; o Speed com legenda em
+português, gancho em português.
+
 Dá para trocar depois no botão **opções** do cartão da live; vale no próximo ciclo. Pela
 linha de comando:
 

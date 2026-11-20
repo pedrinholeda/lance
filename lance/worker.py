@@ -367,6 +367,7 @@ def process_cycle(
                 chat_peak=float(np.argmax(chat_snapshot["rate"])) if chat_snapshot else 0.0,
                 has_facecam=bool(face),
                 gate_cfg=cls_cfg,
+                language=caption_lang or spoken_lang or str(cfg["asr"].get("language") or "pt"),
             )
             if router
             else classify_mod.heuristic(signals, peak_s - ctx_start)
