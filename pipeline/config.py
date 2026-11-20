@@ -113,6 +113,8 @@ DEFAULTS: dict[str, Any] = {
         "stack_brand_top": True,
         # tira "[risos]", "(musica)" e afins da legenda (o juiz ainda le)
         "caption_drop_events": True,
+        # guarda o trecho limpo (.src.mp4) para trocar gancho e chamada depois
+        "keep_source": True,
     },
     "publish": {
         "auto": False,

@@ -69,6 +69,8 @@ def purge(cfg: Any, db: DB, dry_run: bool = False) -> dict[str, Any]:
         path = Path(row["path"]) if row["path"] else None
         if path:
             known.add(str(path.resolve()))
+            # fonte para editar as frases (lance/edit.py) vive e morre com o clipe
+            known.add(str(path.with_suffix(".src.mp4").resolve()))
 
         state = _published_state(row["published"])
         old = _age_days(row["created_at"]) >= clip_days
@@ -91,6 +93,7 @@ def purge(cfg: Any, db: DB, dry_run: bool = False) -> dict[str, Any]:
             path.with_suffix(".json"),
             path.with_suffix(".txt"),
             path.with_suffix(".ass"),
+            path.with_suffix(".src.mp4"),
         ):
             report["bytes_freed"] += _size(extra)
             if not dry_run and extra.exists():
