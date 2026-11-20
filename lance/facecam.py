@@ -553,10 +553,18 @@ def detect_jev(video: Path, samples: int = 3) -> dict[str, Any] | None:
         rect = jev.box_to_pixels(boxans["box"], W, H)
         if rect["w"] < 40 or rect["w"] > 0.6 * W:
             return None
+        box = jev.box_full(boxans["box"], W, H)
+        tight = _tighten(frames, box, W)
+        if any(tight.get(key) != box[key] for key in ("x", "y", "w", "h")):
+            log(
+                f"[facecam] caixa apertada nas bordas da cam: "
+                f"{box['w']:.0f}x{box['h']:.0f} -> {tight['w']:.0f}x{tight['h']:.0f}"
+            )
         return {
             **rect,
-            # caixa inteira da cam: o empilhado usa ela (o quadrado ficava ampliado demais)
-            "box": jev.box_full(boxans["box"], W, H),
+            # caixa inteira da cam: o empilhado usa ela (o quadrado ficava ampliado demais),
+            # apertada nas bordas de verdade para nao levar overlay junto
+            "box": tight,
             "source_w": W,
             "source_h": H,
             "confidence": round(float(boxans.get("confidence") or tem), 3),
@@ -571,6 +579,44 @@ def detect_jev(video: Path, samples: int = 3) -> dict[str, Any] | None:
         return None
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _tighten(frames: list[Path], box: dict[str, float], src_w: int) -> dict[str, float]:
+    """refine_box nos frames que o Jev viu (menores que o video): escala e volta.
+
+    Guarda tambem onde o rosto fica dentro da caixa (face_cx, face_cy, de 0 a 1): o
+    empilhado centraliza o recorte nele, nao no meio da caixa.
+    """
+    try:
+        cv2 = _cv()
+        imgs = [cvio.imread(p) for p in frames]
+        imgs = [i for i in imgs if i is not None]
+        if not imgs:
+            return box
+        k = imgs[0].shape[1] / float(src_w)
+        small = {key: box[key] * k for key in ("x", "y", "w", "h")}
+        grays = [cv2.cvtColor(i, cv2.COLOR_BGR2GRAY) for i in imgs]
+        face = None
+        model = ensure_model()
+        if model:
+            x, y = int(small["x"]), int(small["y"])
+            crop = imgs[0][y : y + int(small["h"]), x : x + int(small["w"])]
+            if crop.size:
+                det = cvio.face_detector(model, (320, 320), 0.55, 0.3, 5000)
+                det.setInputSize((crop.shape[1], crop.shape[0]))
+                _n, faces = det.detect(crop)
+                if faces is not None and len(faces):
+                    fx, fy, fw, fh = (float(v) for v in faces[0][:4])
+                    face = {"x": x + fx, "y": y + fy, "w": fw, "h": fh}
+        out = refine_box(grays, small, face)
+        tight: dict[str, float] = {key: round(out[key] / k, 1) for key in ("x", "y", "w", "h")}
+        if face:
+            tight["face_cx"] = round((face["x"] + face["w"] / 2 - out["x"]) / out["w"], 3)
+            tight["face_cy"] = round((face["y"] + face["h"] / 2 - out["y"]) / out["h"], 3)
+        return tight
+    except Exception as exc:
+        log(f"[facecam] apertar a caixa falhou ({exc}) -> caixa do jev")
+        return box
 
 
 class FacecamCache:
@@ -630,3 +676,114 @@ class FacecamCache:
         elif not self.current:
             self.checked_at = 0.0  # tenta de novo no proximo ciclo
         return self.current
+
+
+def refine_box(
+    frames: list[Any],
+    box: dict[str, float],
+    face: dict[str, float] | None = None,
+    thr: float = 60.0,
+    line: float = 0.6,
+    band: float = 0.25,
+    band_rows: int = 4,
+    outer: float = 0.3,
+) -> dict[str, float]:
+    """Aperta a caixa da webcam nas bordas de verdade da camera.
+
+    A caixa do Jev e aproximada e costuma levar junto uma faixa do overlay (alerta de
+    sub, chat, pedaco do jogo). A borda da camera e uma linha reta que fica no mesmo
+    lugar ao longo dos frames e atravessa a cam: procuramos, do rosto para fora, a
+    primeira linha assim em cada lado e cortamos nela.
+
+    Embaixo vale tambem uma faixa mais fraca de varias linhas seguidas no terco de baixo:
+    e a placa de nome ou o alerta de sub que o streamer poe por cima da propria camera.
+    Sem nada claro num lado, aquele lado fica como veio.
+
+    frames: imagens em tons de cinza (numpy 2D), na mesma escala da caixa.
+    box/face: {"x","y","w","h"} em pixels. Sem rosto, usa o meio da caixa.
+    """
+    import numpy as np
+
+    cv2 = _cv()
+    if not frames:
+        return dict(box)
+    H, W = frames[0].shape[:2]
+    pad_x, pad_y = 0.03 * W, 0.03 * H
+    rx0 = int(max(0, box["x"] - pad_x))
+    ry0 = int(max(0, box["y"] - pad_y))
+    rx1 = int(min(W, box["x"] + box["w"] + pad_x))
+    ry1 = int(min(H, box["y"] + box["h"] + pad_y))
+    if rx1 - rx0 < 32 or ry1 - ry0 < 32:
+        return dict(box)
+
+    gx_all, gy_all = [], []
+    for f in frames:
+        roi = f[ry0:ry1, rx0:rx1].astype(np.float32)
+        gx_all.append(np.abs(cv2.Sobel(roi, cv2.CV_32F, 1, 0, ksize=3)))
+        gy_all.append(np.abs(cv2.Sobel(roi, cv2.CV_32F, 0, 1, ksize=3)))
+    # mediana: a borda da camera aparece na maioria dos frames; a do jogo e a da pessoa mudam
+    sgx = np.median(np.stack(gx_all), axis=0)
+    sgy = np.median(np.stack(gy_all), axis=0)
+
+    if face:
+        fx0, fy0 = face["x"] - rx0, face["y"] - ry0
+        fx1, fy1 = fx0 + face["w"], fy0 + face["h"]
+    else:
+        cx, cy = box["x"] + box["w"] / 2 - rx0, box["y"] + box["h"] / 2 - ry0
+        fx0, fx1 = cx - 0.15 * box["w"], cx + 0.15 * box["w"]
+        fy0, fy1 = cy - 0.15 * box["h"], cy + 0.15 * box["h"]
+    fw, fh = fx1 - fx0, fy1 - fy0
+
+    # a linha precisa atravessar o miolo da cam, nao so um objeto do fundo
+    bx0, bx1 = box["x"] - rx0, box["x"] + box["w"] - rx0
+    by0, by1 = box["y"] - ry0, box["y"] + box["h"] - ry0
+    c0, c1 = int(bx0 + 0.15 * box["w"]), int(bx1 - 0.15 * box["w"])
+    r0, r1 = int(by0 + 0.15 * box["h"]), int(by1 - 0.15 * box["h"])
+    row_score = (sgy[:, c0 : max(c0 + 1, c1)] > thr).mean(axis=1)
+    col_score = (sgx[r0 : max(r0 + 1, r1), :] > thr).mean(axis=0)
+
+    def first(scores: Any, start: float, stop: int, step: int) -> int | None:
+        for i in range(int(start), stop, step):
+            if 0 <= i < len(scores) and scores[i] >= line:
+                return i
+        return None
+
+    def first_band(scores: Any, start: float, stop: int) -> int | None:
+        run_start, run = None, 0
+        for i in range(int(start), stop):
+            if 0 <= i < len(scores) and scores[i] >= band:
+                run_start = i if run == 0 else run_start
+                run += 1
+                if run >= band_rows:
+                    return run_start
+            else:
+                run = 0
+        return None
+
+    # so na borda de fora da caixa (30%): ali fica o fim da camera; no meio, uma porta ou
+    # a quina da parede atras do streamer tambem e linha reta parada. Uma linha assim
+    # colada na borda ainda pode cortar um pouco do fundo da cam (nunca o rosto)
+    my, mx = 0.25 * fh, 0.25 * fw
+    oy, ox = outer * box["h"], outer * box["w"]
+    bottom = first(row_score, max(fy1 + my, by1 - oy), len(row_score), 1)
+    lower_third = max(fy1 + 0.5 * fh, by1 - box["h"] / 3)
+    strip = first_band(row_score, lower_third, int(min(len(row_score), by1 + 2)))
+    if strip is not None and (bottom is None or strip < bottom):
+        # o texto da placa (nome, "ultimo sub") comeca um pouco acima da faixa
+        bottom = int(max(fy1 + 0.25 * fh, strip - 0.04 * box["h"]))
+    top = first(row_score, min(fy0 - my, by0 + oy), -1, -1)
+    right = first(col_score, max(fx1 + mx, bx1 - ox), len(col_score), 1)
+    left = first(col_score, min(fx0 - mx, bx0 + ox), -1, -1)
+
+    nx0 = rx0 + (left + 1 if left is not None else bx0)
+    ny0 = ry0 + (top + 1 if top is not None else by0)
+    nx1 = rx0 + (right if right is not None else bx1)
+    ny1 = ry0 + (bottom if bottom is not None else by1)
+    # nunca maior que a caixa original: apertar, nao alargar
+    nx0, ny0 = max(nx0, box["x"]), max(ny0, box["y"])
+    nx1, ny1 = min(nx1, box["x"] + box["w"]), min(ny1, box["y"] + box["h"])
+    out = {"x": float(nx0), "y": float(ny0), "w": float(nx1 - nx0), "h": float(ny1 - ny0)}
+    # sanidade: a caixa nova contem o rosto com folga; senao, fica a antiga
+    if out["w"] < 1.6 * fw or out["h"] < 1.6 * fh:
+        return dict(box)
+    return out
