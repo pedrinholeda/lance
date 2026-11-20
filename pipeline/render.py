@@ -62,8 +62,12 @@ def build_ass(
     hook: str,
     clip_len: float,
     cfg: dict[str, Any],
+    captions_until: float | None = None,
 ) -> str:
+    """Legenda do clipe (.ass). captions_until > 0 corta a fala ali: o cartao final entra
+    e a ultima palavra nao fica por cima da chamada."""
     w, h = int(cfg["width"]), int(cfg["height"])
+    speech_len = min(clip_len, captions_until) if captions_until else clip_len
     sub_size = int(cfg.get("sub_size") or 76)
     # ~0.55 * fontsize px por caractere
     max_chars = max(12, int((w - 128) / (sub_size * 0.55)))
@@ -115,22 +119,22 @@ def build_ass(
         drop_events = bool(cfg.get("caption_drop_events", True))
         words = _flatten_words(transcript, drop_events)
         if words:
-            out.extend(_word_events(words, clip_len, cfg, w))
+            out.extend(_word_events(words, speech_len, cfg, w))
         else:
             for seg in transcript["segments"]:
                 text = (seg["text"] or "").strip()
                 if drop_events:
                     text = strip_sound_tags(text)
-                if not text or seg["end"] <= 0.05:
+                if not text or seg["end"] <= 0.05 or seg["start"] >= speech_len:
                     continue
                 lines = _wrap(text, max_chars)
                 if not lines:
                     continue
                 body = "\\N".join(_ass_escape(line) for line in lines)
                 start = max(0.0, seg["start"])
-                end = min(clip_len, seg["end"])
+                end = min(speech_len, seg["end"])
                 if end - start < 0.25:
-                    end = start + 0.25
+                    end = min(speech_len, start + 0.25)
                 out.append(f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},Sub,,0,0,0,,{body}")
     return "\n".join(out) + "\n"
 
@@ -518,7 +522,11 @@ def render_clip(
         cfg = _caption_at_seam(cfg)
     if cfg.get("burn_subs", True):
         ass_path = out_path.with_suffix(".ass")
-        ass_path.write_text(build_ass(transcript, hook, clip_len, cfg), encoding="utf-8")
+        # a fala some quando o cartao final entra: a ultima palavra nao cobre a chamada
+        until = end_card_start(branding, clip_len) or None
+        ass_path.write_text(
+            build_ass(transcript, hook, clip_len, cfg, captions_until=until), encoding="utf-8"
+        )
         filt += f";[v0]ass=filename='{_escape_filter_path(ass_path)}'[v1]"
     else:
         filt += ";[v0]null[v1]"
