@@ -46,6 +46,22 @@ def _log(db: DB | None, slug: str, level: str, msg: str) -> None:
             pass
 
 
+def _add_asr_usage(db: Any, slug: str, pricing: dict[str, Any], raw: dict[str, Any]) -> None:
+    if db is None:
+        return
+    backend = raw.get("backend")
+    c = costs.asr_cost(
+        pricing, backend, float(raw.get("usage_seconds") or 0), raw.get("usage_cost")
+    )
+    if c > 0:
+        db.add_usage(
+            slug,
+            "asr",
+            c,
+            {"backend": backend, "s": raw.get("usage_seconds"), "tier": raw.get("tier")},
+        )
+
+
 def _shift(transcript: dict[str, Any] | None, delta: float) -> dict[str, Any] | None:
     if not transcript:
         return None
@@ -252,24 +268,11 @@ def process_cycle(
         if asr:
             slice_path = work_dir / f"asr_{pid}.wav"
             audio_mod.write_wav_slice(samples, slice_path, ctx_start, ctx_end)
-            raw = asr.transcribe(slice_path)
+            raw = asr.triage(slice_path)
             if raw:
                 asr_backend = raw.get("backend")
                 transcript = _shift(raw, 0.0)
-                if db is not None:
-                    c = costs.asr_cost(
-                        cfg["pricing"],
-                        asr_backend,
-                        float(raw.get("usage_seconds") or 0),
-                        raw.get("usage_cost"),
-                    )
-                    if c > 0:
-                        db.add_usage(
-                            slug,
-                            "asr",
-                            c,
-                            {"backend": asr_backend, "s": raw.get("usage_seconds")},
-                        )
+                _add_asr_usage(db, slug, cfg["pricing"], raw)
         elif transcript_stub:
             transcript = _shift(transcript_stub, 0.0)
 
@@ -352,6 +355,16 @@ def process_cycle(
         clip_end = ctx_start + bounds["end"]
         clip_len = clip_end - clip_start
         clip_transcript = _shift(transcript, ctx_start - clip_start)
+        # dois niveis: a triagem barata decidiu; a legenda sai do ASR final, so neste trecho
+        if asr is not None and asr.two_tier and transcript and transcript.get("tier") == "triage":
+            final_path = work_dir / f"asr_{pid}_clip.wav"
+            audio_mod.write_wav_slice(samples, final_path, clip_start, clip_end)
+            final = asr.transcribe(final_path)
+            if final:
+                clip_transcript = _shift(final, 0.0)
+                _add_asr_usage(db, slug, cfg["pricing"], final)
+            else:
+                _log(db, slug, "warn", "ASR final falhou -> legenda da triagem")
         _log(
             db,
             slug,

@@ -254,8 +254,8 @@ O papel de cada módulo está em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.
 ## Status e roadmap
 
 Em desenvolvimento ativo. Agora: correções de segurança do painel, picos perdidos
-quando o ciclo atrasa e anúncio da Twitch no buffer. Depois: transcrição em dois níveis
-para baixar custo, sinais melhores e aprender com as views.
+quando o ciclo atrasa e anúncio da Twitch no buffer. Depois: média longa no gatilho
+de picos para baixar custo, sinais melhores e aprender com as views.
 
 Em paralelo, um **painel novo** (revisão humana antes de publicar, montagem do corte com
 prévia, onboarding sem editar `.env`) e, depois dele, um **app para Windows e Mac** com tudo
