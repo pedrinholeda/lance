@@ -109,6 +109,8 @@ def clip_phrases(path: Path | None) -> dict[str, Any]:
 def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
     streams = []
     for row in db.streams(None):
+        if row["status"] == "removed":
+            continue
         work = cfg.work_dir / row["slug"]
         info = _ring_info(work)
         clip_rows = (
