@@ -85,6 +85,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 ## Fase 4 — clipe melhor
 
+- [x] Clipe com setup e payoff: o juiz vê 35s antes do pico, mínimo de 20s, o que falta
+      entra antes do pico e não depois
 - [ ] Frames em volta do pico para o juiz, não espaçados uniformes
 - [ ] `loudnorm` no áudio, gancho desde o primeiro frame
 - [ ] Revisão da legenda pelo LLM só nos aprovados

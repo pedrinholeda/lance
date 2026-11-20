@@ -43,7 +43,7 @@ flowchart LR
     SL["streamlink / yt-dlp"] --> FF["ffmpeg<br/>segmentos de 6s"] --> RING[("ring/<br/>últimos 10 min")]
     CHAT["chat<br/>IRC / chat-downloader"]
   end
-  RING --> WIN["janela de 60s<br/>a cada 20s"]
+  RING --> WIN["janela de 90s<br/>a cada 20s"]
   WIN --> GATE{"gate grátis<br/>áudio + chat"}
   CHAT --> GATE
   GATE -- "candidato (~10%)" --> ASR["transcrição"] --> JEV{"Jev<br/>juiz barato"}
