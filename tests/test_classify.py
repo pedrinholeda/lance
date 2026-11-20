@@ -25,6 +25,23 @@ def test_corte_curto_demais_e_estendido_ate_o_minimo():
     assert bounds["end"] - bounds["start"] == pytest.approx(10.0)
 
 
+def test_corte_curto_ganha_o_setup_antes_e_mantem_o_fim():
+    # o modelo pediu so a reacao (30..36); o que falta para 20s vem de antes, o fim fica
+    bounds = choose_bounds({"start_s": 30.0, "end_s": 36.0}, None, 33, 60, 20, 45)
+    assert bounds == {"start": 16.0, "end": 36.0}
+
+
+def test_corte_curto_no_comeco_da_janela_estende_o_fim():
+    bounds = choose_bounds({"start_s": 2.0, "end_s": 8.0}, None, 5, 60, 20, 45)
+    assert bounds == {"start": 0.0, "end": 20.0}
+
+
+def test_setup_estendido_comeca_numa_fala():
+    transcript = {"segments": [{"start": 14.6, "end": 20.0, "text": "vou tentar pular"}]}
+    bounds = choose_bounds({"start_s": 30.0, "end_s": 36.0}, transcript, 33, 60, 20, 45)
+    assert bounds == {"start": 14.6, "end": 36.0}
+
+
 def test_corte_longo_demais_e_limitado_ao_maximo():
     bounds = choose_bounds({"start_s": 0.0, "end_s": 60.0}, None, 10, 60, 10, 20)
     assert bounds["end"] - bounds["start"] == pytest.approx(20.0)

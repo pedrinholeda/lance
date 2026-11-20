@@ -92,3 +92,15 @@ def test_varios_ciclos_lentos_sem_buraco(seed):
 
     assert gaps(new_cov) == []
     assert sum(gaps(old_cov)) > 0  # o comportamento antigo deixava trechos de fora
+
+
+def test_primeiro_ciclo_da_o_contexto_inteiro_antes_do_pico():
+    # sem historico, o pico mais cedo que o ciclo avalia ainda tem context_pre_s antes dele
+    from pipeline.config import DEFAULTS
+
+    live, mom = DEFAULTS["live"], DEFAULTS["moments"]
+    lo, hi, _ = scan_range(
+        float(live["window_s"]), 1000.0, None, mom["context_post_s"], live["cycle_s"], CAP
+    )
+    assert lo >= mom["context_pre_s"]
+    assert live["min_buffer_s"] >= live["window_s"]
