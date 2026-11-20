@@ -170,6 +170,7 @@ def process_cycle(
     face_cache: Any | None = None,
     template: str | None = None,
     scan: dict[str, Any] | None = None,
+    spoken_lang: str | None = None,
 ) -> list[dict[str, Any]]:
     """Um ciclo de uma live. `scan` guarda entre ciclos ate onde ja foi varrido
     ({"until": tempo de parede}); sem ele, cada ciclo olha so a faixa de um ciclo."""
@@ -292,7 +293,7 @@ def process_cycle(
         if asr:
             slice_path = work_dir / f"asr_{pid}.wav"
             audio_mod.write_wav_slice(samples, slice_path, ctx_start, ctx_end)
-            raw = asr.triage(slice_path)
+            raw = asr.triage(slice_path, spoken_lang)
             if raw:
                 asr_backend = raw.get("backend")
                 transcript = _shift(raw, 0.0)
@@ -384,7 +385,7 @@ def process_cycle(
         if asr is not None and asr.two_tier and transcript and transcript.get("tier") == "triage":
             final_path = work_dir / f"asr_{pid}_clip.wav"
             audio_mod.write_wav_slice(samples, final_path, clip_start, clip_end)
-            final = asr.transcribe(final_path)
+            final = asr.transcribe(final_path, spoken_lang)
             if final:
                 clip_transcript = _shift(final, 0.0)
                 _add_asr_usage(db, slug, cfg["pricing"], final)
@@ -594,7 +595,10 @@ class StreamWorker(threading.Thread):
         # ate onde o buffer ja foi varrido atras de picos (tempo de parede)
         self.scan: dict[str, Any] = {"until": None}
         self.face_cache = FacecamCache(self.work, cfg["facecam"])
-        self.template = self._row_template()
+        opts = self._row_options()
+        self.template = opts.get("template")
+        self.spoken_lang = opts.get("spoken_lang")
+        self.caption_lang = opts.get("caption_lang")
         self.chat: LiveChat | None = None
         self._proc = None
         self._backoff = 5.0
@@ -643,15 +647,24 @@ class StreamWorker(threading.Thread):
 
     # -- loop ----------------------------------------------------------
     def _row_template(self) -> str | None:
+        return self._row_options().get("template")
+
+    def _row_options(self) -> dict[str, str | None]:
+        """Template e idiomas da live, como estao no banco agora (o painel pode trocar)."""
         try:
             row = (
                 self.db.conn()
-                .execute("SELECT template FROM streams WHERE slug=?", (self.slug,))
+                .execute(
+                    "SELECT template, spoken_lang, caption_lang FROM streams WHERE slug=?",
+                    (self.slug,),
+                )
                 .fetchone()
             )
-            return (row["template"] if row else None) or None
         except Exception:
-            return None
+            return {}
+        if not row:
+            return {}
+        return {k: (row[k] or None) for k in ("template", "spoken_lang", "caption_lang")}
 
     def _refresh(self) -> None:
         """Recarrega config e template do banco: mudanca no painel vale no proximo ciclo."""
@@ -659,7 +672,10 @@ class StreamWorker(threading.Thread):
             from pipeline.config import Config
 
             self.cfg = Config.load()
-            self.template = self._row_template()
+            opts = self._row_options()
+            self.template = opts.get("template")
+            self.spoken_lang = opts.get("spoken_lang")
+            self.caption_lang = opts.get("caption_lang")
         except Exception as exc:
             log(f"[{self.slug}] recarga de config falhou: {exc}")
 
@@ -717,6 +733,7 @@ class StreamWorker(threading.Thread):
                     face_cache=self.face_cache,
                     template=self.template,
                     scan=self.scan,
+                    spoken_lang=self.spoken_lang,
                 )
             except Exception as exc:
                 _log(self.db, self.slug, "error", f"cycle falhou: {exc}")
