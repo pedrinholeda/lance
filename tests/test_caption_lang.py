@@ -86,3 +86,42 @@ def test_unify_numera_as_falas_e_ignora_resposta_quebrada():
     assert "1: I'm gonna get you" in router.user
     assert [s["text"] for s in out["segments"]] == ["meu deus tem gato", "vou te pegar"]
     assert raw is router.reply
+
+
+CFG = {"asr": {"language": "pt"}, "render": {}, "pricing": {}}
+EN_ONLY = {"segments": [_seg("bro what is this", 0.0, 1.0)]}
+
+
+def test_worker_traduz_live_em_ingles_para_legenda_em_portugues():
+    from lance.worker import _one_language
+
+    router = FakeRouter({"lines": [{"i": 0, "text": "mano, o que é isso"}]})
+    out = _one_language(router, EN_ONLY, CFG, None, "speed", "en", "pt")
+    assert out["segments"][0]["text"] == "mano, o que é isso"
+
+
+def test_worker_nao_chama_o_modelo_quando_ja_esta_num_idioma_so():
+    from lance.worker import _one_language
+
+    clean = {"segments": [MIXED["segments"][0]]}
+    router = FakeRouter({})
+    assert _one_language(router, clean, CFG, None, "canal", None, None) is clean
+    assert router.user == ""
+
+
+def test_worker_sem_llm_ou_desligado_mantem_a_legenda():
+    from lance.worker import _one_language
+
+    assert _one_language(None, EN_ONLY, CFG, None, "speed", "en", "pt") is EN_ONLY
+    off = {**CFG, "render": {"caption_one_language": False}}
+    assert _one_language(FakeRouter({}), EN_ONLY, off, None, "speed", "en", "pt") is EN_ONLY
+
+
+def test_worker_modelo_falhou_sai_a_legenda_como_veio():
+    from lance.worker import _one_language
+
+    class Broken:
+        def chat_json(self, *a, **k):
+            raise RuntimeError("fora do ar")
+
+    assert _one_language(Broken(), EN_ONLY, CFG, None, "speed", "en", "pt") is EN_ONLY
