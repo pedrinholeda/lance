@@ -358,9 +358,11 @@ def choose_bounds(
     end = min(ctx_len, end + max(0.0, tail_s))
 
     if end - start < min_s:
-        missing = min_s - (end - start)
-        end = min(ctx_len, end + missing)  # estende o fim primeiro
-        start = max(0.0, start - (min_s - (end - start)))
+        # o que falta vai para tras primeiro: clipe curto costuma ser clipe sem o setup
+        start = max(0.0, end - min_s)
+        if segs:
+            start = _snap_back(start, [s["start"] for s in segs])
+        end = min(ctx_len, max(end, start + min_s))
     if end - start > max_s:
         end = start + max_s
 

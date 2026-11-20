@@ -85,6 +85,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 ## Fase 4 — clipe melhor
 
+- [x] Clipe com setup e payoff: o juiz vê 35s antes do pico, mínimo de 20s, o que falta
+      entra antes do pico e não depois
 - [x] Fim sem corte seco: respiro depois da fala, fade no vídeo e no áudio, cartão com a
       chamada nos últimos segundos
 - [ ] Frames em volta do pico para o juiz, não espaçados uniformes
