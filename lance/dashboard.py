@@ -79,7 +79,23 @@ def _clip_row(row: Any, db: DB) -> dict[str, Any]:
         "size_mb": round(path.stat().st_size / 1e6, 1) if has_file else 0,
         "feedback": row["feedback"],
         "published": published,
+        # da para trocar gancho e chamada (lance/edit.py): ha fonte limpa ao lado
+        "editable": bool(path and path.with_suffix(".src.mp4").exists()),
+        "cta": _clip_cta(path),
     }
+
+
+def _clip_cta(path: Path | None) -> str:
+    if not path:
+        return ""
+    try:
+        record = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    edit = record.get("edit") or {}
+    if not edit.get("show_cta", True):
+        return ""
+    return str((edit.get("branding") or {}).get("cta") or "")
 
 
 def snapshot(cfg: Any, db: DB) -> dict[str, Any]:

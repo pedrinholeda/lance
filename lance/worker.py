@@ -460,6 +460,26 @@ def process_cycle(
             log(f"[{slug}] render falhou: {exc}")
             continue
 
+        # fonte limpa + estado do render: deixa trocar gancho e chamada depois (lance/edit.py)
+        edit_state = None
+        if render_cfg.get("keep_source", True):
+            try:
+                from .edit import save_source
+
+                save_source(window, clip_start, clip_len, out_path)
+                edit_state = {
+                    "clip_len": round(clip_len, 3),
+                    "render": dict(render_cfg),
+                    "branding": dict(brand_cfg or {}),
+                    "transcript": clip_transcript,
+                    "hook": verdict.get("hook") or "",
+                    "layout": layout,
+                    "face": clip_face,
+                    "focus_x": focus,
+                }
+            except Exception as exc:
+                _log(db, slug, "warn", f"fonte para edicao nao salva: {exc}")
+
         thumb = make_thumb(out_path)
         title = (verdict.get("title") or "").strip() or f"Corte {stamp}"
         used_face = clip_face or face
@@ -496,7 +516,9 @@ def process_cycle(
             "\n".join([title, "", record["caption"], "", " ".join(record["hashtags"])]).strip(),
             encoding="utf-8",
         )
-        save_json(out_path.with_suffix(".json"), record)
+        save_json(
+            out_path.with_suffix(".json"), {**record, "edit": edit_state} if edit_state else record
+        )
 
         if db and stream_id:
             clip_id = db.add_clip(

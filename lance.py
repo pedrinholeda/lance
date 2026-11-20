@@ -348,6 +348,21 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
         print(f"OK clipe: {p.name}  {size_mb:.1f} MB  score {c['score']}")
         print(f"   {p}")
 
+    # editar as frases de um clipe pronto: refaz a partir da fonte limpa
+    from lance.edit import rerender_file, source_path
+
+    first = Path(clips[0]["path"])
+    if not source_path(first).exists():
+        print("FAIL: o clipe nao guardou a fonte para edicao (.src.mp4)")
+        return 1
+    before = first.stat().st_mtime_ns
+    plan = rerender_file(first, {"hook": "GANCHO EDITADO", "cta": "segue ai", "show_cta": True})
+    ass = first.with_suffix(".ass")
+    if first.stat().st_mtime_ns == before or plan["hook"] != "GANCHO EDITADO":
+        print("FAIL: editar as frases nao refez o clipe")
+        return 1
+    print(f"OK edicao: gancho {plan['hook']!r}, chamada {plan['cta']!r} ({ass.name} refeito)")
+
     # empilhado com uma facecam falsa (canto superior direito do video sintetico): o
     # filtro so e exercitado de verdade aqui, com o ffmpeg rodando
     from pipeline.render import probe_size, render_clip
@@ -506,6 +521,35 @@ def cmd_publish(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_edit(cfg: Config, args: argparse.Namespace) -> int:
+    from lance.edit import rerender
+
+    changes: dict = {}
+    if args.gancho is not None:
+        changes["hook"] = args.gancho
+    if args.sem_gancho:
+        changes["show_hook"] = False
+    if args.com_gancho:
+        changes["show_hook"] = True
+    if args.chamada is not None:
+        changes["cta"] = args.chamada
+        changes["show_cta"] = True
+    if args.sem_chamada:
+        changes["show_cta"] = False
+    if not changes:
+        print("nada para mudar: use --gancho, --sem-gancho, --chamada ou --sem-chamada")
+        return 2
+    try:
+        out = rerender(db_for(cfg), args.clip, changes)
+    except Exception as exc:
+        print(f"erro: {exc}")
+        return 1
+    gancho = out["hook"] if out["show_hook"] else "(sem gancho)"
+    chamada = out["cta"] if out["show_cta"] and out["cta"] else "(sem chamada)"
+    print(f"clipe #{out['id']} refeito: gancho {gancho!r}, chamada {chamada!r}")
+    return 0
+
+
 def cmd_passwd(cfg: Config, args: argparse.Namespace) -> int:
     import getpass
 
@@ -619,6 +663,14 @@ def main(argv: list[str] | None = None) -> int:
     p_pub.add_argument("--clip", type=int, required=True)
     p_pub.add_argument("--privacy", default=None, choices=["public", "unlisted", "private"])
 
+    p_edit = sub.add_parser("editar", help="troca gancho e chamada de um clipe e refaz o video")
+    p_edit.add_argument("clip", type=int, help="numero do clipe (#id no painel)")
+    p_edit.add_argument("--gancho", default=None, help="texto novo do gancho")
+    p_edit.add_argument("--sem-gancho", action="store_true", help="tira o gancho")
+    p_edit.add_argument("--com-gancho", action="store_true", help="volta a mostrar o gancho")
+    p_edit.add_argument("--chamada", default=None, help='texto da chamada, ex.: "segue ai"')
+    p_edit.add_argument("--sem-chamada", action="store_true", help="tira a chamada")
+
     p_purge = sub.add_parser("purge", help="apaga clipes antigos e limpa o banco")
     p_purge.add_argument("--dry-run", action="store_true", help="so mostra o que sairia")
 
@@ -645,6 +697,7 @@ def main(argv: list[str] | None = None) -> int:
         "passwd": cmd_passwd,
         "youtube": cmd_youtube,
         "publish": cmd_publish,
+        "editar": cmd_edit,
         "purge": cmd_purge,
         "queue": cmd_queue,
     }

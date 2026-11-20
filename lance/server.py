@@ -201,6 +201,7 @@ function render(d){
 
   renderStreams(d.streams);
 
+  window.LAST_CLIPS=d.clips;
   document.getElementById('clips').innerHTML = d.clips.length? d.clips.map(c=>{
     const thumb=c.has_thumb? '<img loading="lazy" src="'+c.thumb_url+'?t='+c.id+'" alt="">':'<div class="nocap">sem preview</div>';
     const click=c.video_url? 'onclick="play(\''+c.video_url+'\')"':'';
@@ -216,7 +217,9 @@ function render(d){
       '<div class="vote">'+
         '<button class="up'+(c.feedback===1?' on':'')+'" onclick="vote('+c.id+',1)" title="publicaria">👍</button>'+
         '<button class="dn'+(c.feedback===-1?' on':'')+'" onclick="vote('+c.id+',-1)" title="nao presta">👎</button>'+
-      '</div>'+publishControl(c)+'</div></div>';
+      '</div>'+publishControl(c)+
+      (c.editable && !(c.published&&c.published.state==='done')? '<button class="pub" onclick="editClip('+c.id+')">editar frases</button>':'')+
+      '</div></div>';
   }).join('') : '<div class="empty">nenhum clipe ainda. o sistema espera o buffer encher e um pico de energia.</div>';
 
   document.getElementById('cands').innerHTML = d.candidates.length? d.candidates.map(c=>{
@@ -253,6 +256,18 @@ function publishControl(c){
   if(p.state==='error') return '<button class="pub err" onclick="publishClip('+c.id+')" title="'+esc(p.error||'')+'">reenviar</button>';
   if(!window.CAN_PUBLISH) return '';
   return '<button class="pub" onclick="publishClip('+c.id+')">publicar no YouTube</button>';
+}
+async function editClip(id){
+  const c=(window.LAST_CLIPS||[]).find(x=>x.id===id)||{};
+  const hook=prompt('Gancho (vazio = sem gancho):', c.hook||'');
+  if(hook===null) return;
+  const cta=prompt('Chamada embaixo, ex.: SEGUE AÍ (vazio = sem chamada):', c.cta||'');
+  if(cta===null) return;
+  const body={hook:hook.trim(), show_hook:!!hook.trim(), cta:cta.trim(), show_cta:!!cta.trim()};
+  const r=await fetch('/api/clip/'+id+'/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!j.ok){ alert(j.error||'falhou'); return; }
+  lastJson=''; tick();
 }
 async function publishClip(id){
   const r = await fetch('/api/clip/'+id+'/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
@@ -675,6 +690,27 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     db.set_stream_status(slug, "stopped")
                     body_out = json.dumps({"ok": True, "slug": slug}).encode()
                     self._send(200, body_out, "application/json; charset=utf-8")
+                    return
+                medit = re.match(r"^/api/clip/(\d+)/edit$", path)
+                if medit:
+                    from .edit import rerender
+
+                    try:
+                        payload = json.loads(body or b"{}")
+                        if not isinstance(payload, dict):
+                            raise ValueError("corpo precisa ser um objeto")
+                        out = rerender(db, int(medit.group(1)), payload)
+                        self._send(
+                            200,
+                            json.dumps({"ok": True, **out}).encode(),
+                            "application/json; charset=utf-8",
+                        )
+                    except Exception as exc:
+                        self._send(
+                            400,
+                            json.dumps({"ok": False, "error": str(exc)}).encode(),
+                            "application/json; charset=utf-8",
+                        )
                     return
                 mpub = re.match(r"^/api/clip/(\d+)/publish$", path)
                 if mpub:
