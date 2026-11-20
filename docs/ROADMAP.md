@@ -52,12 +52,17 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 ## Achados do primeiro teste com conteúdo real (VOD, 30 min)
 
+- [ ] Certificado HTTPS trocado de vez em quando nesta máquina ("self-signed certificate in
+      certificate chain" para o openrouter.ai): ambiente, não código; provável antivírus ou
+      rede inspecionando HTTPS. Uma chamada perdida no teste
+
 - [x] **Facecam nunca confirmada no Windows com acento no caminho**: o OpenCV não abre
       `C:\Users\Usuário\...`, então todo clipe saía em "só jogo". Leitura pelos bytes
       (`pipeline/cvio.py`)
-- [ ] GLM Flash devolveu JSON inválido em 5 de 13 chamadas (o Haiku de reserva segurou)
-- [ ] "sem classificador" aparece quando o modelo responde sem justificativa
-- [ ] `doctor`: diz que sem Groq/OpenAI não há legenda (o OpenRouter basta) e estima o
+- [x] GLM Flash devolveu JSON inválido em 5 de 13 chamadas: o raciocínio (obrigatório nele)
+      gastava todo o limite. `reasoning: {"effort": "low"}` no provedor; 3/3 e 4/4 certas depois
+- [x] "sem classificador" aparece quando o modelo responde sem justificativa
+- [x] `doctor`: diz que sem Groq/OpenAI não há legenda (o OpenRouter basta) e estima o
       buffer em ~25 GB (o certo é ~1,5 GB para 5 lives)
 
 ## Fase 2 — custo menor
