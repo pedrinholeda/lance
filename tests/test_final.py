@@ -1,0 +1,57 @@
+"""Fim do clipe: respiro depois da fala, fade e cartao com a chamada, sem corte seco."""
+
+from __future__ import annotations
+
+from lance import branding
+from lance.classify import choose_bounds
+from pipeline.render import _audio_fade, _video_fade, end_card_start
+
+BRAND = {"handle": "@canal", "cta": "segue pra mais"}
+
+
+def test_cartao_entra_nos_ultimos_segundos():
+    assert end_card_start(BRAND, 25.0) == 23.2
+    assert end_card_start({**BRAND, "end_card_s": 2.5}, 25.0) == 22.5
+
+
+def test_sem_chamada_ou_desligado_nao_tem_cartao():
+    assert end_card_start({"handle": "@canal", "cta": ""}, 25.0) == 0.0
+    assert end_card_start({**BRAND, "end_card": False}, 25.0) == 0.0
+    assert end_card_start(None, 25.0) == 0.0
+
+
+def test_clipe_curto_demais_nao_ganha_cartao():
+    assert end_card_start(BRAND, 4.0) == 0.0
+
+
+def test_cartao_escurece_e_mostra_a_chamada_grande(monkeypatch):
+    monkeypatch.setattr(branding, "_font", lambda _b: "C:/fonte.ttf")
+    _, filt = branding.build("v1", "vout", 1, BRAND, end_card_at=23.2)
+    assert "drawbox" in filt
+    assert filt.count("enable='gte(t,23.20)'") == 3  # caixa, chamada e @
+    assert "SEGUE PRA MAIS" in filt
+    # o @ e a chamada pequenos saem quando o cartao entra
+    assert filt.count("enable='lt(t,23.20)'") == 2
+    _, filt = branding.build(
+        "v1", "vout", 1, BRAND, placement="top", show_after=6.2, end_card_at=23.2
+    )
+    assert filt.count("enable='between(t,6.20,23.20)'") == 2
+    _, filt = branding.build("v1", "vout", 1, {"cta": ""}, end_card_at=23.2)
+    assert "drawbox" not in filt
+
+
+def test_video_e_audio_somem_suave_no_fim():
+    assert _video_fade({}, 20.0, "vb", "vout") == "[vb]fade=t=out:st=19.650:d=0.350[vout]"
+    assert _video_fade({"fade_out_s": 0}, 20.0, "vb", "vout") == "[vb]null[vout]"
+    assert _audio_fade({}, 20.0) == "afade=t=in:d=0.1,afade=t=out:st=19.400:d=0.600"
+
+
+def test_fim_deixa_um_respiro_depois_da_ultima_fala():
+    transcript = {"segments": [{"start": 2.0, "end": 24.0, "text": "nao acredito"}]}
+    bounds = choose_bounds({"start_s": 2.0, "end_s": 23.0}, transcript, 10, 40, 10, 45, tail_s=1.0)
+    assert bounds == {"start": 2.0, "end": 25.0}
+    # o respiro nao passa do fim da janela
+    bounds = choose_bounds(
+        {"start_s": 2.0, "end_s": 23.0}, transcript, 10, 24.5, 10, 45, tail_s=1.0
+    )
+    assert bounds["end"] == 24.5

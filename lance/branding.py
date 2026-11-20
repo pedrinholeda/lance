@@ -64,11 +64,14 @@ def build(
     branding: dict[str, Any] | None,
     placement: str = "bottom",
     show_after: float = 0.0,
+    end_card_at: float = 0.0,
 ) -> tuple[list[list[str]], str]:
     """Devolve (inputs extras, trecho de filtro) ligando [vin] a [vout].
 
     show_after > 0 so mostra o @ e a chamada a partir desse segundo (no topo, o gancho
-    ocupa o mesmo lugar nos primeiros segundos).
+    ocupa o mesmo lugar nos primeiros segundos). end_card_at > 0 escurece o video a partir
+    desse segundo e mostra a chamada grande no meio: o clipe acaba num convite, nao num
+    corte seco. Sem chamada, sem cartao.
     """
     if not branding:
         return [], f"[{vin}]null[{vout}]"
@@ -94,7 +97,17 @@ def build(
     if font:
         font_arg = f"fontfile='{_esc_path(font)}'"
         handle_y, cta_y = text_positions(branding, placement)
-        enable = f":enable='gte(t,{show_after:.2f})'" if show_after > 0 else ""
+        cta = (branding.get("cta") or "").strip()
+        # com cartao final, o @ e a chamada pequenos saem quando ele entra (nao duplica)
+        until = end_card_at if end_card_at > 0 and cta else 0.0
+        if show_after > 0 and until:
+            enable = f":enable='between(t,{show_after:.2f},{until:.2f})'"
+        elif show_after > 0:
+            enable = f":enable='gte(t,{show_after:.2f})'"
+        elif until:
+            enable = f":enable='lt(t,{until:.2f})'"
+        else:
+            enable = ""
 
         handle = (branding.get("handle") or "").strip()
         if handle and handle_y:
@@ -106,7 +119,6 @@ def build(
             )
             current = "hd"
 
-        cta = (branding.get("cta") or "").strip()
         if cta and cta_y:
             filters.append(
                 f"[{current}]drawtext={font_arg}:text='{_esc_text(cta.upper())}'"
@@ -115,6 +127,24 @@ def build(
                 f":x=(w-text_w)/2:y={cta_y}{enable}[ct]"
             )
             current = "ct"
+
+        if end_card_at > 0 and cta:
+            on = f":enable='gte(t,{end_card_at:.2f})'"
+            filters.append(f"[{current}]drawbox=x=0:y=0:w=iw:h=ih:color=black@0.55:t=fill{on}[ecb]")
+            filters.append(
+                f"[ecb]drawtext={font_arg}:text='{_esc_text(cta.upper())}'"
+                f":fontsize=84:fontcolor={branding.get('accent', '0xFFD400')}"
+                f":borderw=5:bordercolor=black@0.9"
+                f":x=(w-text_w)/2:y=(h-text_h)/2-40{on}[ecc]"
+            )
+            current = "ecc"
+            if handle:
+                filters.append(
+                    f"[{current}]drawtext={font_arg}:text='{_esc_text(handle)}'"
+                    f":fontsize=56:fontcolor=white:borderw=4:bordercolor=black@0.9"
+                    f":x=(w-text_w)/2:y=(h/2)+70{on}[ech]"
+                )
+                current = "ech"
 
     filters.append(f"[{current}]null[{vout}]")
     return extra_inputs, ";".join(filters)

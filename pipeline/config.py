@@ -38,6 +38,8 @@ DEFAULTS: dict[str, Any] = {
         "context_post_s": 25,
         "min_clip_s": 10,
         "max_clip_s": 37,
+        # respiro depois da ultima fala, para o fim nao cortar a reacao na ultima silaba
+        "tail_s": 1.0,
         "weights": {"loudness": 1.0, "flux": 0.7, "chat": 1.3},
     },
     "asr": {
@@ -84,6 +86,9 @@ DEFAULTS: dict[str, Any] = {
     "render": {
         "mode": "pad_blur",
         "focus_x": 0.5,
+        # fim suave: video escurece e audio abaixa nos ultimos instantes
+        "fade_out_s": 0.35,
+        "audio_fade_out_s": 0.6,
         "width": 1080,
         "height": 1920,
         "fps": 30,
@@ -143,6 +148,9 @@ DEFAULTS: dict[str, Any] = {
         "accent": "0xFFD400",
         "handle_offset": 210,
         "cta_offset": 150,
+        # ultimos segundos: video escurece e a chamada aparece grande no meio
+        "end_card": True,
+        "end_card_s": 1.8,
     },
 }
 
