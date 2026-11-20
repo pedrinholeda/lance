@@ -42,6 +42,10 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)
 .stream .kill:hover{border-color:rgba(255,92,92,.5);color:var(--bad)}
 .stream .opt{background:none;border:1px solid var(--line);color:var(--dim);border-radius:7px;padding:4px 9px;cursor:pointer;font-size:12px}
 .stream .opt:hover{border-color:#4a515f;color:var(--fg)}
+.stream .rm{background:none;border:1px solid var(--line);color:#6b7280;border-radius:7px;padding:4px 9px;cursor:pointer;font-size:12px}
+.stream .rm:hover{border-color:rgba(255,92,92,.5);color:var(--bad)}
+.clip .del{display:block;width:100%;margin-top:6px;padding:6px 0;border-radius:7px;border:1px solid #2f3540;background:none;color:#6b7280;font-size:11px;cursor:pointer}
+.clip .del:hover{border-color:rgba(255,92,92,.5);color:var(--bad)}
 #opts{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--fg);width:min(92vw,380px)}
 #opts h3{margin:0 0 4px;font-size:15px}
 #opts .sub{color:var(--dim);font-size:12px;margin:0 0 12px;word-break:break-all}
@@ -174,9 +178,10 @@ function buildCard(){
   const mClips=document.createElement('span');mClips.className='meta';
   const opt=document.createElement('button');opt.className='opt';opt.textContent='opções';
   const kill=document.createElement('button');kill.className='kill';kill.textContent='parar';
-  row2.append(bar,mBuf,mFace,mClips,opt,kill);
+  const rm=document.createElement('button');rm.className='rm';rm.textContent='remover';rm.title='tira da lista; os clipes ficam';
+  row2.append(bar,mBuf,mFace,mClips,opt,kill,rm);
   info.append(row1,row2);root.append(vid,info);
-  return {root,vid,dot,name,meta,fill,mBuf,mFace,mClips,opt,kill,previewAt:null};
+  return {root,vid,dot,name,meta,fill,mBuf,mFace,mClips,opt,kill,rm,previewAt:null};
 }
 
 function renderStreams(list){
@@ -196,6 +201,7 @@ function renderStreams(list){
     c.mFace.textContent=s.facecam?('facecam '+(s.facecam.w|0)+'px'):'sem facecam';
     c.mClips.textContent=s.clips+' clipes';
     c.kill.onclick=()=>stopStream(s.slug);
+    c.rm.onclick=()=>removeStream(s.slug);
     c.kill.style.display = s.status==='active' ? 'block' : 'none';
     if(s.preview_at && c.previewAt!==s.preview_at){
       c.previewAt=s.preview_at;
@@ -270,6 +276,7 @@ function drawClips(clips){
       '</div>'+publishControl(c)+
       (c.editable && !(c.published&&c.published.state==='done')?
         (window.EDITING&&window.EDITING===c.id? editForm(c) : '<button class="pub" onclick="editClip('+c.id+')">editar frases</button>'):'')+
+      (!(c.published&&c.published.state==='uploading')? '<button class="del" onclick="deleteClip('+c.id+')">apagar clipe</button>':'')+
       '</div></div>';
   }).join('') : '<div class="empty">nenhum clipe ainda. o sistema espera o buffer encher e um pico de energia.</div>';
 }
@@ -329,6 +336,19 @@ async function saveEdit(id){
     if(!j.ok){ msg.className='msg err'; msg.textContent=j.error||'falhou'; btn.disabled=false; return; }
   }catch(e){ msg.className='msg err'; msg.textContent='servidor fora'; btn.disabled=false; return; }
   window.EDITING=null; lastJson=''; tick();
+}
+async function removeStream(slug){
+  if(!confirm('Remover '+slug+' da lista? Para de acompanhar a live; os clipes dela ficam.')) return;
+  await fetch('/api/streams/'+encodeURIComponent(slug)+'/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  lastJson='';tick();
+}
+async function deleteClip(id){
+  const c=(window.LAST_CLIPS||[]).find(x=>x.id===id)||{};
+  if(!confirm('Apagar o clipe #'+id+(c.title?' ("'+c.title+'")':'')+'? O vídeo e os arquivos dele somem do computador. Não dá para desfazer.')) return;
+  const r=await fetch('/api/clip/'+id+'/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const j=await r.json().catch(()=>({}));
+  if(!j.ok){ alert(j.error||'falhou'); return; }
+  lastJson='';tick();
 }
 async function publishClip(id){
   const r = await fetch('/api/clip/'+id+'/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
@@ -789,6 +809,31 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             if not m:
                 if path == "/api/streams":
                     self._handle_add_stream(body)
+                    return
+                mrem = re.match(r"^/api/streams/([^/]+)/remove$", path)
+                if mrem:
+                    slug = unquote(mrem.group(1))
+                    db.remove_stream(slug)
+                    body_out = json.dumps({"ok": True, "slug": slug}).encode()
+                    self._send(200, body_out, "application/json; charset=utf-8")
+                    return
+                mdel = re.match(r"^/api/clip/(\d+)/delete$", path)
+                if mdel:
+                    from .maintenance import delete_clip
+
+                    try:
+                        out = delete_clip(db, int(mdel.group(1)))
+                        self._send(
+                            200,
+                            json.dumps({"ok": True, **out}).encode(),
+                            "application/json; charset=utf-8",
+                        )
+                    except ValueError as exc:
+                        self._send(
+                            400,
+                            json.dumps({"ok": False, "error": str(exc)}).encode(),
+                            "application/json; charset=utf-8",
+                        )
                     return
                 mstop = re.match(r"^/api/streams/([^/]+)/stop$", path)
                 if mstop:
