@@ -40,9 +40,9 @@ Responda SOMENTE JSON valido:
   "start_s": numero relativo ao inicio da janela,
   "end_s": numero relativo ao inicio da janela,
   "layout": "face"|"pip"|"game",
-  "title": "titulo PT-BR, max 60 chars, concreto, sem clickbait vazio",
+  "title": "titulo no idioma pedido, max 60 chars, concreto, sem clickbait vazio",
   "hook": "texto na tela nos 2 primeiros segundos, MAIUSCULO, max 32 chars",
-  "caption": "legenda PT-BR para o post, 1-2 frases, tom de quem assistiu",
+  "caption": "texto do post no idioma pedido, 1-2 frases, tom de quem assistiu",
   "hashtags": ["#gta6", "#gameplay", "..."],
   "why": "1 frase justificando"
 }
