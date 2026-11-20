@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.1](https://github.com/pedrinholeda/lance/compare/v0.2.0...v0.2.1) (2026-11-20)
+
+
+### Correções
+
+* **facecam:** OpenCV le arquivo em caminho com acento no Windows ([efd6200](https://github.com/pedrinholeda/lance/commit/efd62006f036eb1bd33bf005b3e58d8a50d8bceb))
+* **llm:** raciocinio limitado no GLM Flash e erro claro em resposta vazia ([3a61099](https://github.com/pedrinholeda/lance/commit/3a61099b198391f1cffe1784041429e01fc4dc02))
+* motivo ausente do modelo e mensagens do doctor ([abb5204](https://github.com/pedrinholeda/lance/commit/abb52043039da85b8b36d22e1ed02ac84654f4a5))
+
+
+### Documentação
+
+* achados do primeiro teste com conteudo real e a regra do OpenCV ([49f7637](https://github.com/pedrinholeda/lance/commit/49f7637cc69f70236b6272fbcdbe33dc9031795b))
+* raciocinio do GLM, achados do teste marcados e certificado HTTPS ([76350e6](https://github.com/pedrinholeda/lance/commit/76350e66615e5370314f587cb1eddb5fee455c4c))
+
 ## [0.2.0](https://github.com/pedrinholeda/lance/compare/v0.1.1...v0.2.0) (2026-11-20)
 
 
