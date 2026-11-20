@@ -206,3 +206,36 @@ def test_parse_range(header, expected):
     from lance.server import parse_range
 
     assert parse_range(header, 1000) == expected
+
+
+def test_editar_frases_pelo_painel(panel, db, stream_id, monkeypatch):
+    from lance import edit
+
+    out = panel["root"] / "out"
+    out.mkdir(parents=True, exist_ok=True)
+    clip = out / "clip.mp4"
+    clip.write_bytes(b"video")
+    edit.source_path(clip).write_bytes(b"fonte")
+    state = {"hook": "VELHO", "clip_len": 10.0, "render": {}, "branding": {"cta": "SEGUE"}}
+    clip.with_suffix(".json").write_text(json.dumps({"edit": state}))
+    clip_id = db.add_clip(stream_id, path=str(clip), score=8.0, hook="VELHO")
+    monkeypatch.setattr(edit, "render_clip", lambda *a, **k: a[3].write_bytes(b"novo"))
+    monkeypatch.setattr(edit, "make_thumb", lambda p: None)
+    origin = {**JSON, "Origin": f"http://127.0.0.1:{panel['port']}"}
+
+    status, body, _ = panel["request"](
+        "POST", f"/api/clip/{clip_id}/edit", {"hook": "NOVO", "show_cta": False}, origin
+    )
+    assert status == 200 and json.loads(body)["hook"] == "NOVO"
+    assert db.clip(clip_id)["hook"] == "NOVO"
+
+    status, body, _ = panel["request"]("POST", f"/api/clip/{clip_id}/edit", {"hook": 1}, origin)
+    assert status == 400 and not json.loads(body)["ok"]
+    # de outro site continua barrado, como todo POST
+    status, _, _ = panel["request"](
+        "POST",
+        f"/api/clip/{clip_id}/edit",
+        {"hook": "x"},
+        {**JSON, "Origin": "https://evil.example"},
+    )
+    assert status == 403
