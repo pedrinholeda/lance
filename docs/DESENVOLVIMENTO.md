@@ -92,6 +92,10 @@ o que o Jev aprovou. É isso que deixa 5 lives em ~US$ 1,80/dia.
   streamlink faz o download; com `--stream-url` os anúncios entravam no buffer e o token da
   URL expirava no meio da live. No streamlink 8 o filtro é sempre ligado; a flag
   `--twitch-disable-ads` fica para as versões 6.x.
+- **OpenCV nunca abre arquivo pelo caminho.** No Windows, `cv2.imread` e
+  `FaceDetectorYN.create(caminho)` falham calados em caminho com acento
+  (`C:\Users\Usuário\...`). Toda leitura passa por `pipeline/cvio.py`, que lê os bytes
+  com numpy e entrega o conteúdo ao OpenCV.
 - **Captura parada não reprocessa.** Se o segmento mais novo tem mais de ~45s, o worker
   espera em vez de analisar buffer velho, porque isso gastaria API à toa.
 - **Dedupe em dois níveis.** Em memória por tempo de parede (janelas vizinhas veem o mesmo
