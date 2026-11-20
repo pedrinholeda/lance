@@ -88,3 +88,17 @@ def test_limites_com_virgula_viram_numero():
 
     out = normalize_verdict({"start_s": "3,5", "end_s": "x"})
     assert out["start_s"] == 3.5 and out["end_s"] is None
+
+
+def test_modelo_sem_justificativa_nao_vira_sem_classificador():
+    from lance.classify import classify
+
+    class Router:
+        def __bool__(self):
+            return True
+
+        def chat_json(self, system, user):
+            return {"score": 6, "keep": True, "layout": "game", "_model": "m"}
+
+    out = classify(Router(), None, {"loudness": 1.0}, 10.0, 37.0, gate_cfg={"mode": "llm"})
+    assert out["why"] == "o modelo nao deu justificativa"
