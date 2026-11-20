@@ -867,7 +867,7 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             if not file or not file.exists():
                 self._send(204, b"", "video/mp4")
                 return
-            self._send(200, file.read_bytes(), "video/mp4")
+            self._send_file(file, "video/mp4")
 
         def _serve_media(self, path: str) -> None:
             name = path.rsplit("/", 1)[-1]
@@ -889,11 +889,68 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(404, b"file missing", "text/plain")
                 return
 
-            data = target.read_bytes()
             ctype = "video/mp4" if ext == "mp4" else "image/jpeg"
-            self._send(200, data, ctype, cache=True)
+            self._send_file(target, ctype, cache=True)
+
+        def _send_file(self, file: Path, ctype: str, cache: bool = False) -> None:
+            """Arquivo em pedacos, com suporte a Range.
+
+            Sem Range o player do navegador nao consegue pular para o meio do video (o
+            Safari nem toca), e o arquivo inteiro ia para a memoria antes de responder.
+            """
+            size = file.stat().st_size
+            wanted = parse_range(self.headers.get("Range"), size)
+            if wanted == "invalid":
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                self._security_headers()
+                self.end_headers()
+                return
+            start, end = wanted if wanted else (0, size - 1)
+            length = end - start + 1 if size else 0
+            self.send_response(206 if wanted else 200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(length))
+            self.send_header("Accept-Ranges", "bytes")
+            if wanted:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.send_header("Cache-Control", "public, max-age=3600" if cache else "no-store")
+            self._security_headers()
+            self.end_headers()
+            with file.open("rb") as fh:
+                fh.seek(start)
+                left = length
+                while left > 0:
+                    chunk = fh.read(min(256 * 1024, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
 
     return Handler
+
+
+def parse_range(header: str | None, size: int) -> tuple[int, int] | str | None:
+    """'bytes=100-199' -> (100, 199). None sem Range valido para usar; 'invalid' quando
+    o pedido cai fora do arquivo (vira 416). So um intervalo: e o que players pedem."""
+    if not header or not header.startswith("bytes=") or size <= 0:
+        return None
+    spec = header[len("bytes=") :].split(",", 1)[0].strip()
+    first, _, last = spec.partition("-")
+    try:
+        if first == "":  # 'bytes=-500': os ultimos 500
+            n = int(last)
+            if n <= 0:
+                return "invalid"
+            return max(0, size - n), size - 1
+        start = int(first)
+        end = int(last) if last else size - 1
+    except ValueError:
+        return None
+    if start >= size or start > end:
+        return "invalid"
+    return start, min(end, size - 1)
 
 
 class _Server(ThreadingHTTPServer):

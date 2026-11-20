@@ -163,3 +163,46 @@ def test_protected_changes_so_acusa_mudanca():
     assert protected_changes(current, {"asr": {"base_urls": {"groq": "https://x"}}}) == [
         "asr.base_urls"
     ]
+
+
+def test_video_atende_range_para_o_player_poder_pular(panel, db, stream_id):
+    out = panel["root"] / "out"
+    out.mkdir(parents=True, exist_ok=True)
+    video = out / "clip.mp4"
+    video.write_bytes(bytes(range(256)) * 4)  # 1024 bytes
+    clip_id = db.add_clip(stream_id, path=str(video), score=8.0)
+
+    status, body, headers = panel["request"]("GET", f"/media/{clip_id}.mp4")
+    assert status == 200 and len(body) == 1024
+    assert headers.get("Accept-Ranges") == "bytes"
+
+    status, body, headers = panel["request"](
+        "GET", f"/media/{clip_id}.mp4", headers={"Range": "bytes=100-199"}
+    )
+    assert status == 206
+    assert body == (bytes(range(256)) * 4)[100:200]
+    assert headers.get("Content-Range") == "bytes 100-199/1024"
+
+    status, _, headers = panel["request"](
+        "GET", f"/media/{clip_id}.mp4", headers={"Range": "bytes=5000-"}
+    )
+    assert status == 416 and headers.get("Content-Range") == "bytes */1024"
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        (None, None),
+        ("bytes=0-99", (0, 99)),
+        ("bytes=900-", (900, 999)),
+        ("bytes=-100", (900, 999)),
+        ("bytes=950-5000", (950, 999)),  # fim alem do arquivo e cortado
+        ("bytes=1000-", "invalid"),
+        ("bytes=abc", None),
+        ("items=0-1", None),
+    ],
+)
+def test_parse_range(header, expected):
+    from lance.server import parse_range
+
+    assert parse_range(header, 1000) == expected

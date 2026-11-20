@@ -20,15 +20,17 @@ def streamlink_cmd() -> list[str] | None:
     try:
         import sysconfig
 
-        for scripts in {
-            sysconfig.get_path("scripts"),
-            str(Path.home() / "AppData/Roaming/Python/Python315/Scripts"),
-        }:
+        # Scripts/ do ambiente atual e do usuario (pip install --user), para a versao de
+        # Python que esta rodando; antes havia um caminho fixo de Python 3.15
+        dirs = {sysconfig.get_path("scripts")}
+        dirs.add(sysconfig.get_path("scripts", sysconfig.get_preferred_scheme("user")))
+        for scripts in dirs:
             if not scripts:
                 continue
-            cand = Path(scripts) / "streamlink.exe"
-            if cand.exists():
-                return [str(cand)]
+            for name in ("streamlink.exe", "streamlink"):
+                cand = Path(scripts) / name
+                if cand.exists():
+                    return [str(cand)]
     except Exception:
         pass
     try:
