@@ -354,12 +354,13 @@ def _stack_chain(cfg: dict[str, Any], face: dict[str, Any]) -> str:
     blur = int(cfg.get("face_patch_blur", 18))
     focus = min(0.95, max(0.05, float(cfg.get("focus_x", 0.5))))
     bx, by, bw, bh = cam_box(face)
-    # a caixa inteira da cam preenche a faixa de cima cortando so o que sobra nas
-    # laterais; antes era o quadrado do rosto, ampliado demais numa live 720p
+    # a caixa inteira da cam preenche a faixa de cima cortando so o que sobra; o que
+    # sobra sai do lado oposto ao rosto (streamer sentado de lado nao perde a cara)
+    fcx, fcy = face_anchor(face)
     cam = (
         f"[sa]crop={bw}:{bh}:{bx}:{by},"
         f"scale={w}:{top}:force_original_aspect_ratio=increase:flags=lanczos,"
-        f"crop={w}:{top}"
+        f"crop={w}:{top}:'min(max(iw*{fcx}-ow/2,0),iw-ow)':'min(max(ih*{fcy}-oh*0.45,0),ih-oh)'"
     )
     if border:
         cam += f",pad={w}:{top + border}:0:0:color=white@1"
@@ -371,6 +372,14 @@ def _stack_chain(cfg: dict[str, Any], face: dict[str, Any]) -> str:
         f"crop={w}:{bottom}:(iw-{w})*{focus}:0[game];"
         f"[cam][game]vstack=inputs=2,setsar=1[v0]"
     )
+
+
+def face_anchor(face: dict[str, Any]) -> tuple[float, float]:
+    """Onde o rosto fica dentro da caixa da cam (0 a 1); sem a medida, o meio."""
+    box = face.get("box") or {}
+    cx = float(box.get("face_cx", 0.5))
+    cy = float(box.get("face_cy", 0.45))
+    return round(min(1.0, max(0.0, cx)), 3), round(min(1.0, max(0.0, cy)), 3)
 
 
 def cam_box(face: dict[str, Any]) -> tuple[int, int, int, int]:
