@@ -166,12 +166,19 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
     # Groq/OpenAI e acusava FAIL com a transcricao funcionando)
     from lance.asr import ASR
 
-    asr_chain = ASR(cfg["asr"]).chain
+    asr = ASR(cfg["asr"])
+    asr_chain = asr.chain
     check(
         f"transcricao: {' -> '.join(asr_chain) or 'nenhuma'}",
-        bool(asr_chain),
+        bool(asr),
         "sem chave de transcricao (OpenRouter, Groq ou OpenAI) -> clipes sem legenda",
     )
+    if asr.two_tier:
+        print(f"  [OK ] triagem barata: {' -> '.join(asr.triage_chain)}")
+    else:
+        print(
+            "  [ --] triagem barata desligada: a cadeia final le todo candidato (GROQ_API_KEY liga)"
+        )
 
     print("config:")
     providers = cfg["llm"].get("providers") or []
@@ -274,7 +281,7 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
         }
     )
 
-    log("[selftest] rodando um ciclo (sem LLM/ASR: heuristica + legenda sintetica)")
+    log("[selftest] rodando um ciclo (sem LLM: heuristica; ASR falso em dois niveis)")
     stub = {
         "text": "cara olha isso nao e possivel que aconteceu de novo eu nao acredito",
         "segments": [
@@ -284,13 +291,32 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
         ],
         "language": "pt",
     }
+    # ASR falso em dois niveis: a triagem devolve o texto sintetico; o final grava a
+    # duracao do audio que recebeu, que tem de ser so o trecho do clipe, nao a janela
+    from lance.asr import _wav_duration
+
+    class TwoTierStub:
+        two_tier = True
+        final_s: list[float] = []
+
+        def __bool__(self) -> bool:
+            return True
+
+        def triage(self, wav: Path) -> dict:
+            return {**stub, "backend": "triagem-falsa", "tier": "triage"}
+
+        def transcribe(self, wav: Path) -> dict:
+            self.final_s.append(_wav_duration(wav))
+            return {**stub, "backend": "final-falso", "tier": "final"}
+
+    fake_asr = TwoTierStub()
     scan: dict = {"until": None}
     clips = process_cycle(
         ring=ring,
         work_dir=base / "cycle",
         cfg=test_cfg,
         router=None,
-        asr=None,
+        asr=fake_asr,  # type: ignore[arg-type]
         out_dir=base / "out",
         slug="selftest",
         force_keep=True,
@@ -305,6 +331,16 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
     if not scan.get("until"):
         print("FAIL: o ciclo nao registrou ate onde varreu o buffer")
         return 1
+    if len(fake_asr.final_s) != len(clips):
+        print(f"FAIL: ASR final rodou {len(fake_asr.final_s)}x para {len(clips)} clipe(s)")
+        return 1
+    max_clip = float(test_cfg["moments"]["max_clip_s"])
+    if any(not 0 < d <= max_clip + 0.5 for d in fake_asr.final_s):
+        print(f"FAIL: ASR final recebeu audio fora do trecho do clipe: {fake_asr.final_s}")
+        return 1
+    print(
+        f"OK ASR em dois niveis: final so no clipe ({', '.join(f'{d:.1f}s' for d in fake_asr.final_s)})"
+    )
 
     for c in clips:
         p = Path(c["path"])
