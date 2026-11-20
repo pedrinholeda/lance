@@ -9,14 +9,66 @@ import numpy as np
 from .util import log
 
 
-def _robust_z(x: np.ndarray) -> np.ndarray:
+def _center_scale(x: np.ndarray) -> tuple[float, float]:
+    """Mediana e escala robusta (MAD normalizado; desvio padrao se o MAD zera)."""
+    x = np.asarray(x, dtype=np.float64)
+    med = float(np.median(x))
+    mad = float(np.median(np.abs(x - med)))
+    scale = 1.4826 * mad if mad > 1e-9 else float(np.std(x) or 1.0)
+    return med, scale
+
+
+def _robust_z(
+    x: np.ndarray, ref: tuple[float, float] | None = None, min_scale: float = 0.0
+) -> np.ndarray:
+    """z robusto contra a propria serie ou contra uma referencia (mediana, escala).
+
+    min_scale e o piso da escala: sem ele, numa live calma meio dB de ruido vira z alto
+    so porque o MAD e minusculo.
+    """
     x = np.asarray(x, dtype=np.float64)
     if x.size == 0:
         return x
-    med = np.median(x)
-    mad = np.median(np.abs(x - med))
-    scale = 1.4826 * mad if mad > 1e-9 else (np.std(x) or 1.0)
+    med, scale = ref if ref else _center_scale(x)
+    scale = max(scale, min_scale, 1e-9)
     return np.clip((x - med) / scale, -4.0, 8.0)
+
+
+class Baseline:
+    """Referencia longa por live: os ultimos N segundos de volume e fluxo.
+
+    A janela de analise tem ~60s; comparar so com ela faz qualquer janela ter "picos".
+    Guarda um valor por segundo de relogio, entao janelas sobrepostas nao contam duas
+    vezes.
+    """
+
+    def __init__(self, seconds: int = 1200, min_seconds: int = 180):
+        self.seconds = int(seconds)
+        self.min_seconds = int(min_seconds)
+        self._loud: dict[int, float] = {}
+        self._flux: dict[int, float] = {}
+
+    def __len__(self) -> int:
+        return len(self._loud)
+
+    def update(self, start_wall: float, audio: dict[str, Any]) -> None:
+        base = int(round(start_wall))
+        for i, (loud, flux) in enumerate(zip(audio["loud_db"], audio["flux"])):
+            self._loud[base + i] = float(loud)
+            self._flux[base + i] = float(flux)
+        newest = max(self._loud)
+        for key in [k for k in self._loud if k <= newest - self.seconds]:
+            del self._loud[key]
+            del self._flux[key]
+
+    def refs(self) -> dict[str, tuple[float, float]] | None:
+        """(mediana, escala) de volume e fluxo, ou None enquanto o historico e curto."""
+        if len(self._loud) < self.min_seconds:
+            return None
+        return {
+            "loud": _center_scale(np.fromiter(self._loud.values(), dtype=np.float64)),
+            "flux": _center_scale(np.fromiter(self._flux.values(), dtype=np.float64)),
+        }
 
 
 def _smooth(x: np.ndarray, k: int = 3) -> np.ndarray:
@@ -30,10 +82,16 @@ def score_series(
     audio: dict[str, Any],
     chat: dict[str, Any] | None,
     weights: dict[str, float],
+    refs: dict[str, tuple[float, float]] | None = None,
+    loud_min_scale_db: float = 1.5,
 ) -> dict[str, np.ndarray]:
+    """refs: referencia longa da live (Baseline.refs); sem ela, a propria janela."""
     seconds = audio["seconds"]
-    loud = _robust_z(audio["loud_db"])
-    flux = _robust_z(audio["flux"])
+    refs = refs or {}
+    loud = _robust_z(audio["loud_db"], refs.get("loud"), loud_min_scale_db)
+    flux_ref = refs.get("flux")
+    flux_floor = 0.1 * abs(flux_ref[0] if flux_ref else float(np.median(audio["flux"])))
+    flux = _robust_z(audio["flux"], flux_ref, flux_floor)
 
     total = weights.get("loudness", 1.0) * loud + weights.get("flux", 0.7) * flux
     parts = {"loudness": loud, "flux": flux}
