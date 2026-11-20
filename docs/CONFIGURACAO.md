@@ -61,6 +61,9 @@ Limiares, vídeo, marca e publicação valem no próximo ciclo. Modelo de ASR ou
 |---|---|---|
 | `moments.peak_z` | 1.3 | limiar do gate. Mais alto = menos candidatos (e menos custo) |
 | `moments.min_sep_s` | 45 | distância mínima entre dois candidatos |
+| `moments.baseline_s` | 1200 | quanto da live serve de referência para o z dos picos (20 min) |
+| `moments.baseline_min_s` | 180 | antes disso, a referência é só a janela de 60s |
+| `moments.loud_min_scale_db` | 1.5 | variação de volume menor que isso conta como ruído |
 | `moments.weights` | loudness 1.0, flux 0.7, chat 1.3 | peso de cada sinal no score |
 | `live.window_s` | 60 | janela de análise. Não desça de `pre_roll + post_roll + cycle` |
 | `live.cycle_s` | 20 | intervalo entre análises |
@@ -74,6 +77,12 @@ para cobrir o buraco, até `live.max_catchup_s`. Atraso maior que isso, como uma
 ficou parada, pula o trecho mais antigo e avisa no log, para não reprocessar buffer velho
 nem gastar API com ele. Em live movimentada isso significa mais candidatos avaliados do que
 antes, porque antes uma parte deles nunca era vista.
+
+**Referência longa.** O z de cada segundo compara com os últimos 20 minutos da live, não
+só com a janela de 60s. Antes, toda janela tinha "picos" relativos a ela mesma, e ruído de
+live calma virava candidato (e custo de ASR e juiz). Nos 3 primeiros minutos de uma live
+ainda não há histórico e vale a janela. Trocar de jogo ou de cena muda a média; ela se
+ajusta em alguns minutos.
 
 Ajuste fino para lançamento grande (o README original foi escrito pensando no GTA VI):
 
