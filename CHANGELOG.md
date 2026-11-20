@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.5.0](https://github.com/pedrinholeda/lance/compare/v0.4.0...v0.5.0) (2026-11-20)
+
+
+### Novidades
+
+* **cli:** comando editar e edicao no selftest ([e1e49f4](https://github.com/pedrinholeda/lance/commit/e1e49f452828f37132ac8484f0c247f12e538c9b))
+* **edit:** trocar gancho e chamada de um clipe pronto ([d9de285](https://github.com/pedrinholeda/lance/commit/d9de28534030842e1e7e764a05b432da565b7029))
+* **painel:** botao editar frases no clipe ([946ced2](https://github.com/pedrinholeda/lance/commit/946ced26ba268ab0ed553457ebfcf50cdbf8735b))
+
+
+### Correções
+
+* **chat:** chat do Twitch caia a cada mensagem no Python 3.13 ([de83a83](https://github.com/pedrinholeda/lance/commit/de83a8331ce10f10153f2a164574e0a0a4e6b086))
+* **legenda:** fala de antes do corte, risos e cartoes sobrepostos ([3ac0037](https://github.com/pedrinholeda/lance/commit/3ac0037d5b9f632998d4f475b0da04c4cab5d8ec))
+
+
+### Documentação
+
+* correcoes da legenda ([1b8602a](https://github.com/pedrinholeda/lance/commit/1b8602afd4438a1700cf841cb0e98817cf85aba6))
+* editar gancho e chamada de um clipe ([fc14123](https://github.com/pedrinholeda/lance/commit/fc141238f429144258fdc9bb66da25c13ecb83fc))
+
 ## [0.4.0](https://github.com/pedrinholeda/lance/compare/v0.3.0...v0.4.0) (2026-11-20)
 
 
