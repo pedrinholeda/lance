@@ -120,6 +120,8 @@ DEFAULTS: dict[str, Any] = {
         "stack_brand_top": True,
         # tira "[risos]", "(musica)" e afins da legenda (o juiz ainda le)
         "caption_drop_events": True,
+        # legenda num idioma so: traduz (LLM barato) a fala de outro idioma no clipe aprovado
+        "caption_one_language": True,
         # guarda o trecho limpo (.src.mp4) para trocar gancho e chamada depois
         "keep_source": True,
     },
@@ -133,7 +135,15 @@ DEFAULTS: dict[str, Any] = {
         "max_attempts": 5,
         "retry_minutes": 5,
     },
-    "templates": {"default": {}},
+    # estilos prontos de video e legenda; cada live escolhe um (painel: opcoes da live)
+    "templates": {
+        "default": {},
+        "palavra-grande": {"render": {"karaoke_words": 1, "karaoke_size": 130}},
+        "destaque-verde": {"render": {"karaoke_accent": "&H0066FF00"}},
+        "frase-inteira": {
+            "render": {"karaoke_words": 6, "karaoke_size": 72, "karaoke_accent": "&H00FFFFFF"}
+        },
+    },
     "maintenance": {
         "enabled": True,
         "clip_retention_days": 30,

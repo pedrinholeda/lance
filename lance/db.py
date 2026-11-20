@@ -94,6 +94,10 @@ class DB:
             scols = {r[1] for r in c.execute("PRAGMA table_info(streams)")}
             if "template" not in scols:
                 c.execute("ALTER TABLE streams ADD COLUMN template TEXT")
+            # idioma falado na live e idioma da legenda; vazio = o do config
+            for col in ("spoken_lang", "caption_lang"):
+                if col not in scols:
+                    c.execute(f"ALTER TABLE streams ADD COLUMN {col} TEXT")
 
     def conn(self) -> sqlite3.Connection:
         c = getattr(self._local, "conn", None)
@@ -118,6 +122,15 @@ class DB:
         )
         row = c.execute("SELECT id FROM streams WHERE slug=?", (slug,)).fetchone()
         return int(row["id"])
+
+    def set_stream_options(self, slug: str, **opts: str | None) -> None:
+        """Idioma falado, idioma da legenda e template de uma live. Vazio volta ao padrao."""
+        allowed = {"spoken_lang", "caption_lang", "template"}
+        extra = set(opts) - allowed
+        if extra:
+            raise ValueError(f"opcao desconhecida: {', '.join(sorted(extra))}")
+        for col, value in opts.items():
+            self.conn().execute(f"UPDATE streams SET {col}=? WHERE slug=?", ((value or None), slug))
 
     def set_template(self, slug: str, template: str | None) -> None:
         self.conn().execute("UPDATE streams SET template=? WHERE slug=?", (template or None, slug))

@@ -177,6 +177,46 @@ cai para legenda por frase inteira.
 `asr.keyterms` enviesa o reconhecimento para nomes e gírias ("GTA", "Trevor",
 "Los Santos"). Se o provedor não aceitar, a chamada é refeita sem.
 
+### Idioma e estilo de cada live
+
+Ao cadastrar uma live no painel, antes de ela começar a ser analisada, abre uma janela com:
+
+- **a live fala em**: português, inglês ou espanhol. É o idioma passado para a transcrição
+  daquela live; vazio usa `asr.language`. Uma live em inglês e outra em português rodam
+  juntas no mesmo processo.
+- **legenda em**: "igual à live" ou outro idioma; diferente da live, a legenda sai
+  traduzida (abaixo).
+- **estilo**: um dos templates (abaixo). Vêm quatro prontos: `default` (2–3 palavras, a
+  falada em amarelo), `palavra-grande` (uma palavra por vez, grande), `destaque-verde` e
+  `frase-inteira` (frase toda, menor, sem destaque).
+
+Dá para trocar depois no botão **opções** do cartão da live; vale no próximo ciclo. Pela
+linha de comando:
+
+```bash
+python lance.py add --url https://www.twitch.tv/ishowspeed --idioma en --legenda pt --template palavra-grande
+```
+
+### Legenda num idioma só
+
+A transcrição pega tudo o que se ouve: numa live em português de um jogo em inglês, a fala
+do jogo entra em inglês no meio da legenda. No clipe aprovado, um passo final deixa a
+legenda toda no idioma escolhido para a live:
+
+- fala em outro idioma é **traduzida** (live do Speed em inglês com legenda em português,
+  ou a fala do jogo no meio de uma live brasileira);
+- ruído e fala do jogo que não acrescenta nada **saem**;
+- fala que já estava no idioma fica igual, com o tempo de cada palavra.
+
+É uma chamada ao LLM barato (o mesmo da copy) por clipe aprovado, e só quando precisa:
+numa live brasileira sem fala estrangeira no trecho, não chama. Custou ~US$ 0,00006 num
+clipe de 21s. Se o LLM falhar, o clipe sai com a legenda como veio. `render.caption_one_language:
+false` desliga.
+
+Fala traduzida não tem o tempo de cada palavra, porque a ordem muda: as palavras são
+espalhadas pela duração da fala, e o destaque anda num ritmo regular dentro de cada frase.
+Legenda queimada no próprio jogo (a do vídeo) continua lá.
+
 ### Fim do clipe
 
 O clipe não acaba mais num corte seco:
@@ -340,4 +380,6 @@ No painel: *configurações → limpeza de disco*.
 ## Templates por canal
 
 `templates` no `config.json` guarda variações de render e marca (logo, @, cores, posição
-da facecam). Cada live usa o template escolhido no painel; sem escolha, usa `default`.
+da facecam). Cada live usa o template escolhido no painel (opções da live); sem escolha, usa `default`.
+Os quatro estilos prontos de legenda (`palavra-grande`, `destaque-verde`, `frase-inteira`)
+são templates como os outros: dá para editar ou criar novos em Configurações.

@@ -92,20 +92,26 @@ class ASR:
         """Triagem barata e cadeia final diferentes: o clipe aprovado e retranscrito."""
         return bool(self.triage_chain and self.chain)
 
-    def triage(self, wav: Path) -> dict[str, Any] | None:
-        """Janela do candidato: cadeia de triagem, ou a final quando nao ha triagem."""
-        result = self._run(self.triage_chain or self.chain, wav)
+    def triage(self, wav: Path, language: str | None = None) -> dict[str, Any] | None:
+        """Janela do candidato: cadeia de triagem, ou a final quando nao ha triagem.
+
+        language vence asr.language: cada live diz o idioma em que fala.
+        """
+        result = self._run(self.triage_chain or self.chain, wav, language)
         if result:
             result["tier"] = "triage" if self.triage_chain else "final"
         return result
 
-    def transcribe(self, wav: Path) -> dict[str, Any] | None:
-        result = self._run(self.chain, wav)
+    def transcribe(self, wav: Path, language: str | None = None) -> dict[str, Any] | None:
+        result = self._run(self.chain, wav, language)
         if result:
             result["tier"] = "final"
         return result
 
-    def _run(self, chain: list[str], wav: Path) -> dict[str, Any] | None:
+    def _run(
+        self, chain: list[str], wav: Path, language: str | None = None
+    ) -> dict[str, Any] | None:
+        lang = language or self.language
         now = time.time()
         for name in chain:
             if self._down.get(name, 0) > now:
@@ -113,9 +119,9 @@ class ASR:
             try:
                 spec = endpoint_for(name, self.cfg)
                 result = (
-                    self._local_transcribe(wav)
+                    self._local_transcribe(wav, lang)
                     if name == "local"
-                    else self._remote(wav, spec or ENDPOINTS[name])
+                    else self._remote(wav, spec or ENDPOINTS[name], lang)
                 )
                 if result:
                     result["backend"] = name
@@ -126,7 +132,9 @@ class ASR:
         return None
 
     # -- remoto --------------------------------------------------------
-    def _remote(self, wav: Path, spec: dict[str, str]) -> dict[str, Any] | None:
+    def _remote(
+        self, wav: Path, spec: dict[str, str], language: str | None = None
+    ) -> dict[str, Any] | None:
         key = os.environ.get(spec["key_env"], "")
         base: list[tuple[str, str]] = [
             ("model", spec["model"]),
@@ -134,8 +142,8 @@ class ASR:
             ("temperature", "0"),
             ("timestamp_granularities[]", "word"),
         ]
-        if self.language:
-            base.append(("language", self.language))
+        if language:
+            base.append(("language", language))
 
         keyterms = [t for t in (self.cfg.get("keyterms") or []) if t][:50]
         last: Exception | None = None
@@ -166,7 +174,7 @@ class ASR:
         raise last or RuntimeError("asr falhou")
 
     # -- local ---------------------------------------------------------
-    def _local_transcribe(self, wav: Path) -> dict[str, Any] | None:
+    def _local_transcribe(self, wav: Path, language: str | None = None) -> dict[str, Any] | None:
         from faster_whisper import WhisperModel
 
         if self._local is None:
@@ -177,7 +185,7 @@ class ASR:
             )
         segments, _info = self._local.transcribe(
             str(wav),
-            language=self.language,
+            language=language,
             word_timestamps=True,
             vad_filter=True,
         )
@@ -198,7 +206,7 @@ class ASR:
             )
         if not out:
             return None
-        return {"text": " ".join(texts), "segments": out, "language": self.language}
+        return {"text": " ".join(texts), "segments": out, "language": language}
 
 
 def _wav_duration(path: Path) -> float:
