@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/pedrinholeda/lance/compare/v0.2.1...v0.3.0) (2026-11-20)
+
+
+### Novidades
+
+* **branding:** no empilhado, @ e chamada no alto da webcam ([341e9c2](https://github.com/pedrinholeda/lance/commit/341e9c2f3f158bf89fbaed088a225b845cfc730b))
+* **render:** empilhado usa a caixa inteira da webcam ([3c844d8](https://github.com/pedrinholeda/lance/commit/3c844d848bea4c4ecc4081b93a3d09791d59ae9d))
+
+
+### Documentação
+
+* caixa da webcam e chamada no topo do empilhado ([c3a7324](https://github.com/pedrinholeda/lance/commit/c3a732452cddf256fe45e1ce629e4d6f4a5eacfb))
+
 ## [0.2.1](https://github.com/pedrinholeda/lance/compare/v0.2.0...v0.2.1) (2026-11-20)
 
 
