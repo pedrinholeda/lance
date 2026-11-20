@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.6.0](https://github.com/pedrinholeda/lance/compare/v0.5.0...v0.6.0) (2026-11-20)
+
+
+### Novidades
+
+* **asr:** idioma por chamada, para cada live usar o seu ([4a75d07](https://github.com/pedrinholeda/lance/commit/4a75d07a38377ac4d9b14b7b96e3eca73d0c1eb1))
+* **corte:** corte curto ganha o setup antes do pico ([90ba39c](https://github.com/pedrinholeda/lance/commit/90ba39c06c55f8eba2c279d2cc67902366581ba5))
+* **corte:** juiz ve 35s antes do pico e clipe de 20 a 45s ([da82bf8](https://github.com/pedrinholeda/lance/commit/da82bf8305dffe1c3dac941fdc291e26d0d73507))
+* **corte:** respiro de 1s depois da ultima fala ([c188945](https://github.com/pedrinholeda/lance/commit/c188945505441d40faf9001895e1aa8449750806))
+* **legenda:** clipe aprovado sai com a legenda num idioma so ([937dba5](https://github.com/pedrinholeda/lance/commit/937dba5cc1ce391b62194e2a6d17b60ad9d954f5))
+* **legenda:** passar a legenda para um idioma so ([64ce9f0](https://github.com/pedrinholeda/lance/commit/64ce9f07cef6dc0c5154aa04f2ff77a0c0337b7d))
+* **live:** idioma falado, idioma da legenda e template por live ([a34168b](https://github.com/pedrinholeda/lance/commit/a34168b7c1cabd692447c297904637b6bb56fb87))
+* **painel:** clipe manda a chamada guardada e o que esta ligado ([573c390](https://github.com/pedrinholeda/lance/commit/573c39049fd4ff1979df2c8b9219d228a1f1b515))
+* **painel:** editor de gancho e chamada no cartao do clipe ([9db37ef](https://github.com/pedrinholeda/lance/commit/9db37efef05c4adb0f5752713b107b8620da4d0e))
+* **painel:** janela de idioma e estilo ao cadastrar uma live ([bd9b4e4](https://github.com/pedrinholeda/lance/commit/bd9b4e444760a56a9256993493f3d7aaa25e680f))
+* **render:** fim com fade e cartao da chamada ([f87f9df](https://github.com/pedrinholeda/lance/commit/f87f9df0da94a411a049e2f7623769893e8b4f09))
+* **render:** quatro estilos prontos de legenda ([df9bf3f](https://github.com/pedrinholeda/lance/commit/df9bf3f048d584871d261016c30d809b7d1bd863))
+
+
+### Documentação
+
+* contexto maior e duracao do corte ([76605e3](https://github.com/pedrinholeda/lance/commit/76605e338dec1022b1d262c2438cd51423dd57b4))
+* editor de frases no painel ([8969e8c](https://github.com/pedrinholeda/lance/commit/8969e8c0b081d0d6038ca09c714b08457adc4d9c))
+* fim do clipe ([29dbd9b](https://github.com/pedrinholeda/lance/commit/29dbd9b9dacc6f74ede165d6edbc139e10ca1b53))
+* idioma e estilo de cada live ([b0c810a](https://github.com/pedrinholeda/lance/commit/b0c810ae8a132f8bab0c692a45ae1086cba437b8))
+* legenda num idioma so ([7e4bba2](https://github.com/pedrinholeda/lance/commit/7e4bba27aede4bef4bd0eb54ee2fdcb9c6606bfc))
+* **roadmap:** ideias do levantamento de ferramentas parecidas ([6373f5b](https://github.com/pedrinholeda/lance/commit/6373f5bb6693fd752b1b23edd1f62f72cd604de8))
+
 ## [0.5.0](https://github.com/pedrinholeda/lance/compare/v0.4.0...v0.5.0) (2026-11-20)
 
 
