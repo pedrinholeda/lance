@@ -96,15 +96,14 @@ em traço, 16px, nunca emoji.
 
 ### Montagem do corte: o que o render já faz e o que é novo
 
-Já existe no `render.py` (só precisa de interface): layouts `pip`, `face` e `game`; webcam
+Já existe no `render.py` (só precisa de interface): layouts **empilhado** (padrão para
+"jogo + reação", com divisão ajustável e legenda na divisão), `pip`, `face` e `game`; webcam
 nos 4 cantos com tamanho, deslocamento e borda; barras desfocadas ou zoom que segue o
 movimento; legenda karaokê com palavras por vez, tamanho, altura, cor e fonte; gancho com
 contorno e tamanho; @, logo e chamada.
 
 Marcado como **novo** no protótipo, e que vira trabalho no render:
 
-- layout **empilhado** (webcam em cima, jogo embaixo, divisão de 30%, 40% ou metade): o
-  formato mais comum de corte de game, e o que mais muda a cara do clipe;
 - webcam em **círculo**;
 - estilos de legenda **caixa**, **contorno grosso** e **discreta**;
 - gancho em **caixa** ou **faixa**, e a **duração** do gancho (hoje fixa em 6s);
