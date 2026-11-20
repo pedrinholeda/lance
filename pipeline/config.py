@@ -38,6 +38,9 @@ DEFAULTS: dict[str, Any] = {
     "asr": {
         "language": "pt",
         "chain": ["openrouter", "groq", "openai", "local"],
+        # triagem barata da janela de todo candidato; a cadeia acima so no clipe aprovado.
+        # Sem chave de nenhum destes, tudo vai na cadeia acima (um nivel so).
+        "triage_chain": ["groq"],
         "models": {
             "openrouter": "elevenlabs/scribe-v2",
             "groq": "whisper-large-v3-turbo",

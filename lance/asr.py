@@ -1,4 +1,9 @@
-"""Transcricao (ASR) plugavel: groq -> openai -> local (faster-whisper)."""
+"""Transcricao (ASR) plugavel, em dois niveis.
+
+Triagem (asr.triage_chain, barata: Groq) le a janela de todo candidato; final
+(asr.chain, Scribe) so o trecho do clipe aprovado, para a legenda. Sem backend de
+triagem usavel, tudo vai na cadeia final, como antes.
+"""
 
 from __future__ import annotations
 
@@ -53,9 +58,17 @@ class ASR:
         self.chain = [
             name for name in cfg.get("chain", ["groq", "openai", "local"]) if self._usable(name)
         ]
+        triage = [n for n in (cfg.get("triage_chain") or []) if self._usable(n)]
+        # triagem igual a final nao economiza nada: seria transcrever duas vezes
+        self.triage_chain = triage if triage and triage[:1] != self.chain[:1] else []
         self._down: dict[str, float] = {}
         self._local = None
-        if self.chain:
+        if self.triage_chain:
+            log(
+                f"[asr] triagem: {' -> '.join(self.triage_chain)}; "
+                f"clipe aprovado: {' -> '.join(self.chain) or 'mesma da triagem'}"
+            )
+        elif self.chain:
             log(f"[asr] cadeia: {' -> '.join(self.chain)}")
         else:
             log("[asr] nenhum backend configurado -> clipes sem transcricao/legenda")
@@ -72,11 +85,29 @@ class ASR:
         return bool(spec and os.environ.get(spec["key_env"]))
 
     def __bool__(self) -> bool:
-        return bool(self.chain)
+        return bool(self.chain or self.triage_chain)
+
+    @property
+    def two_tier(self) -> bool:
+        """Triagem barata e cadeia final diferentes: o clipe aprovado e retranscrito."""
+        return bool(self.triage_chain and self.chain)
+
+    def triage(self, wav: Path) -> dict[str, Any] | None:
+        """Janela do candidato: cadeia de triagem, ou a final quando nao ha triagem."""
+        result = self._run(self.triage_chain or self.chain, wav)
+        if result:
+            result["tier"] = "triage" if self.triage_chain else "final"
+        return result
 
     def transcribe(self, wav: Path) -> dict[str, Any] | None:
+        result = self._run(self.chain, wav)
+        if result:
+            result["tier"] = "final"
+        return result
+
+    def _run(self, chain: list[str], wav: Path) -> dict[str, Any] | None:
         now = time.time()
-        for name in self.chain:
+        for name in chain:
             if self._down.get(name, 0) > now:
                 continue
             try:
