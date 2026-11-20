@@ -79,7 +79,7 @@ class TwitchIRC(threading.Thread):
                     buf += chunk
                     while b"\r\n" in buf:
                         line, buf = buf.split(b"\r\n", 1)
-                        self._handle(line.decode("utf-8", "replace"))
+                        self._on_line(line.decode("utf-8", "replace"))
             except Exception as exc:
                 self.connected = False
                 self.last_error = f"{exc.__class__.__name__}: {exc}"
@@ -93,7 +93,7 @@ class TwitchIRC(threading.Thread):
                 self.stop.wait(backoff)
                 backoff = min(30.0, backoff * 1.8)
 
-    def _handle(self, line: str) -> None:
+    def _on_line(self, line: str) -> None:
         if line.startswith("PING"):
             self._send("PONG :tmi.twitch.tv")
             return
