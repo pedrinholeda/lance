@@ -116,10 +116,12 @@ Feche e reabra o terminal depois de instalar, para entrar no PATH.
 python lance.py add --url https://www.twitch.tv/canal1
 python lance.py run                 # todas as lives ativas
 python lance.py serve               # painel em http://127.0.0.1:8787
+python lance.py editar 15 --gancho "O NPC SURTOU" --sem-chamada   # refaz o clipe #15
 ```
 
 Os clipes saem em `out/AAAA-MM-DD/<live>/<live>_HHMMSS_<nota>.mp4`, com um `.txt` (título,
-legenda e hashtags) e um `.json` (metadados) ao lado.
+legenda e hashtags), um `.json` (metadados) e o trecho limpo `.src.mp4` ao lado, que deixa
+trocar o gancho e a chamada depois.
 
 | comando | faz |
 |---|---|
@@ -127,6 +129,7 @@ legenda e hashtags) e um `.json` (metadados) ao lado.
 | `run [--only live] [--minutes N]` | roda o supervisor |
 | `serve [--host 0.0.0.0]` | painel web |
 | `clips` | lista o que saiu |
+| `editar ID [--gancho T] [--chamada T] [--sem-chamada]` | troca as frases e refaz o clipe |
 | `publish --clip ID` · `queue [--drain]` | publica e mostra a fila do YouTube |
 | `facecam live` | testa a detecção da facecam |
 | `purge [--dry-run]` | limpeza de disco |

@@ -174,6 +174,24 @@ cai para legenda por frase inteira.
 `asr.keyterms` enviesa o reconhecimento para nomes e gírias ("GTA", "Trevor",
 "Los Santos"). Se o provedor não aceitar, a chamada é refeita sem.
 
+### Trocar o gancho e a chamada de um clipe
+
+Cada clipe guarda ao lado do `.mp4` o trecho limpo, sem legenda nem marca (`.src.mp4`), e
+o que o render usou. Dá para trocar o gancho, tirar ou pôr a chamada de baixo ("SEGUE
+AÍ") e refazer o vídeo em segundos, sem gastar API:
+
+```bash
+python lance.py editar 15 --gancho "O NPC SURTOU"
+python lance.py editar 15 --chamada "segue aí"   # liga e troca o texto
+python lance.py editar 15 --sem-chamada          # tira
+python lance.py editar 15 --sem-gancho
+```
+
+No painel, o botão **editar frases** do clipe faz o mesmo (campo vazio tira a frase).
+Clipe já publicado não é editado. A fonte ocupa ~1 MB por segundo de clipe e sai junto
+com ele na limpeza automática. `render.keep_source: false` desliga, e aí não há edição.
+A chamada padrão de todo clipe continua em `branding.cta` (vazio = sem chamada).
+
 ## Modelos e como trocar
 
 | papel | padrão | onde trocar |

@@ -102,7 +102,9 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Protótipo navegável das 8 telas e `docs/DESIGN.md`
 - [ ] Backend: candidatos em tabela própria (hoje o painel lê do texto do log)
 - [ ] Backend: série do sinal por live e eventos por SSE
-- [ ] Backend: status de revisão no clipe; editar título, gancho, layout e corte com re-render
+- [x] Editar gancho e chamada de um clipe pronto com re-render (`lance.py editar`, botão no
+      painel atual), a partir da fonte limpa guardada ao lado do clipe
+- [ ] Backend: status de revisão no clipe; editar título, layout e corte com re-render
 - [ ] Backend: chave de API só de escrita (salvar, testar, mostrar só o fim)
 - [ ] `web/` com React + Vite + TS + Tailwind + TanStack Query, servido pelo `server.py`
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
