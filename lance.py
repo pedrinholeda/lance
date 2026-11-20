@@ -307,6 +307,30 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
         size_mb = p.stat().st_size / 1e6 if p.exists() else 0
         print(f"OK clipe: {p.name}  {size_mb:.1f} MB  score {c['score']}")
         print(f"   {p}")
+
+    # empilhado com uma facecam falsa (canto superior direito do video sintetico): o
+    # filtro so e exercitado de verdade aqui, com o ffmpeg rodando
+    from pipeline.render import probe_size, render_clip
+
+    stacked = base / "out" / "empilhado.mp4"
+    fake_face = {"x": 980, "y": 20, "w": 280, "h": 280, "source_w": 1280, "source_h": 720}
+    render_clip(
+        src,
+        14.0,
+        22.0,
+        stacked,
+        test_cfg["render"],
+        stub,
+        "TESTE EMPILHADO",
+        branding=test_cfg["branding"],
+        layout="stack",
+        face=fake_face,
+    )
+    size = probe_size(stacked) if stacked.exists() else None
+    if size != (int(test_cfg["render"]["width"]), int(test_cfg["render"]["height"])):
+        print(f"FAIL: empilhado saiu com tamanho {size}")
+        return 1
+    print(f"OK empilhado: {stacked.name}  {size[0]}x{size[1]}")
     print("selftest passou")
     return 0
 

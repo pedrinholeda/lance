@@ -125,7 +125,12 @@ def preview_png(
     out_dir.mkdir(parents=True, exist_ok=True)
     png = out_dir / f"{key}.png"
     try:
-        face = cached_face if (cached_face and layout in ("pip", "face")) else None
+        from pipeline.render import resolve_layout
+
+        chosen = layout if layout in ("pip", "face", "game", "stack") else "pip"
+        face = cached_face if (cached_face and chosen != "game") else None
+        # mesma regra do worker: "pip" vira empilhado quando o template pede
+        final = resolve_layout(chosen, face, render_cfg)
 
         render_still(
             source,
@@ -135,8 +140,8 @@ def preview_png(
             _stub_transcript(),
             hook,
             branding=brand_cfg,
-            layout=layout if layout in ("pip", "face", "game") else "pip",
-            face=face if (face and layout in ("pip", "face")) else None,
+            layout=final,
+            face=face if final != "game" else None,
             focus_x=0.5,
         )
     except Exception as exc:

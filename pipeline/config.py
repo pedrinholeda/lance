@@ -96,6 +96,11 @@ DEFAULTS: dict[str, Any] = {
         "pip_offset_y": 400,
         "pip_margin": 44,
         "pip_border": 8,
+        # "jogo + reacao": stack (webcam em cima, jogo embaixo) ou pip (webcam num canto)
+        "cam_layout": "stack",
+        "stack_split": 0.4,
+        "stack_border": 6,
+        "stack_caption_at_seam": True,
     },
     "publish": {
         "auto": False,
