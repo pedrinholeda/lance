@@ -73,7 +73,7 @@ o que o Jev aprovou. É isso que deixa 5 lives em ~US$ 1,80/dia.
 | [`lance/prompts/`](../lance/prompts) | Prompt do LLM (`classify_system.txt`) e perguntas do Jev (`jev_gate.json`). |
 | [`lance/llm.py`](../lance/llm.py) | Roteador OpenAI-compatible/Anthropic com cooldown por provider e parse tolerante de JSON. |
 | [`lance/facecam.py`](../lance/facecam.py) | Acha a facecam (Jev ou YuNet), cacheia por live e confere em cada clipe aprovado. |
-| [`pipeline/render.py`](../pipeline/render.py), [`pipeline/motion.py`](../pipeline/motion.py) | Filtergraph do ffmpeg para os layouts `game`/`pip`/`face`, legenda ASS karaokê, gancho e marca; enquadramento por movimento no modo `crop`. |
+| [`pipeline/render.py`](../pipeline/render.py), [`pipeline/motion.py`](../pipeline/motion.py) | Filtergraph do ffmpeg para os layouts `stack` (empilhado)/`pip`/`face`/`game`, com `resolve_layout` decidindo o final pelo template; legenda ASS karaokê, gancho e marca; enquadramento por movimento no modo `crop`. |
 | [`lance/templates.py`](../lance/templates.py), [`lance/branding.py`](../lance/branding.py) | Perfis de render e marca por canal. |
 | [`lance/publish.py`](../lance/publish.py), [`lance/publish_youtube.py`](../lance/publish_youtube.py) | Fila com agendamento e retry exponencial; upload resumível e OAuth do YouTube. |
 | [`lance/db.py`](../lance/db.py) | SQLite em WAL, uma conexão por thread: lives, clipes, log, custo, fila. Migrações leves por `ALTER TABLE`. |

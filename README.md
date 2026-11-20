@@ -39,8 +39,9 @@ marca. Se você quiser, publica no YouTube.
 **Corta**
 - Vertical 1080x1920, com o corte ancorado no começo e no fim da fala
 - Legenda karaokê: 2–3 palavras por vez, a palavra falada acende
-- Facecam detectada sozinha e conferida em cada clipe; o modelo escolhe o layout
-  (`pip`, `face` ou `game`)
+- Facecam detectada sozinha e conferida em cada clipe; o modelo escolhe o layout:
+  **empilhado** (webcam em cima, jogo embaixo, o padrão), webcam num canto, só a reação ou
+  só o jogo
 - Logo, @ e chamada por canal, com templates
 
 **Publica**

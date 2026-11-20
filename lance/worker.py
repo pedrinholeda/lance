@@ -13,7 +13,7 @@ import numpy as np
 from pipeline import audio as audio_mod
 from pipeline import moments as moments_mod
 from pipeline.ingest import probe_duration
-from pipeline.render import make_thumb, probe_size, render_clip
+from pipeline.render import make_thumb, probe_size, render_clip, resolve_layout
 from pipeline.util import log, save_json
 
 from . import classify as classify_mod
@@ -379,6 +379,8 @@ def process_cycle(
                 if clip_face is None:
                     _log(db, slug, "warn", "facecam nao confirmada no clipe -> layout game")
                     layout = "game"
+        # "jogo + reacao" vira empilhado ou janela conforme o template (render.cam_layout)
+        layout = resolve_layout(layout, clip_face, render_cfg)
 
         out_v = out_dir or cfg.out_dir
         day = time.strftime("%Y-%m-%d", time.localtime(peak_wall))

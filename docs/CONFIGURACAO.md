@@ -124,15 +124,27 @@ redetecta no próprio trecho. Se nem isso achar, sai como `game`, nunca `pip` no
 
 O LLM escolhe o layout por clipe:
 
-| layout | quando | como fica |
+| o modelo escolhe | quando | como fica |
 |---|---|---|
-| `pip` | jogada + reação importam (padrão) | gameplay cheio + facecam ampliada no canto |
+| `pip` | jogada + reação importam (o mais comum) | conforme `render.cam_layout`, abaixo |
 | `face` | a reação é o conteúdo | zoom na face, fundo desfocado dela mesma |
 | `game` | rosto não acrescenta | só gameplay |
 
+"Jogada + reação" vira um de dois formatos, escolhidos no template por `render.cam_layout`:
+
+| `cam_layout` | como fica |
+|---|---|
+| `stack` (padrão) | **empilhado**: webcam em cima, jogo embaixo, cada um preenchendo a sua faixa, com uma faixa fina entre os dois e a legenda centrada na divisão |
+| `pip` | gameplay cheio + facecam ampliada num canto |
+
+Sem facecam confirmada no trecho, o clipe sai em `game`, qualquer que seja a escolha.
+
 Ajustes: `facecam.pad` se o recorte pegar jogo demais ou cortar a cabeça;
-`facecam.min_frame_hits` (0.3) se a detecção falhar com o streamer pouco visível;
-`render.pip_scale`, `pip_position` (`tr`,`tl`,`br`,`bl`) e `pip_offset_y` para posicionar.
+`facecam.min_frame_hits` (0.3) se a detecção falhar com o streamer pouco visível.
+Empilhado: `render.stack_split` (0.4, de 0.25 a 0.6) é quanto da altura vai para a webcam,
+`stack_border` (6px) a faixa entre as duas, `stack_caption_at_seam` (ligado) põe a legenda
+na divisão. Janela: `render.pip_scale`, `pip_position` (`tr`,`tl`,`br`,`bl`) e
+`pip_offset_y`.
 
 ```bash
 python lance.py facecam canal1              # testa no buffer da live

@@ -94,7 +94,8 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 
 O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que existe.
 
-- [ ] Layout empilhado (webcam em cima, jogo embaixo; divisão de 30%, 40% ou metade)
+- [x] Layout empilhado (webcam em cima, jogo embaixo, divisão ajustável, legenda na
+      divisão), padrão para "jogo + reação" por `render.cam_layout`
 - [ ] Webcam em círculo
 - [ ] Estilos de legenda: caixa, contorno grosso, discreta
 - [ ] Gancho em caixa ou faixa e duração configurável (hoje fixa em 6s)

@@ -344,6 +344,8 @@ LIMITS: dict[str, tuple[float, float]] = {
     "render.blur_sigma": (0, 60),
     "render.pip_scale": (0.15, 0.6),
     "render.pip_offset_y": (0, 1200),
+    "render.stack_split": (0.25, 0.6),
+    "render.stack_border": (0, 20),
     "branding.logo_width": (60, 600),
     "publish.auto_min_score": (0, 10),
     "maintenance.clip_retention_days": (1, 3650),
@@ -373,6 +375,7 @@ def _sanitize_config(data: dict) -> dict:
     enums = {
         ("render", "mode"): {"pad_blur", "crop"},
         ("render", "pip_position"): {"tl", "tr", "bl", "br"},
+        ("render", "cam_layout"): {"stack", "pip"},
         ("branding", "logo_position"): {"tl", "tr", "bl", "br"},
         ("publish", "privacy"): {"public", "unlisted", "private"},
         ("classify", "mode"): {"cascade", "llm", "jev"},

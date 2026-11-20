@@ -299,6 +299,77 @@ def _pip_chain(cfg: dict[str, Any], face: dict[str, Any]) -> str:
     )
 
 
+def stack_geometry(cfg: dict[str, Any]) -> tuple[int, int, int]:
+    """(altura da webcam, faixa entre as duas, altura do jogo), somando a altura do video."""
+    h = int(cfg["height"])
+    split = min(0.6, max(0.25, float(cfg.get("stack_split", 0.4))))
+    top = int(h * split)
+    top -= top % 2
+    border = max(0, int(cfg.get("stack_border", 6)))
+    border -= border % 2
+    return top, border, h - top - border
+
+
+def _stack_chain(cfg: dict[str, Any], face: dict[str, Any]) -> str:
+    """Empilhado: webcam em cima, jogo embaixo, cada um preenchendo a sua faixa.
+
+    O formato mais comum de corte de jogo: a reacao fica grande e o jogo nao encolhe
+    para o meio da tela entre barras desfocadas. A webcam original dentro do jogo e
+    desfocada, como no pip, para nao aparecer duas vezes.
+    """
+    w = int(cfg["width"])
+    top, border, bottom = stack_geometry(cfg)
+    blur = int(cfg.get("face_patch_blur", 18))
+    focus = min(0.95, max(0.05, float(cfg.get("focus_x", 0.5))))
+    fx, fy, fside = _face_box(face)
+    cam = (
+        f"[sa]crop={fside}:{fside}:{fx}:{fy},scale={w}:{w}:flags=lanczos,"
+        f"crop={w}:{top}:0:({w}-{top})/2"
+    )
+    if border:
+        cam += f",pad={w}:{top + border}:0:0:color=white@1"
+    return (
+        f"[0:v]{_fps_prefix(cfg)}split=3[sa][g1][g2];"
+        f"{cam}[cam];"
+        f"[g1]crop={fside}:{fside}:{fx}:{fy},gblur=sigma={blur}[bp];"
+        f"[g2][bp]overlay={fx}:{fy},scale=-2:{bottom},"
+        f"crop={w}:{bottom}:(iw-{w})*{focus}:0[game];"
+        f"[cam][game]vstack=inputs=2,setsar=1[v0]"
+    )
+
+
+def resolve_layout(chosen: str, face: dict[str, Any] | None, cfg: dict[str, Any]) -> str:
+    """Layout final do clipe.
+
+    O modelo escolhe pip (jogo e reacao importam), face ou game. Como mostrar "jogo e
+    reacao" e escolha do template: render.cam_layout = stack (empilhado) ou pip. Sem
+    facecam confirmada, sempre game.
+    """
+    if not face:
+        return "game"
+    if chosen == "pip" and str(cfg.get("cam_layout", "stack")) == "stack":
+        return "stack"
+    return chosen if chosen in ("pip", "face", "stack") else "game"
+
+
+def _caption_at_seam(cfg: dict[str, Any]) -> dict[str, Any]:
+    """No empilhado, a legenda fica centrada na divisao entre webcam e jogo (ASS mede a
+    margem a partir de baixo)."""
+    if not cfg.get("stack_caption_at_seam", True):
+        return cfg
+    h = int(cfg["height"])
+    top, border, _bottom = stack_geometry(cfg)
+    seam = top + border / 2
+    out = dict(cfg)
+    for size_key, margin_key in (
+        ("karaoke_size", "karaoke_margin_v"),
+        ("sub_size", "sub_margin_v"),
+    ):
+        size = float(cfg.get(size_key) or 80)
+        out[margin_key] = max(20, int(h - seam - size * 0.55))
+    return out
+
+
 def _video_chain(
     cfg: dict[str, Any], layout: str = "game", face: dict[str, Any] | None = None
 ) -> str:
@@ -306,6 +377,8 @@ def _video_chain(
         return _face_chain(cfg, face)
     if face and layout == "pip":
         return _pip_chain(cfg, face)
+    if face and layout == "stack":
+        return _stack_chain(cfg, face)
     return _game_chain(cfg)
 
 
@@ -328,6 +401,8 @@ def render_clip(
     if focus_x is not None:
         cfg = {**cfg, "focus_x": focus_x}
     filt = _video_chain(cfg, layout, face)
+    if layout == "stack" and face:
+        cfg = _caption_at_seam(cfg)
     if cfg.get("burn_subs", True):
         ass_path = out_path.with_suffix(".ass")
         ass_path.write_text(build_ass(transcript, hook, clip_len, cfg), encoding="utf-8")
@@ -399,6 +474,8 @@ def render_still(
     if focus_x is not None:
         cfg = {**cfg, "focus_x": focus_x}
     filt = _video_chain(cfg, layout, face)
+    if layout == "stack" and face:
+        cfg = _caption_at_seam(cfg)
     if cfg.get("burn_subs", True):
         ass_path = out_path.with_suffix(".ass")
         ass_path.write_text(build_ass(transcript, hook, 10.0, cfg), encoding="utf-8")
