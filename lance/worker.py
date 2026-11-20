@@ -150,6 +150,7 @@ def process_cycle(
     peak_z: float | None = None,
     min_score: float | None = None,
     recent: list[float] | None = None,
+    baseline: moments_mod.Baseline | None = None,
     force_keep: bool = False,
     transcript_stub: dict[str, Any] | None = None,
     face: dict[str, Any] | None = None,
@@ -215,7 +216,17 @@ def process_cycle(
     profile = audio_mod.analyze(samples)
 
     chat_snapshot = chat.snapshot(win_start_wall, secs) if chat else None
-    series = moments_mod.score_series(profile, chat_snapshot, moments_cfg["weights"])
+    refs = None
+    if baseline is not None:
+        baseline.update(win_start_wall, profile)
+        refs = baseline.refs()
+    series = moments_mod.score_series(
+        profile,
+        chat_snapshot,
+        moments_cfg["weights"],
+        refs=refs,
+        loud_min_scale_db=float(moments_cfg.get("loud_min_scale_db", 1.5)),
+    )
     peaks = moments_mod.pick_peaks(series, moments_cfg)
 
     min_clip = float(moments_cfg["min_clip_s"])
@@ -540,6 +551,10 @@ class StreamWorker(threading.Thread):
             keep_seconds=int(cfg["live"]["buffer_seconds"]),
         )
         self.recent: list[float] = []
+        mcfg = cfg["moments"]
+        self.baseline = moments_mod.Baseline(
+            int(mcfg.get("baseline_s", 1200)), int(mcfg.get("baseline_min_s", 180))
+        )
         # ate onde o buffer ja foi varrido atras de picos (tempo de parede)
         self.scan: dict[str, Any] = {"until": None}
         self.face_cache = FacecamCache(self.work, cfg["facecam"])
@@ -662,6 +677,7 @@ class StreamWorker(threading.Thread):
                     stream_id=int(self.row["id"]),
                     slug=self.slug,
                     recent=self.recent,
+                    baseline=self.baseline,
                     face_cache=self.face_cache,
                     template=self.template,
                     scan=self.scan,

@@ -27,6 +27,11 @@ DEFAULTS: dict[str, Any] = {
         "top_n": 10,
         "min_sep_s": 45,
         "peak_z": 1.3,
+        # referencia longa do z-score: ultimos 20 min da live (vale depois de 3 min)
+        "baseline_s": 1200,
+        "baseline_min_s": 180,
+        # piso da escala do volume: menos que isso de variacao e ruido, nao pico
+        "loud_min_scale_db": 1.5,
         "pre_roll_s": 10,
         "post_roll_s": 20,
         "context_pre_s": 12,
