@@ -231,7 +231,7 @@ O clipe não acaba mais num corte seco:
 
 O cartão só aparece com chamada: clipe sem chamada (ou com ela desligada no editor) acaba
 só com o fade. Enquanto o cartão está na tela, o @ e a chamada pequenos saem, para não
-repetir. Clipe com menos de 3s antes do cartão fica sem ele.
+repetir, e a legenda da fala para: a última palavra não fica por cima da chamada. Clipe com menos de 3s antes do cartão fica sem ele.
 
 ### Trocar o gancho e a chamada de um clipe
 

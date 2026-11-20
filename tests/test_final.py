@@ -55,3 +55,24 @@ def test_fim_deixa_um_respiro_depois_da_ultima_fala():
         {"start_s": 2.0, "end_s": 23.0}, transcript, 10, 24.5, 10, 45, tail_s=1.0
     )
     assert bounds["end"] == 24.5
+
+
+def test_legenda_some_quando_o_cartao_entra():
+    from pipeline.config import DEFAULTS
+    from pipeline.render import build_ass
+
+    cfg = dict(DEFAULTS["render"])
+    words = [
+        {"word": w, "start": t, "end": t + 0.4}
+        for w, t in (("um", 1.0), ("dois", 18.5), ("tres", 19.4), ("quatro", 19.8))
+    ]
+    transcript = {
+        "segments": [{"start": 1.0, "end": 20.2, "text": "um dois tres quatro", "words": words}]
+    }
+    ass = build_ass(transcript, "", 20.5, cfg, captions_until=end_card_start(BRAND, 20.5))
+    # cartao em 18.70: "tres" e "quatro" ficam de fora e nada passa de 18.70
+    assert "tres" not in ass and "quatro" not in ass
+    ends = [line.split(",")[2] for line in ass.splitlines() if line.startswith("Dialogue")]
+    assert max(ends) <= "0:00:18.70"
+    # sem cartao, vai ate o fim
+    assert "quatro" in build_ass(transcript, "", 20.5, cfg)
