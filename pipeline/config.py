@@ -101,6 +101,8 @@ DEFAULTS: dict[str, Any] = {
         "stack_split": 0.4,
         "stack_border": 6,
         "stack_caption_at_seam": True,
+        # no empilhado, @ e chamada no alto da webcam (fora da legenda do jogo)
+        "stack_brand_top": True,
     },
     "publish": {
         "auto": False,

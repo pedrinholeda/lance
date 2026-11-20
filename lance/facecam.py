@@ -499,6 +499,10 @@ def confirm(
                         "confirmed_frames": len(shots),
                     },
                 )
+                # o rosto confirmado no retangulo principal: a cam nao mudou de lugar,
+                # entao a caixa inteira (usada no empilhado) continua valendo
+                if cand is rect and rect.get("box"):
+                    best[1]["box"] = dict(rect["box"])
         return best[1] if best else None
     except Exception:
         return None
@@ -551,6 +555,8 @@ def detect_jev(video: Path, samples: int = 3) -> dict[str, Any] | None:
             return None
         return {
             **rect,
+            # caixa inteira da cam: o empilhado usa ela (o quadrado ficava ampliado demais)
+            "box": jev.box_full(boxans["box"], W, H),
             "source_w": W,
             "source_h": H,
             "confidence": round(float(boxans.get("confidence") or tem), 3),

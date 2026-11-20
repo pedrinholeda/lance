@@ -116,9 +116,9 @@ O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que ex
 - [ ] Gancho em caixa ou faixa e duração configurável (hoje fixa em 6s)
 - [ ] Barra de progresso e chamada só no fim do clipe
 - [ ] Template inicial: empilhado 40%, legenda na divisão, gancho por 3s, barra de progresso
-- [ ] Empilhado com a caixa inteira da câmera, não só o quadrado do rosto (no teste, a
+- [x] Empilhado com a caixa inteira da câmera, não só o quadrado do rosto (no teste, a
       webcam de uma live 720p saiu ampliada demais e um pouco borrada)
-- [ ] Chamada final fora da área da legenda do próprio jogo (no teste, "SEGUE PRA MAIS"
+- [x] Chamada final fora da área da legenda do próprio jogo (no teste, "SEGUE PRA MAIS"
       ficou em cima do diálogo do GTA)
 
 ## Fase 8 — app para Windows e Mac

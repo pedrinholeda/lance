@@ -317,7 +317,15 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
     from pipeline.render import probe_size, render_clip
 
     stacked = base / "out" / "empilhado.mp4"
-    fake_face = {"x": 980, "y": 20, "w": 280, "h": 280, "source_w": 1280, "source_h": 720}
+    fake_face = {
+        "x": 980,
+        "y": 20,
+        "w": 280,
+        "h": 280,
+        "source_w": 1280,
+        "source_h": 720,
+        "box": {"x": 896, "y": 0, "w": 384, "h": 216},  # cam 16:9 inteira
+    }
     render_clip(
         src,
         14.0,

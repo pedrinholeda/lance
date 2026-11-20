@@ -61,15 +61,31 @@ def image_part(b64: str) -> dict[str, Any]:
     return {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}
 
 
-def box_to_pixels(box: dict[str, float], width: int, height: int) -> dict[str, float]:
+def box_full(box: dict[str, float], width: int, height: int) -> dict[str, float]:
+    """A caixa inteira da webcam em pixels, com a proporcao real (uma cam 16:9 fica 16:9)."""
     left = max(0.0, min(1.0, box.get("left", 0.0))) * width
     right = max(0.0, min(1.0, box.get("right", 0.0))) * width
     top = max(0.0, min(1.0, box.get("top", 0.0))) * height
     bottom = max(0.0, min(1.0, box.get("bottom", 0.0))) * height
-    side = min(right - left, bottom - top)
     return {
         "x": round(left, 1),
         "y": round(top, 1),
+        "w": round(max(right - left, 16.0), 1),
+        "h": round(max(bottom - top, 16.0), 1),
+    }
+
+
+def box_to_pixels(box: dict[str, float], width: int, height: int) -> dict[str, float]:
+    """Quadrado dentro da caixa da webcam (pip e face usam quadrado), centralizado.
+
+    Antes o quadrado ficava preso no canto esquerdo da caixa: numa cam 16:9 o rosto,
+    que costuma estar no meio, saia cortado ou fora.
+    """
+    full = box_full(box, width, height)
+    side = min(full["w"], full["h"])
+    return {
+        "x": round(full["x"] + (full["w"] - side) / 2, 1),
+        "y": round(full["y"] + (full["h"] - side) / 2, 1),
         "w": round(max(side, 16.0), 1),
         "h": round(max(side, 16.0), 1),
     }

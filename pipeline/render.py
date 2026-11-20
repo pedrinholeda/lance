@@ -321,21 +321,45 @@ def _stack_chain(cfg: dict[str, Any], face: dict[str, Any]) -> str:
     top, border, bottom = stack_geometry(cfg)
     blur = int(cfg.get("face_patch_blur", 18))
     focus = min(0.95, max(0.05, float(cfg.get("focus_x", 0.5))))
-    fx, fy, fside = _face_box(face)
+    bx, by, bw, bh = cam_box(face)
+    # a caixa inteira da cam preenche a faixa de cima cortando so o que sobra nas
+    # laterais; antes era o quadrado do rosto, ampliado demais numa live 720p
     cam = (
-        f"[sa]crop={fside}:{fside}:{fx}:{fy},scale={w}:{w}:flags=lanczos,"
-        f"crop={w}:{top}:0:({w}-{top})/2"
+        f"[sa]crop={bw}:{bh}:{bx}:{by},"
+        f"scale={w}:{top}:force_original_aspect_ratio=increase:flags=lanczos,"
+        f"crop={w}:{top}"
     )
     if border:
         cam += f",pad={w}:{top + border}:0:0:color=white@1"
     return (
         f"[0:v]{_fps_prefix(cfg)}split=3[sa][g1][g2];"
         f"{cam}[cam];"
-        f"[g1]crop={fside}:{fside}:{fx}:{fy},gblur=sigma={blur}[bp];"
-        f"[g2][bp]overlay={fx}:{fy},scale=-2:{bottom},"
+        f"[g1]crop={bw}:{bh}:{bx}:{by},gblur=sigma={blur}[bp];"
+        f"[g2][bp]overlay={bx}:{by},scale=-2:{bottom},"
         f"crop={w}:{bottom}:(iw-{w})*{focus}:0[game];"
         f"[cam][game]vstack=inputs=2,setsar=1[v0]"
     )
+
+
+def cam_box(face: dict[str, Any]) -> tuple[int, int, int, int]:
+    """(x, y, largura, altura) da webcam inteira, par e dentro do frame.
+
+    Usa a caixa da cam quando a deteccao trouxe (Jev); senao o quadrado do rosto.
+    """
+    box = face.get("box") or {}
+    if not box or box.get("w", 0) < 16 or box.get("h", 0) < 16:
+        x, y, side = _face_box(face)
+        return x, y, side, side
+    sw = int(face.get("source_w") or 0)
+    sh = int(face.get("source_h") or 0)
+    x, y = max(0, int(box["x"])), max(0, int(box["y"]))
+    bw, bh = int(box["w"]), int(box["h"])
+    if sw:
+        bw = min(bw, sw - x)
+    if sh:
+        bh = min(bh, sh - y)
+    bw, bh = max(16, bw - bw % 2), max(16, bh - bh % 2)
+    return x, y, bw, bh
 
 
 def resolve_layout(chosen: str, face: dict[str, Any] | None, cfg: dict[str, Any]) -> str:
@@ -350,6 +374,22 @@ def resolve_layout(chosen: str, face: dict[str, Any] | None, cfg: dict[str, Any]
     if chosen == "pip" and str(cfg.get("cam_layout", "stack")) == "stack":
         return "stack"
     return chosen if chosen in ("pip", "face", "stack") else "game"
+
+
+def _brand_placement(
+    cfg: dict[str, Any], layout: str, face: dict[str, Any] | None, hook: str, clip_len: float
+) -> tuple[str, float]:
+    """Onde vai o @ e a chamada, e a partir de quando.
+
+    No empilhado o rodape e a faixa do jogo, e la a chamada caia em cima da legenda do
+    proprio jogo. Ela sobe para o alto da webcam e entra quando o gancho sai (o gancho
+    ocupa o topo nos primeiros segundos).
+    """
+    if layout != "stack" or not face or not cfg.get("stack_brand_top", True):
+        return "bottom", 0.0
+    if hook and cfg.get("hook_caption", True):
+        return "top", round(min(6.0, clip_len) + 0.2, 2)
+    return "top", 0.0
 
 
 def _caption_at_seam(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -412,7 +452,10 @@ def render_clip(
 
     from lance.branding import build as build_branding
 
-    extra_inputs, brand_filter = build_branding("v1", "vout", 1, branding)
+    placement, show_after = _brand_placement(cfg, layout, face, hook, clip_len)
+    extra_inputs, brand_filter = build_branding(
+        "v1", "vout", 1, branding, placement=placement, show_after=show_after
+    )
     filt += ";" + brand_filter
 
     log(f"[render] {out_path.name}  {start_s:.1f}s -> {end_s:.1f}s ({clip_len:.0f}s)")
@@ -484,7 +527,9 @@ def render_still(
         filt += ";[v0]null[v1]"
     from lance.branding import build as build_branding
 
-    extra_inputs, brand_filter = build_branding("v1", "vout", 1, branding)
+    # previa de um quadro: mostra a marca onde ela vai ficar, sem esperar o gancho sair
+    placement, _ = _brand_placement(cfg, layout, face, hook, 0.0)
+    extra_inputs, brand_filter = build_branding("v1", "vout", 1, branding, placement=placement)
     filt += ";" + brand_filter
     out_path.parent.mkdir(parents=True, exist_ok=True)
     run(
