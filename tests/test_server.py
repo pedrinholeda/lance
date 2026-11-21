@@ -358,3 +358,32 @@ def test_revisar_clipe_pelo_painel(panel, db, stream_id):
     assert status == 400
     _, state, _ = panel["request"]("GET", "/api/state")
     assert json.loads(state)["review_pending"] == 0
+
+
+def test_eventos_em_tempo_real_avisam_o_que_mudou(panel, db, stream_id, monkeypatch):
+    import lance.server as srv
+
+    monkeypatch.setattr(srv, "SSE_POLL_S", 0.1)
+    monkeypatch.setattr(srv, "SSE_LIFETIME_S", 3.0)
+    conn = http.client.HTTPConnection("127.0.0.1", panel["port"], timeout=5)
+    conn.request("GET", "/api/events", headers={"Host": f"127.0.0.1:{panel['port']}"})
+    resp = conn.getresponse()
+    assert resp.status == 200
+    assert resp.getheader("Content-Type").startswith("text/event-stream")
+    assert b"event: hello" in resp.fp.readline() + resp.fp.readline()
+    db.add_candidate(stream_id=stream_id, slug="canal", score=7.0, keep=True, why="x")
+    seen = b""
+    for _ in range(20):
+        line = resp.fp.readline()
+        seen += line
+        if b"candidates" in seen:
+            break
+    conn.close()
+    assert b"event: change" in seen and b'"candidates"' in seen
+
+
+def test_marcas_de_mudanca(db, stream_id):
+    before = db.change_marks()
+    db.add_clip(stream_id, score=7.0, path="a.mp4")
+    after = db.change_marks()
+    assert before["clips"] != after["clips"] and before["candidates"] == after["candidates"]
