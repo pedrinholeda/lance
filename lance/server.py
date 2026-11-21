@@ -232,6 +232,11 @@ function render(d){
     ? ('precisão '+Math.round(fb.precision*100)+'% · '+fb.good+'👍 '+fb.bad+'👎')
     : 'sem avaliação';
   document.getElementById('fb-pill').className='pill'+(fb.rated && fb.precision>=0.7?' live':'');
+  const cal=d.calibration||{};
+  document.getElementById('fb-pill').title = cal.why
+    ? 'nota mínima '+cal.current+': '+cal.why+(cal.min_score?' (python lance.py calibrar --aplicar)':'')
+    : '';
+  if(cal.min_score) document.getElementById('fb-pill').textContent += ' · sugere nota '+cal.min_score;
   const c=d.cost||{};
   const hoje=c.hoje||{};
   const cp=document.getElementById('cost-pill');

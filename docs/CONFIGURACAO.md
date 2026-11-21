@@ -102,6 +102,11 @@ Ajuste fino para lançamento grande (o README original foi escrito pensando no G
   um clipe que já existe, fica o de maior nota. O repetido de nota igual ou menor nem é
   julgado de novo; o de nota maior substitui o antigo, a não ser que ele já tenha sido publicado.
 - `classify.min_score`: 7 dá ~1 clipe a cada 20–30 min de live movimentada. 8+ é seco, 6 é spam.
+- Calibrar com os votos: `python lance.py calibrar` mostra, para cada nota mínima, quantos
+  👍/👎 ficariam, o acerto e quanto dos clipes bons sobra, e sugere a nota (F0.5: pesa mais
+  acertar do que pegar tudo). `--aplicar` grava a sugestão. Com 20 votos ou mais, o painel
+  mostra a sugestão ao passar o mouse na precisão. Só dá para ver se vale **subir**: o
+  candidato reprovado não vira clipe e não recebe voto.
 
 ## Duração do corte
 
