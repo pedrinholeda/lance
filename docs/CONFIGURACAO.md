@@ -210,6 +210,9 @@ Ao cadastrar uma live no painel, antes de ela começar a ser analisada, abre uma
   juntas no mesmo processo.
 - **legenda em**: "igual à live" ou outro idioma; diferente da live, a legenda sai
   traduzida (abaixo).
+- **duração do clipe**: curto (15–25s, o juiz vê 20s antes do pico), padrão (o config,
+  20–45s) ou longo (40–75s, 50s antes e 35s depois). O juiz recebe a duração alvo do canal
+  e a janela da live cresce sozinha quando o contexto pede.
 - **estilo**: um dos templates (abaixo). Vêm quatro prontos: `default` (2–3 palavras, a
   falada em amarelo), `palavra-grande` (uma palavra por vez, grande), `destaque-verde` e
   `frase-inteira` (frase toda, menor, sem destaque).
@@ -222,7 +225,7 @@ Dá para trocar depois no botão **opções** do cartão da live; vale no próxi
 linha de comando:
 
 ```bash
-python lance.py add --url https://www.twitch.tv/ishowspeed --idioma en --legenda pt --template palavra-grande
+python lance.py add --url https://www.twitch.tv/ishowspeed --idioma en --legenda pt --template palavra-grande --duracao longo
 ```
 
 ### Legenda num idioma só

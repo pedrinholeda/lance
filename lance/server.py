@@ -152,6 +152,7 @@ dialog button{position:absolute;top:-34px;right:0;background:none;border:none;co
   <label>a live fala em<select id="opt-spoken"></select></label>
   <label>legenda em<select id="opt-caption"></select></label>
   <p class="hint">idioma diferente da live: a legenda sai traduzida. Fala de outro idioma no meio (o jogo em inglês) também é traduzida ou tirada.</p>
+  <label>duração do clipe<select id="opt-len"></select></label>
   <label>estilo do vídeo e da legenda<select id="opt-tpl"></select></label>
   <p class="hint">os estilos são os templates de Configurações.</p>
   <div class="err" id="opts-err"></div>
@@ -197,7 +198,7 @@ function renderStreams(list){
     c.dot.className='dot'+(s.live?' on':'');
     c.name.textContent=s.slug;
     c.meta.textContent=s.platform+' · '+(s.title||'—')+' · '+langLabel(s);
-    c.opt.onclick=()=>openOpts({slug:s.slug, spoken_lang:s.spoken_lang, caption_lang:s.caption_lang, template:s.template});
+    c.opt.onclick=()=>openOpts({slug:s.slug, spoken_lang:s.spoken_lang, caption_lang:s.caption_lang, template:s.template, clip_length:s.clip_length});
     c.fill.style.width=s.buffer_pct+'%';
     c.mBuf.textContent=s.buffer_s+'s buffer';
     c.mFace.textContent=s.facecam?('facecam '+(s.facecam.w|0)+'px'):'sem facecam';
@@ -373,7 +374,7 @@ async function stopStream(slug){
 function langLabel(s){
   const o=window.OPTS||{}, def=o.default_lang||'pt';
   const sp=s.spoken_lang||def, cap=s.caption_lang||sp;
-  return (sp===cap? 'legenda '+cap : sp+' → legenda '+cap)+(s.template&&s.template!=='default'? ' · '+s.template:'');
+  return (sp===cap? 'legenda '+cap : sp+' → legenda '+cap)+(s.clip_length? ' · '+s.clip_length:'')+(s.template&&s.template!=='default'? ' · '+s.template:'');
 }
 function fillSelect(el, items, value){
   el.innerHTML=items.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===(value||'')?' selected':'')+'>'+esc(l)+'</option>').join('');
@@ -386,6 +387,7 @@ function openOpts(st){
   fillSelect(document.getElementById('opt-spoken'), langs, st.spoken_lang||o.default_lang);
   fillSelect(document.getElementById('opt-caption'), [['','igual à live']].concat(langs), st.caption_lang||'');
   fillSelect(document.getElementById('opt-tpl'), o.templates.map(t=>[t,t]), st.template||'default');
+  fillSelect(document.getElementById('opt-len'), Object.entries(o.lengths||{padrao:'padrão'}), st.clip_length||'padrao');
   document.getElementById('opts-err').textContent='';
   window.OPTS_FOR=st;
   document.getElementById('opts').showModal();
@@ -395,7 +397,8 @@ document.getElementById('opts-ok').onclick=async()=>{
   const st=window.OPTS_FOR||{}, err=document.getElementById('opts-err');
   const opts={spoken_lang:document.getElementById('opt-spoken').value,
               caption_lang:document.getElementById('opt-caption').value,
-              template:document.getElementById('opt-tpl').value};
+              template:document.getElementById('opt-tpl').value,
+              clip_length:document.getElementById('opt-len').value};
   const url= st.slug? '/api/streams/'+encodeURIComponent(st.slug)+'/options' : '/api/streams';
   const body= st.slug? opts : Object.assign({url:st.url, title:st.title}, opts);
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -907,6 +910,7 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 payload.get("caption_lang"),
                 payload.get("template"),
                 templates=names(Config.load()),
+                clip_length=payload.get("clip_length"),
             )
 
         def _handle_add_stream(self, body: bytes) -> None:

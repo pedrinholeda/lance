@@ -149,6 +149,7 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
                 "spoken_lang": row["spoken_lang"],
                 "caption_lang": row["caption_lang"],
                 "template": row["template"],
+                "clip_length": row["clip_length"],
                 **info,
                 "buffer_pct": round(
                     min(100.0, info["buffer_s"] / max(1, cfg["live"]["buffer_seconds"]) * 100),
@@ -213,10 +214,11 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
 
 def _stream_options(cfg: Any) -> dict[str, Any]:
     """O que o painel oferece ao cadastrar uma live: idiomas e templates."""
-    from .streams import LANGS
+    from .streams import LANGS, LENGTH_LABELS
     from .templates import names
 
     return {
+        "lengths": LENGTH_LABELS,
         "langs": LANGS,
         "default_lang": str((cfg["asr"] or {}).get("language") or "pt"),
         "templates": names(cfg),

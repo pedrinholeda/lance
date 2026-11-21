@@ -37,12 +37,26 @@ def make_slug(url: str, platform: str) -> str:
 # idiomas que a live pode falar e em que a legenda pode sair
 LANGS = {"pt": "português", "en": "inglês", "es": "espanhol"}
 
+# duracao do clipe por live: o que muda em moments; "padrao" e o config como esta
+LENGTHS: dict[str, dict[str, float]] = {
+    "curto": {"min_clip_s": 15, "max_clip_s": 25, "context_pre_s": 20, "context_post_s": 20},
+    "padrao": {},
+    "longo": {"min_clip_s": 40, "max_clip_s": 75, "context_pre_s": 50, "context_post_s": 35},
+}
+LENGTH_LABELS = {"curto": "curto (15–25s)", "padrao": "padrão (20–45s)", "longo": "longo (40–75s)"}
+
+
+def moments_for(moments: dict[str, float], clip_length: str | None) -> dict[str, float]:
+    """moments do config com a duracao escolhida para a live por cima."""
+    return {**moments, **LENGTHS.get(clip_length or "padrao", {})}
+
 
 def options(
     spoken_lang: str | None = None,
     caption_lang: str | None = None,
     template: str | None = None,
     templates: list[str] | None = None,
+    clip_length: str | None = None,
 ) -> dict[str, str | None]:
     """Valida as opcoes de uma live. Vazio = padrao do config (sem traducao)."""
     out: dict[str, str | None] = {}
@@ -55,6 +69,10 @@ def options(
     if template is not None and templates is not None and template not in templates:
         raise ValueError(f"template desconhecido: {template}")
     out["template"] = template
+    clip_length = (clip_length or "").strip().lower() or None
+    if clip_length is not None and clip_length not in LENGTHS:
+        raise ValueError(f"duracao desconhecida: {clip_length} (use {', '.join(LENGTHS)})")
+    out["clip_length"] = None if clip_length == "padrao" else clip_length
     return out
 
 

@@ -67,7 +67,9 @@ def cmd_add(cfg: Config, args: argparse.Namespace) -> int:
 
     db = db_for(cfg)
     try:
-        opts = options(args.idioma, args.legenda, args.template, templates=names(cfg))
+        opts = options(
+            args.idioma, args.legenda, args.template, templates=names(cfg), clip_length=args.duracao
+        )
         slug, sid = add(db, args.url, args.platform, args.title or "", args.slug, opts=opts)
     except ValueError as exc:
         print(f"erro: {exc}")
@@ -672,6 +674,12 @@ def main(argv: list[str] | None = None) -> int:
     p_add.add_argument("--idioma", default=None, help="idioma da live: pt, en, es")
     p_add.add_argument("--legenda", default=None, help="idioma da legenda (traduz se diferente)")
     p_add.add_argument("--template", default=None, help="estilo do video e da legenda")
+    p_add.add_argument(
+        "--duracao",
+        choices=["curto", "padrao", "longo"],
+        default=None,
+        help="duracao do clipe: curto (15-25s), padrao (20-45s), longo (40-75s)",
+    )
 
     p_rm = sub.add_parser("rm", help="para uma live")
     p_rm.add_argument("slug")

@@ -240,6 +240,7 @@ def process_cycle(
     scan: dict[str, Any] | None = None,
     spoken_lang: str | None = None,
     caption_lang: str | None = None,
+    clip_length: str | None = None,
 ) -> list[dict[str, Any]]:
     """Um ciclo de uma live. `scan` guarda entre ciclos ate onde ja foi varrido
     ({"until": tempo de parede}); sem ele, cada ciclo olha so a faixa de um ciclo."""
@@ -254,8 +255,19 @@ def process_cycle(
         moments_cfg["peak_z"] = peak_z
     gate = float(min_score if min_score is not None else cls_cfg.get("min_score", 7.0))
 
+    from .streams import moments_for
+
+    # duracao escolhida para a live (curto, padrao, longo) por cima do config
+    moments_cfg = moments_for(moments_cfg, clip_length)
     ctx_pre = float(moments_cfg.get("context_pre_s", 12))
     ctx_post = float(moments_cfg.get("context_post_s", 25))
+    # janela cabe o contexto inteiro e um ciclo (o "longo" pede mais que os 90s do config)
+    live_cfg = {
+        **live_cfg,
+        "window_s": max(
+            float(live_cfg["window_s"]), ctx_pre + ctx_post + float(live_cfg["cycle_s"]) + 4
+        ),
+    }
     max_catchup = float(live_cfg.get("max_catchup_s", 180))
     scanned_until = scan.get("until") if scan is not None else None
     span = catchup_span(
@@ -396,6 +408,7 @@ def process_cycle(
                 has_facecam=bool(face),
                 gate_cfg=cls_cfg,
                 language=caption_lang or spoken_lang or str(cfg["asr"].get("language") or "pt"),
+                length=(min_clip, max_clip),
             )
             if router
             else classify_mod.heuristic(signals, peak_s - ctx_start)
@@ -668,6 +681,7 @@ class StreamWorker(threading.Thread):
         self.template = opts.get("template")
         self.spoken_lang = opts.get("spoken_lang")
         self.caption_lang = opts.get("caption_lang")
+        self.clip_length = opts.get("clip_length")
         self.chat: LiveChat | None = None
         self._proc = None
         self._backoff = 5.0
@@ -731,7 +745,8 @@ class StreamWorker(threading.Thread):
             row = (
                 self.db.conn()
                 .execute(
-                    "SELECT template, spoken_lang, caption_lang FROM streams WHERE slug=?",
+                    "SELECT template, spoken_lang, caption_lang, clip_length FROM streams"
+                    " WHERE slug=?",
                     (self.slug,),
                 )
                 .fetchone()
@@ -740,7 +755,9 @@ class StreamWorker(threading.Thread):
             return {}
         if not row:
             return {}
-        return {k: (row[k] or None) for k in ("template", "spoken_lang", "caption_lang")}
+        return {
+            k: (row[k] or None) for k in ("template", "spoken_lang", "caption_lang", "clip_length")
+        }
 
     def _refresh(self) -> None:
         """Recarrega config e template do banco: mudanca no painel vale no proximo ciclo."""
@@ -752,6 +769,7 @@ class StreamWorker(threading.Thread):
             self.template = opts.get("template")
             self.spoken_lang = opts.get("spoken_lang")
             self.caption_lang = opts.get("caption_lang")
+            self.clip_length = opts.get("clip_length")
         except Exception as exc:
             log(f"[{self.slug}] recarga de config falhou: {exc}")
 
@@ -817,6 +835,7 @@ class StreamWorker(threading.Thread):
                     scan=self.scan,
                     spoken_lang=self.spoken_lang,
                     caption_lang=self.caption_lang,
+                    clip_length=self.clip_length,
                 )
             except Exception as exc:
                 _log(self.db, self.slug, "error", f"cycle falhou: {exc}")
