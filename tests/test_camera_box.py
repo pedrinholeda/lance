@@ -62,3 +62,57 @@ def test_nunca_alarga_a_caixa():
     assert out["x"] >= small["x"] and out["y"] >= small["y"]
     assert out["x"] + out["w"] <= small["x"] + small["w"] + 0.01
     assert out["y"] + out["h"] <= small["y"] + small["h"] + 0.01
+
+
+OLD = {"x": 1632.0, "y": 605.0, "w": 269.0, "h": 216.0}
+
+
+def _rect(x, y, w=200.0, h=200.0, box=None):
+    out = {"x": x, "y": y, "w": w, "h": h}
+    if box:
+        out["box"] = box
+    return out
+
+
+def test_mesma_camera_fica_com_a_mesma_caixa():
+    from lance.facecam import keep_box
+
+    # o Jev voltou mais estreito (cortando a cam): fica a caixa que ja tinhamos
+    narrow = {"x": 1632.0, "y": 583.0, "w": 230.0, "h": 227.0}
+    out = keep_box(_rect(1660, 610, box=narrow), {"box": OLD})
+    assert out["box"] == OLD
+
+
+def test_so_o_rosto_no_mesmo_lugar_ganha_a_caixa_da_camera():
+    from lance.facecam import keep_box
+
+    # deteccao por rosto (sem caixa) no meio da camera: nao vira zoom no rosto
+    out = keep_box(_rect(1700, 640, 80, 80), {"box": OLD})
+    assert out["box"] == OLD
+
+
+def test_camera_que_mudou_de_lugar_ganha_a_caixa_nova():
+    from lance.facecam import keep_box
+
+    moved = {"x": 40.0, "y": 60.0, "w": 300.0, "h": 200.0}
+    out = keep_box(_rect(120, 100, box=moved), {"box": OLD})
+    assert out["box"] == moved
+    assert keep_box(_rect(120, 100), None) == _rect(120, 100)
+
+
+def test_variacao_de_poucos_pixels_nao_muda_o_enquadramento():
+    from lance.facecam import keep_box
+
+    jitter = {"x": 1634.0, "y": 606.0, "w": 268.0, "h": 214.0}
+    assert keep_box(_rect(1660, 610, box=jitter), {"box": OLD}, min_iou=0.85)["box"] == OLD
+    bigger = {"x": 1613.0, "y": 594.0, "w": 300.0, "h": 260.0}
+    assert keep_box(_rect(1660, 610, box=bigger), {"box": OLD}, min_iou=0.85)["box"] == bigger
+
+
+def test_uniao_e_iou():
+    from lance.facecam import _iou, _union
+
+    a = {"x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0}
+    b = {"x": 5.0, "y": 0.0, "w": 10.0, "h": 10.0}
+    assert _union(a, b) == {"x": 0.0, "y": 0.0, "w": 15.0, "h": 10.0}
+    assert abs(_iou(a, b) - 50 / 150) < 1e-9

@@ -118,12 +118,15 @@ function buildForm(){
     {p:'render.karaoke_margin_v',l:'legenda: altura do rodapé',t:'num',min:40,max:700},
     {p:'render.hook_size',l:'gancho: tamanho',t:'num',min:40,max:160},
     {p:'render.hook_caption',l:'mostrar gancho',t:'bool'},
+    {p:'render.caption_censor',l:'censurar palavrão na legenda',t:'bool'},
     {p:'render.burn_subs',l:'queimar legenda',t:'bool'},
   ]);
   sec('Marca', [
     {p:'branding.handle',l:'@ do canal',t:'text'},
     {p:'branding.cta',l:'chamada no rodapé',t:'text'},
-    {p:'branding.end_card',l:'chamada grande no fim',t:'bool'},
+    {p:'branding.cta_position',l:'onde fica a chamada',t:'sel',opts:[['auto','automático'],['top','em cima'],['middle','no meio'],['bottom','embaixo']]},
+    {p:'branding.end_card',l:'frase grande no fim',t:'bool'},
+    {p:'branding.end_card_text',l:'frase do fim (vazio = a chamada)',t:'text'},
     {p:'branding.end_card_s',l:'duração do fim (s)',t:'num',step:0.1,min:0,max:5},
     {p:'branding.accent',l:'cor de destaque',t:'color'},
     {p:'branding.logo',l:'logo (caminho)',t:'text'},
@@ -208,7 +211,7 @@ async function refreshPreview(){
     render:{}, branding:{}
   };
   ['mode','fps','crf','preset','blur_sigma','karaoke_size','karaoke_words','karaoke_margin_v','hook_size','hook_caption','burn_subs','pip_scale','pip_position','pip_offset_y'].forEach(k=>{ if(g('render.'+k)!==undefined) body.render[k]=g('render.'+k); });
-  ['handle','cta','accent','logo','logo_position','logo_width','handle_offset','cta_offset','end_card','end_card_s'].forEach(k=>{ if(g('branding.'+k)!==undefined) body.branding[k]=g('branding.'+k); });
+  ['handle','cta','accent','logo','logo_position','logo_width','handle_offset','cta_offset','end_card','end_card_s','cta_position','end_card_text'].forEach(k=>{ if(g('branding.'+k)!==undefined) body.branding[k]=g('branding.'+k); });
   try{
     const r=await fetch('/api/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok){ph.textContent='preview indisponível';return;}
@@ -276,7 +279,7 @@ async function saveAsTemplate(){
   if(!name) return;
   const body={render:{},branding:{}};
   ['mode','fps','crf','preset','blur_sigma','karaoke_size','karaoke_words','karaoke_margin_v','hook_size','hook_caption','burn_subs','pip_scale','pip_position','pip_offset_y'].forEach(k=>{ if(g('render.'+k)!==undefined) body.render[k]=g('render.'+k); });
-  ['handle','cta','accent','logo','logo_position','logo_width','handle_offset','cta_offset','end_card','end_card_s'].forEach(k=>{ if(g('branding.'+k)!==undefined) body.branding[k]=g('branding.'+k); });
+  ['handle','cta','accent','logo','logo_position','logo_width','handle_offset','cta_offset','end_card','end_card_s','cta_position','end_card_text'].forEach(k=>{ if(g('branding.'+k)!==undefined) body.branding[k]=g('branding.'+k); });
   const r=await fetch('/api/templates/'+encodeURIComponent(name),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   toast(r.ok?('template "'+name+'" salvo'):'erro');
   await load();

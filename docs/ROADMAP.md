@@ -108,13 +108,13 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       (opensource-clipping)
 - [ ] Fim da fala protegido por detector de voz: não corta enquanto ainda há voz (HotClip)
 - [ ] Cortar silêncio e "é..." mantendo tiro, explosão e a pausa antes do payoff (ClipMint)
-- [ ] Censurar palavrão na legenda queimada, com o áudio igual, para a plataforma não
+- [x] Censurar palavrão na legenda queimada, com o áudio igual, para a plataforma não
       limitar o clipe (GTA-Auto-Clipper)
 - [ ] Corrigir uma palavra errada da legenda no editor do clipe (ClipMint)
 - [ ] Duração por live: curto, padrão, longo (HotClip)
 - [ ] Juntar clipes que se sobrepõem mais de 50% e ficar com o de maior nota
       (AI-Youtube-Shorts-Generator)
-- [ ] Rodar a partir de um VOD: parar no fim do arquivo, não recomeçar (no teste, o VOD do
+- [x] Rodar a partir de um VOD: parar no fim do arquivo, não recomeçar (no teste, o VOD do
       Speed recomeçou e repetiu clipes)
 - [x] Log do candidato diz `keep=True` mesmo quando a nota fica abaixo de `min_score`
 
@@ -153,6 +153,8 @@ O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que ex
 - [ ] Webcam em círculo
 - [ ] Estilos de legenda: caixa, contorno grosso, discreta
 - [ ] Gancho em caixa ou faixa e duração configurável (hoje fixa em 6s)
+- [x] Posição da chamada (auto, em cima, meio, embaixo) e frase do cartão final separada
+      da chamada, no template e no editor do clipe
 - [ ] Barra de progresso e chamada só no fim do clipe
 - [ ] Template inicial: empilhado 40%, legenda na divisão, gancho por 3s, barra de progresso
 - [ ] Compilado "melhores da live" com os clipes do dia (Clips Kitty)

@@ -503,14 +503,16 @@ def confirm(
                 # entao a caixa inteira (usada no empilhado) continua valendo
                 if cand is rect and rect.get("box"):
                     best[1]["box"] = dict(rect["box"])
-        return best[1] if best else None
+        return keep_box(best[1], rect) if best else None
     except Exception:
         return None
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def detect_jev(video: Path, samples: int = 3) -> dict[str, Any] | None:
+def detect_jev(
+    video: Path, samples: int = 3, prev: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
     """Facecam via Jev: pergunta 'tem facecam?' e 'onde esta?' numa chamada.
 
     Sem heuristica de canto, sem limite de tamanho de rosto, sem supor posicao.
@@ -554,7 +556,18 @@ def detect_jev(video: Path, samples: int = 3) -> dict[str, Any] | None:
         if rect["w"] < 40 or rect["w"] > 0.6 * W:
             return None
         box = jev.box_full(boxans["box"], W, H)
+        # a caixa do Jev varia de uma deteccao para outra (as vezes corta um lado da cam,
+        # as vezes pega coisa demais): junta com a que ja tinhamos no mesmo lugar e aperta
+        # nas bordas de verdade. Cada deteccao completa o que a outra deixou de fora.
+        old = (prev or {}).get("box")
+        same_place = bool(old and _iou(box, old) >= 0.4)
+        if same_place:
+            box = _union(box, old)
         tight = _tighten(frames, box, W)
+        if same_place and tight["w"] * tight["h"] > 1.3 * old["w"] * old["h"]:
+            # o Jev pegou coisa demais e o aperto nao achou a borda: fica a caixa que ja
+            # tinhamos (a camera nao cresce sozinha)
+            tight = dict(old)
         if any(tight.get(key) != box[key] for key in ("x", "y", "w", "h")):
             log(
                 f"[facecam] caixa apertada nas bordas da cam: "
@@ -619,6 +632,51 @@ def _tighten(frames: list[Path], box: dict[str, float], src_w: int) -> dict[str,
         return box
 
 
+def _iou(a: dict[str, float], b: dict[str, float]) -> float:
+    ax1, ay1 = a["x"] + a["w"], a["y"] + a["h"]
+    bx1, by1 = b["x"] + b["w"], b["y"] + b["h"]
+    iw = max(0.0, min(ax1, bx1) - max(a["x"], b["x"]))
+    ih = max(0.0, min(ay1, by1) - max(a["y"], b["y"]))
+    inter = iw * ih
+    union = a["w"] * a["h"] + b["w"] * b["h"] - inter
+    return inter / union if union > 0 else 0.0
+
+
+def _union(a: dict[str, float], b: dict[str, float]) -> dict[str, float]:
+    x0, y0 = min(a["x"], b["x"]), min(a["y"], b["y"])
+    x1 = max(a["x"] + a["w"], b["x"] + b["w"])
+    y1 = max(a["y"] + a["h"], b["y"] + b["h"])
+    return {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0}
+
+
+def keep_box(
+    new: dict[str, Any], old: dict[str, Any] | None, min_iou: float = 0.4
+) -> dict[str, Any]:
+    """Mesma camera, mesma caixa: o enquadramento nao muda de um clipe para outro.
+
+    Cada deteccao (a cada 15 min, ou a conferencia de cada clipe) devolvia uma caixa um
+    pouco diferente para a mesma camera, e clipes do mesmo streamer saiam enquadrados
+    diferente. Se o rosto novo ainda esta dentro da caixa que ja tinhamos (e a caixa
+    nova, quando existe, cai no mesmo lugar), fica a caixa antiga. Camera que mudou de
+    lugar de verdade ganha a caixa nova.
+    """
+    old_box = (old or {}).get("box")
+    if not old_box or not new:
+        return new
+    cx = float(new.get("x", 0)) + float(new.get("w", 0)) / 2
+    cy = float(new.get("y", 0)) + float(new.get("h", 0)) / 2
+    inside = (
+        old_box["x"] <= cx <= old_box["x"] + old_box["w"]
+        and old_box["y"] <= cy <= old_box["y"] + old_box["h"]
+    )
+    if not inside:
+        return new
+    new_box = new.get("box")
+    if new_box and _iou(new_box, old_box) < min_iou:
+        return new
+    return {**new, "box": dict(old_box)}
+
+
 class FacecamCache:
     """Uma deteccao por stream, revalidada de tempo em tempo."""
 
@@ -653,7 +711,7 @@ class FacecamCache:
             return self.current
 
         rect = (
-            detect_jev(window, samples=int(self.cfg.get("jev_samples", 3)))
+            detect_jev(window, samples=int(self.cfg.get("jev_samples", 3)), prev=self.current)
             if str(self.cfg.get("provider", "yunet")) == "jev"
             else detect(
                 window,
@@ -664,6 +722,8 @@ class FacecamCache:
         )
         self.checked_at = time.time()
         if rect:
+            # diferenca de poucos pixels entre deteccoes nao muda o enquadramento
+            rect = keep_box(rect, self.current, min_iou=0.85)
             moved = self.current is None or abs(rect["x"] - self.current.get("x", -1e9)) > 8
             if moved:
                 log(
