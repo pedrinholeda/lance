@@ -35,6 +35,24 @@ heurística no lugar do LLM e um ASR falso em dois níveis (confere que o ASR fi
 recebe o trecho do clipe). Nenhum dos dois cobre captura real, chat
 ou APIs: mudanças nessas partes precisam de um teste numa live.
 
+## Painel novo (`web/`)
+
+O painel novo é React + Vite + TypeScript + Tailwind + TanStack Query, na pasta `web/`
+(direção e telas em [DESIGN.md](DESIGN.md)). O Node só é preciso para compilar: o build vira
+arquivos estáticos em `web/dist`, que o `server.py` serve em `/app`, atrás do mesmo login e
+com CSP estrita (script, estilo e requisição só do próprio servidor). O painel antigo
+continua em `/` até o novo fazer tudo o que ele faz.
+
+```bash
+cd web
+npm ci
+npm run build     # confere os tipos e gera web/dist
+npm run dev       # desenvolvimento em http://localhost:5173/app/, falando com o lance em 8787
+```
+
+Sem o build, `/app` mostra como compilar. O CI tem um job `web` que roda `npm ci` e
+`npm run build`.
+
 ## Arquitetura
 
 ```mermaid

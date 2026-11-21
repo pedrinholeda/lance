@@ -117,6 +117,7 @@ python lance.py add --url https://www.twitch.tv/canal1
 python lance.py add --url https://www.twitch.tv/ishowspeed --idioma en --legenda pt
 python lance.py run                 # todas as lives ativas
 python lance.py serve               # painel em http://127.0.0.1:8787
+                                    # painel novo (em construção): /app, depois de cd web && npm ci && npm run build
 python lance.py editar 15 --gancho "O NPC SURTOU" --sem-chamada   # refaz o clipe #15
 python lance.py apagar 15          # apaga o clipe #15 e os arquivos dele
 python lance.py remover canal1     # tira a live da lista (os clipes ficam)
