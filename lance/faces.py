@@ -181,7 +181,12 @@ class Refs:
         ok, buf = cv2.imencode(".jpg", crop)
         if not ok:
             return None
-        out = self.dir / f"auto_{int(time.time() * 1000)}.jpg"
+        # nanossegundos e conferencia: duas correcoes no mesmo milissegundo nao se sobrescrevem
+        stamp = time.time_ns()
+        out = self.dir / f"auto_{stamp}.jpg"
+        while out.exists():
+            stamp += 1
+            out = self.dir / f"auto_{stamp}.jpg"
         out.write_bytes(buf.tobytes())
         self.load()
         return out
