@@ -93,6 +93,8 @@ DEFAULTS: dict[str, Any] = {
         "audio_fade_out_s": 0.6,
         # volume do clipe no padrao de Shorts/TikTok/Reels (None desliga)
         "loudness_lufs": -14,
+        # quanto tempo o gancho fica na tela (s); a chamada do topo entra depois dele
+        "hook_s": 6.0,
         "width": 1080,
         "height": 1920,
         "fps": 30,

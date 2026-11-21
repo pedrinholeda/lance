@@ -118,6 +118,7 @@ function buildForm(){
     {p:'render.karaoke_margin_v',l:'legenda: altura do rodapé',t:'num',min:40,max:700},
     {p:'render.hook_size',l:'gancho: tamanho',t:'num',min:40,max:160},
     {p:'render.hook_caption',l:'mostrar gancho',t:'bool'},
+    {p:'render.hook_s',l:'gancho: segundos na tela',t:'num',step:0.5,min:1,max:15},
     {p:'render.caption_censor',l:'censurar palavrão na legenda',t:'bool'},
     {p:'render.burn_subs',l:'queimar legenda',t:'bool'},
   ]);
@@ -210,7 +211,7 @@ async function refreshPreview(){
     layout:document.getElementById('layout').value,
     render:{}, branding:{}
   };
-  ['mode','fps','crf','preset','blur_sigma','karaoke_size','karaoke_words','karaoke_margin_v','hook_size','hook_caption','burn_subs','pip_scale','pip_position','pip_offset_y'].forEach(k=>{ if(g('render.'+k)!==undefined) body.render[k]=g('render.'+k); });
+  ['mode','fps','crf','preset','blur_sigma','karaoke_size','karaoke_words','karaoke_margin_v','hook_size','hook_caption','burn_subs','pip_scale','pip_position','pip_offset_y','hook_s'].forEach(k=>{ if(g('render.'+k)!==undefined) body.render[k]=g('render.'+k); });
   ['handle','cta','accent','logo','logo_position','logo_width','handle_offset','cta_offset','end_card','end_card_s','cta_position','end_card_text'].forEach(k=>{ if(g('branding.'+k)!==undefined) body.branding[k]=g('branding.'+k); });
   try{
     const r=await fetch('/api/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -278,7 +279,7 @@ async function saveAsTemplate(){
   const name=prompt('nome do template', tplName==='default'?'canal':'novo');
   if(!name) return;
   const body={render:{},branding:{}};
-  ['mode','fps','crf','preset','blur_sigma','karaoke_size','karaoke_words','karaoke_margin_v','hook_size','hook_caption','burn_subs','pip_scale','pip_position','pip_offset_y'].forEach(k=>{ if(g('render.'+k)!==undefined) body.render[k]=g('render.'+k); });
+  ['mode','fps','crf','preset','blur_sigma','karaoke_size','karaoke_words','karaoke_margin_v','hook_size','hook_caption','burn_subs','pip_scale','pip_position','pip_offset_y','hook_s'].forEach(k=>{ if(g('render.'+k)!==undefined) body.render[k]=g('render.'+k); });
   ['handle','cta','accent','logo','logo_position','logo_width','handle_offset','cta_offset','end_card','end_card_s','cta_position','end_card_text'].forEach(k=>{ if(g('branding.'+k)!==undefined) body.branding[k]=g('branding.'+k); });
   const r=await fetch('/api/templates/'+encodeURIComponent(name),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   toast(r.ok?('template "'+name+'" salvo'):'erro');

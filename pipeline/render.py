@@ -57,6 +57,14 @@ def _wrap(text: str, max_chars: int, max_lines: int = 2) -> list[str]:
     return lines
 
 
+def hook_s(cfg: dict[str, Any]) -> float:
+    """Quanto tempo o gancho fica na tela (render.hook_s; antes fixo em 6s)."""
+    try:
+        return min(15.0, max(1.0, float(cfg.get("hook_s", 6.0))))
+    except (TypeError, ValueError):
+        return 6.0
+
+
 def build_ass(
     transcript: dict[str, Any] | None,
     hook: str,
@@ -112,7 +120,7 @@ def build_ass(
         if lines:
             body = "\\N".join(_ass_escape(line) for line in lines)
             out.append(
-                f"Dialogue: 0,{_ass_time(0.05)},{_ass_time(min(6.0, clip_len))},Hook,,0,0,0,,{{\\fs{chosen}}}{body}"
+                f"Dialogue: 0,{_ass_time(0.05)},{_ass_time(min(hook_s(cfg), clip_len))},Hook,,0,0,0,,{{\\fs{chosen}}}{body}"
             )
 
     if transcript:
@@ -445,7 +453,7 @@ def _brand_placement(
     topo nos primeiros segundos).
     """
     hook_on = bool(hook and cfg.get("hook_caption", True))
-    after_hook = round(min(6.0, clip_len) + 0.2, 2) if hook_on else 0.0
+    after_hook = round(min(hook_s(cfg), clip_len) + 0.2, 2) if hook_on else 0.0
     chosen = str((branding or {}).get("cta_position") or "auto")
     if chosen == "top":
         return "top", after_hook
