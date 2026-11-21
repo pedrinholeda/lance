@@ -71,6 +71,10 @@ Limiares, vídeo, marca e publicação valem no próximo ciclo. Modelo de ASR ou
 | `classify.jev.min_score` | 5.5 | filtro do juiz barato, antes do LLM |
 | `live.max_catchup_s` | 180 | atraso máximo que um ciclo recupera (abaixo) |
 
+O sinal de chat conta pessoas, não mensagens: cada espectador conta no máximo uma vez a
+cada 10s. Quem manda o mesmo emote vinte vezes vale uma reação (numa live do Kai Cenat,
+10% das mensagens eram repetição assim). O painel mostra quantas foram descartadas.
+
 **Ciclo lento não perde pico.** Cada ciclo procura picos a partir de onde o anterior
 parou, não numa faixa fixa. Se transcrição, LLM e render demorarem, a janela seguinte cresce
 para cobrir o buraco, até `live.max_catchup_s`. Atraso maior que isso, como uma live que

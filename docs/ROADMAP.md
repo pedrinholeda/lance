@@ -85,8 +85,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [ ] Energia na faixa de voz + detector de fala local (separar reação de som do jogo)
 - [ ] Chat: pessoas únicas, reações BR/Twitch, compensação de atraso
 - [ ] Clipes criados por espectadores na Twitch como sinal forte
-- [ ] Chat com anti-flood: "todo mundo manda W" e um só espectador repetindo não contam
-      (ClipMint, HotClip)
+- [x] Chat com anti-flood: um só espectador repetindo conta uma vez a cada 10s (HotClip)
+- [ ] Chat: onda pedida pelo streamer ("todo mundo manda W") não conta como reação (ClipMint)
 - [ ] Formato "silêncio → explosão" do áudio como sinal (Clips Kitty)
 
 ## Fase 4 — clipe melhor

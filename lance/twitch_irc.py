@@ -29,6 +29,14 @@ def channel_from_url(url: str) -> str | None:
     return m.group(1).lower() if m else None
 
 
+def _user_of(prefix: str) -> str | None:
+    """':nick!nick@nick.tmi.twitch.tv' -> 'nick' (com tags IRCv3 na frente, tambem)."""
+    head = prefix.rsplit(" ", 1)[-1]
+    if not head.startswith(":") or "!" not in head:
+        return None
+    return head[1 : head.index("!")].lower() or None
+
+
 class TwitchIRC(threading.Thread):
     def __init__(self, channel: str, stop: threading.Event, max_age_s: int = 3600):
         super().__init__(daemon=True, name=f"irc-{channel}")
@@ -42,6 +50,10 @@ class TwitchIRC(threading.Thread):
         self.connected_since: float | None = None
         self._sock: socket.socket | None = None
         self._lock = threading.Lock()
+        # anti-flood: cada pessoa conta no maximo uma vez a cada user_gap_s segundos
+        self.user_gap_s = 10.0
+        self._last_by_user: dict[str, float] = {}
+        self.flood_dropped = 0
 
     # -- rede ----------------------------------------------------------
     def _connect(self) -> None:
@@ -99,11 +111,21 @@ class TwitchIRC(threading.Thread):
             return
         if " PRIVMSG " not in line:
             return
-        _, _, body = line.partition(" PRIVMSG ")
+        prefix, _, body = line.partition(" PRIVMSG ")
         _, _, message = body.partition(" :")
-        now = int(time.time())
+        user = _user_of(prefix)
+        stamp = time.time()
+        now = int(stamp)
         hype = bool(HYPE.search(message))
         with self._lock:
+            # o mesmo espectador mandando 20 vezes "KEKW" e uma reacao, nao vinte: o sinal
+            # mede quantas pessoas reagiram, nao quem digita mais rapido
+            if user:
+                last = self._last_by_user.get(user)
+                if last is not None and stamp - last < self.user_gap_s:
+                    self.flood_dropped += 1
+                    return
+                self._last_by_user[user] = stamp
             bucket = self.buckets.setdefault(now, [0, 0])
             bucket[0] += 1
             if hype:
@@ -113,6 +135,8 @@ class TwitchIRC(threading.Thread):
                 cutoff = now - self.max_age_s
                 for ts in [t for t in self.buckets if t < cutoff]:
                     del self.buckets[ts]
+                for name in [u for u, t in self._last_by_user.items() if t < stamp - 60]:
+                    del self._last_by_user[name]
 
     # -- consulta ------------------------------------------------------
     def snapshot(self, start_wall: float, seconds: int) -> dict[str, Any] | None:
@@ -138,6 +162,7 @@ class TwitchIRC(threading.Thread):
         return {
             "connected": self.connected,
             "messages": self.total,
+            "flood_dropped": self.flood_dropped,
             "seconds_with_chat": buckets,
             "last_error": self.last_error,
             "uptime_s": round(time.time() - self.connected_since) if self.connected_since else 0,
