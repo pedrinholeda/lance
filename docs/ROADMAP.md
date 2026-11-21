@@ -111,7 +111,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] Censurar palavrão na legenda queimada, com o áudio igual, para a plataforma não
       limitar o clipe (GTA-Auto-Clipper)
 - [x] Corrigir uma palavra errada da legenda no editor do clipe (ClipMint)
-- [ ] Duração por live: curto, padrão, longo (HotClip)
+- [x] Duração por live: curto, padrão, longo (HotClip)
 - [ ] Juntar clipes que se sobrepõem mais de 50% e ficar com o de maior nota
       (AI-Youtube-Shorts-Generator)
 - [x] Rodar a partir de um VOD: parar no fim do arquivo, não recomeçar (no teste, o VOD do

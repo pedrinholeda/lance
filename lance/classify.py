@@ -205,6 +205,7 @@ def classify(
     has_facecam: bool = False,
     gate_cfg: dict[str, Any] | None = None,
     language: str = "pt",
+    length: tuple[float, float] | None = None,
 ) -> dict[str, Any]:
     """Cascata: Jev decide (barato/rapido), LLM escreve a copy so no aprovado.
 
@@ -245,6 +246,11 @@ def classify(
 
     user_text = _user_prompt(transcript, signals, peak_rel, duration, chat_peak)
     user_text += "\n\n" + copy_language(language)
+    if length:
+        user_text += (
+            f"\nDuracao alvo deste canal: {length[0]:g}-{length[1]:g}s "
+            "(vale no lugar da duracao alvo do sistema)."
+        )
     if has_facecam:
         user_text += "\n\nFacecam do streamer: detectada. Voce pode usar layout face/pip/game."
     else:
