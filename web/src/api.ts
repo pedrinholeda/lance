@@ -32,6 +32,13 @@ export type Clip = {
   has_thumb: boolean;
   feedback: number | null;
   parts: Parts;
+  review: "pending" | "approved" | "rejected";
+  why: string | null;
+  duration: number | null;
+  slug: string | null;
+  hashtags: string | null;
+  cta: string;
+  editable: boolean;
 };
 
 export type Candidate = {
@@ -51,6 +58,7 @@ export type State = {
   streams: Stream[];
   clips: Clip[];
   feedback: { good: number; bad: number; rated: number; precision: number | null };
+  review_pending: number;
   cost: { hoje: { usd?: number }; brl: number };
 };
 
@@ -62,6 +70,22 @@ async function getJson<T>(url: string): Promise<T> {
   }
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return (await r.json()) as T;
+}
+
+// POST com JSON: o servidor so aceita do mesmo site e com Content-Type de JSON
+export async function postJson(url: string, body: unknown): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const r = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    return { ok: r.ok && data.ok !== false, error: data.error };
+  } catch {
+    return { ok: false, error: "servidor fora" };
+  }
 }
 
 // tempo real por SSE vem depois (roadmap); por enquanto, um estado a cada 3s

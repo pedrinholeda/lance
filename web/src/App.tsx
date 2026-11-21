@@ -3,6 +3,7 @@ import { useLanceState } from "./api";
 import { AoVivo } from "./pages/AoVivo";
 import { Clipes } from "./pages/Clipes";
 import { EmBreve } from "./pages/EmBreve";
+import { Revisao } from "./pages/Revisao";
 
 const NAV = [
   { id: "ao-vivo", label: "Ao vivo" },
@@ -36,7 +37,7 @@ function Screen({ route }: { route: Route }) {
     case "clipes":
       return <Clipes />;
     case "revisao":
-      return <EmBreve title="Revisão" what="Aprovar ou rejeitar o que o modelo aprovou, ajustar corte, layout e texto." />;
+      return <Revisao />;
     case "publicacao":
       return <EmBreve title="Publicação" what="Conta e cota do YouTube, publicar sozinho, horários e a fila." />;
     case "custos":
@@ -50,6 +51,7 @@ export function App() {
   const route = useRoute();
   const state = useLanceState();
   const live = state.data?.streams.filter((s) => s.live).length ?? 0;
+  const pending = state.data?.review_pending ?? 0;
 
   return (
     <div className="flex h-full flex-col md:flex-row">
@@ -68,6 +70,11 @@ export function App() {
                 }`}
               >
                 {n.label}
+                {n.id === "revisao" && pending > 0 && (
+                  <span className="ml-2 rounded-full bg-accent px-1.5 text-[11px] font-bold text-[#141414]">
+                    {pending}
+                  </span>
+                )}
               </a>
             </li>
           ))}
