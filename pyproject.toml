@@ -1,6 +1,6 @@
 [project]
 name = "lance"
-version = "0.10.0"
+version = "0.11.0"
 description = "Cortes automáticos de live: detecta o momento, corta em vertical com legenda e publica"
 readme = "README.md"
 license = "MIT"

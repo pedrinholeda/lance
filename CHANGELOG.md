@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.11.0](https://github.com/pedrinholeda/lance/compare/v0.10.0...v0.11.0) (2026-11-21)
+
+
+### Novidades
+
+* **camera:** rosto do streamer decide a camera do clipe ([d148ab7](https://github.com/pedrinholeda/lance/commit/d148ab7e67d5cc497b222cc9e22dc5e4ebc1ca23))
+* **chat:** sorteio no chat enfraquece o sinal e comandos de bot nao contam ([5df27a6](https://github.com/pedrinholeda/lance/commit/5df27a65e93b54915e346bba655862b23edec373))
+* **custos:** orcamento do dia e limite por hora pausam a triagem ([b88e4d3](https://github.com/pedrinholeda/lance/commit/b88e4d350f760055b395b956ddda02b242778867))
+* **revisao:** camera errada escolhendo o rosto do streamer ([1250445](https://github.com/pedrinholeda/lance/commit/12504456eed1274b297829a3ab46067645ee6706))
+
+
+### Correções
+
+* **camera:** referencias salvas no mesmo milissegundo nao se sobrescrevem ([5160f2c](https://github.com/pedrinholeda/lance/commit/5160f2c3206658f12413ec2936ee58ba754ff026))
+
 ## [0.10.0](https://github.com/pedrinholeda/lance/compare/v0.9.0...v0.10.0) (2026-11-21)
 
 
