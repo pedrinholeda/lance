@@ -81,6 +81,8 @@ def _clip_row(row: Any, db: DB) -> dict[str, Any]:
         "has_thumb": bool(path and path.with_suffix(".jpg").exists()),
         "size_mb": round(path.stat().st_size / 1e6, 1) if has_file else 0,
         "feedback": row["feedback"],
+        # revisao humana: pending (vazio), approved, rejected
+        "review": row["review"] or "pending",
         "published": published,
         # da para trocar gancho e chamada (lance/edit.py): ha fonte limpa ao lado
         "editable": bool(path and path.with_suffix(".src.mp4").exists()),
@@ -202,6 +204,7 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
         "candidates": candidates,
         "options": _stream_options(cfg),
         "feedback": db.feedback_stats(),
+        "review_pending": db.pending_review(),
         "calibration": _calibration(cfg, db),
         "publish": yt.status(),
         "auto_publish": _auto_publish(cfg),

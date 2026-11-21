@@ -109,6 +109,11 @@ class DB:
             cols = {r[1] for r in c.execute("PRAGMA table_info(clips)")}
             if "feedback" not in cols:
                 c.execute("ALTER TABLE clips ADD COLUMN feedback INTEGER")
+            if "review" not in cols:
+                # revisao humana (painel novo): vazio = pendente. Voto antigo vira decisao
+                c.execute("ALTER TABLE clips ADD COLUMN review TEXT")
+                c.execute("UPDATE clips SET review='approved' WHERE feedback=1")
+                c.execute("UPDATE clips SET review='rejected' WHERE feedback=-1")
             scols = {r[1] for r in c.execute("PRAGMA table_info(streams)")}
             if "template" not in scols:
                 c.execute("ALTER TABLE streams ADD COLUMN template TEXT")
@@ -209,10 +214,29 @@ class DB:
 
     # -- feedback ------------------------------------------------------
     def set_feedback(self, clip_id: int, vote: int) -> bool:
+        """Voto 👍/👎; tambem decide a revisao (👍 aprovado, 👎 rejeitado, 0 pendente)."""
         if vote not in (-1, 0, 1):
             return False
-        cur = self.conn().execute("UPDATE clips SET feedback=? WHERE id=?", (vote, clip_id))
+        review = {1: "approved", -1: "rejected", 0: None}[vote]
+        cur = self.conn().execute(
+            "UPDATE clips SET feedback=?, review=? WHERE id=?", (vote, review, clip_id)
+        )
         return cur.rowcount > 0
+
+    def set_review(self, clip_id: int, status: str) -> bool:
+        """Decisao da revisao. Vira o voto que calibra a nota minima (lance/calibrate.py)."""
+        votes = {"approved": 1, "rejected": -1, "pending": 0}
+        if status not in votes:
+            raise ValueError("status: approved, rejected ou pending")
+        return self.set_feedback(clip_id, votes[status])
+
+    def pending_review(self) -> int:
+        row = (
+            self.conn()
+            .execute("SELECT COUNT(*) n FROM clips WHERE review IS NULL AND path IS NOT NULL")
+            .fetchone()
+        )
+        return int(row["n"] or 0)
 
     # -- fila de publicacao --------------------------------------------
     def enqueue_publish(
