@@ -255,6 +255,7 @@ O clipe não acaba mais num corte seco:
 | `render.fade_out_s` | 0.35 | o vídeo escurece até o preto no fim (0 desliga) |
 | `render.audio_fade_out_s` | 0.6 | o áudio abaixa no fim; no começo entra em 0,1s, sem estalo |
 | `render.loudness_lufs` | -14 | volume do clipe no padrão de Shorts, TikTok e Reels; duas passadas (mede e corrige), pico até −1,5 dB. `null` desliga |
+| `render.progress_bar` | true | barra fina embaixo, na cor de destaque, que enche ao longo do clipe (`progress_bar_h`: 12 px). Também em Configurações |
 | `branding.end_card` | true | nos últimos segundos o vídeo escurece e a chamada aparece grande no meio, com o @ embaixo |
 | `branding.end_card_s` | 1.8 | quanto tempo o cartão fica |
 | `branding.end_card_text` | vazio | frase do cartão; vazio usa a chamada. Trocar a chamada não muda esta |

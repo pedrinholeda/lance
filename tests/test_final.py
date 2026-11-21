@@ -126,3 +126,13 @@ def test_posicao_da_chamada_escolhida(monkeypatch):
         6.2,
     )
     assert branding.text_positions(BRAND, "middle") == ("(h-text_h)/2-74", "(h-text_h)/2")
+
+
+def test_barra_de_progresso_enche_ao_longo_do_clipe():
+    from pipeline.render import _progress_bar
+
+    cfg = {"width": 1080, "fps": 30}
+    out = _progress_bar(cfg, {"accent": "0x00FF00"}, 20.0, "vb", "vp")
+    assert "color=c=0x00FF00:s=1080x12:r=30" in out
+    assert "overlay=x='-w+W*t/20.000':y=H-h" in out
+    assert _progress_bar({**cfg, "progress_bar": False}, None, 20.0, "vb", "vp") == "[vb]null[vp]"
