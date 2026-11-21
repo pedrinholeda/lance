@@ -1,0 +1,75 @@
+import { useCandidates, useLanceState } from "../api";
+import { Card, Empty, Page, Score } from "../ui";
+
+function langs(s: { spoken_lang: string | null; caption_lang: string | null }) {
+  const sp = s.spoken_lang || "pt";
+  const cap = s.caption_lang || sp;
+  return sp === cap ? `legenda ${cap}` : `${sp} → legenda ${cap}`;
+}
+
+export function AoVivo() {
+  const state = useLanceState();
+  const cands = useCandidates(40);
+  const streams = (state.data?.streams || []).filter((s) => s.status === "active");
+  const list = cands.data?.candidates || [];
+
+  return (
+    <Page title="Ao vivo" sub="Cada live é um canal: o sinal, os candidatos e o que o juiz decidiu.">
+      <Card title="Canais">
+        {streams.length === 0 ? (
+          <Empty>Nenhuma live sendo acompanhada. Adicione uma no painel atual.</Empty>
+        ) : (
+          <ul className="divide-y divide-line">
+            {streams.map((s) => (
+              <li key={s.slug} className="flex flex-wrap items-center gap-3 py-3">
+                <span
+                  className={`size-2 rounded-full ${s.live ? "bg-live" : "bg-fg-subtle"}`}
+                  aria-label={s.live ? "no ar" : "fora do ar"}
+                />
+                <span className="font-semibold">{s.slug}</span>
+                <span className="text-fg-subtle">
+                  {langs(s)}
+                  {s.clip_length ? ` · ${s.clip_length}` : ""}
+                  {s.template && s.template !== "default" ? ` · ${s.template}` : ""}
+                </span>
+                <div className="ml-auto flex items-center gap-3">
+                  <div className="h-1.5 w-28 overflow-hidden rounded-full bg-muted" title="buffer">
+                    <div className="h-full bg-accent" style={{ width: `${s.buffer_pct}%` }} />
+                  </div>
+                  <span className="w-20 text-right text-fg-muted">{s.clips} clipes</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card title="Candidatos" right={<span className="text-fg-subtle">aprovados e reprovados</span>}>
+        {list.length === 0 ? (
+          <Empty>Nenhum candidato ainda. Eles aparecem quando uma live tem um pico de energia.</Empty>
+        ) : (
+          <ul className="divide-y divide-line">
+            {list.map((c) => (
+              <li
+                key={c.id}
+                className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 py-2.5 md:grid-cols-[64px_120px_56px_1fr]"
+              >
+                <time className="text-fg-subtle">{new Date(c.ts * 1000).toLocaleTimeString("pt-BR")}</time>
+                <span className="font-medium">{c.slug}</span>
+                <span>
+                  {c.keep ? <Score value={c.score} /> : <span className="text-fg-subtle">{c.score.toFixed(1)}</span>}
+                </span>
+                <span className={c.keep ? "" : "text-fg-muted"}>
+                  {c.why || "sem justificativa"}
+                  {c.signals?.cam !== undefined && (
+                    <span className="ml-2 text-fg-subtle">webcam {c.signals.cam.toFixed(1)}</span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </Page>
+  );
+}
