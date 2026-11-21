@@ -40,8 +40,12 @@ def test_fim_do_arquivo_nao_reinicia_a_captura(tmp_path):
     assert isinstance(w._proc, DeadProc)
 
 
-def test_arquivo_toca_uma_vez_e_loop_so_quando_pede(tmp_path):
+def test_arquivo_toca_uma_vez_e_loop_so_quando_pede(tmp_path, monkeypatch):
+    from lance import capture
     from lance.capture import build_capture_cmd
+
+    # o job de testes do CI nao tem ffmpeg; aqui so importa o comando montado
+    monkeypatch.setattr(capture, "find_exe", lambda name: name)
 
     class Ring:
         def sink_args(self):
