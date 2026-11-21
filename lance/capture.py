@@ -41,6 +41,27 @@ def streamlink_cmd() -> list[str] | None:
         return None
 
 
+def stream_info(url: str) -> dict[str, str]:
+    """Categoria (jogo) e titulo da live, pelo streamlink. Vazio se nao der.
+
+    O juiz usa para saber o que esta julgando: um prompt de GTA julgando Rainbow Six ou
+    Just Chatting errava o que e momento bom.
+    """
+    import json as _json
+
+    sl = streamlink_cmd()
+    if not sl or not url.startswith("http"):
+        return {}
+    try:
+        proc = subprocess.run(
+            [*sl, "--json", url], capture_output=True, text=True, encoding="utf-8", timeout=30
+        )
+        meta = (_json.loads(proc.stdout or "{}") or {}).get("metadata") or {}
+    except Exception:
+        return {}
+    return {k: str(meta[k]) for k in ("category", "title") if meta.get(k)}
+
+
 def resolve_stream_url(url: str, quality: str = "best") -> str:
     """Devolve a URL direta (m3u8/flv) que o ffmpeg consome."""
     sl = streamlink_cmd()

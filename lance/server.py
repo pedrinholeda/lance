@@ -157,6 +157,8 @@ dialog button{position:absolute;top:-34px;right:0;background:none;border:none;co
   <label>legenda em<select id="opt-caption"></select></label>
   <p class="hint">idioma diferente da live: a legenda sai traduzida. Fala de outro idioma no meio (o jogo em inglês) também é traduzida ou tirada.</p>
   <label>duração do clipe<select id="opt-len"></select></label>
+  <label>sobre o canal (opcional)<input id="opt-note" maxlength="200" placeholder="ex.: reage gritando, foco em clutch" style="padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0f1116;color:var(--fg);font-size:13px"></label>
+  <p class="hint">o jogo vem sozinho da Twitch; aqui vai o que o juiz deve saber do canal.</p>
   <label>estilo do vídeo e da legenda<select id="opt-tpl"></select></label>
   <p class="hint">os estilos são os templates de Configurações.</p>
   <div class="err" id="opts-err"></div>
@@ -202,7 +204,7 @@ function renderStreams(list){
     c.dot.className='dot'+(s.live?' on':'');
     c.name.textContent=s.slug;
     c.meta.textContent=s.platform+' · '+(s.title||'—')+' · '+langLabel(s);
-    c.opt.onclick=()=>openOpts({slug:s.slug, spoken_lang:s.spoken_lang, caption_lang:s.caption_lang, template:s.template, clip_length:s.clip_length});
+    c.opt.onclick=()=>openOpts({slug:s.slug, spoken_lang:s.spoken_lang, caption_lang:s.caption_lang, template:s.template, clip_length:s.clip_length, note:s.note});
     c.fill.style.width=s.buffer_pct+'%';
     c.mBuf.textContent=s.buffer_s+'s buffer';
     c.mFace.textContent=s.facecam?('facecam '+(s.facecam.w|0)+'px'):'sem facecam';
@@ -404,6 +406,7 @@ function openOpts(st){
   fillSelect(document.getElementById('opt-caption'), [['','igual à live']].concat(langs), st.caption_lang||'');
   fillSelect(document.getElementById('opt-tpl'), o.templates.map(t=>[t,t]), st.template||'default');
   fillSelect(document.getElementById('opt-len'), Object.entries(o.lengths||{padrao:'padrão'}), st.clip_length||'padrao');
+  document.getElementById('opt-note').value = st.note||'';
   document.getElementById('opts-err').textContent='';
   window.OPTS_FOR=st;
   document.getElementById('opts').showModal();
@@ -414,7 +417,8 @@ document.getElementById('opts-ok').onclick=async()=>{
   const opts={spoken_lang:document.getElementById('opt-spoken').value,
               caption_lang:document.getElementById('opt-caption').value,
               template:document.getElementById('opt-tpl').value,
-              clip_length:document.getElementById('opt-len').value};
+              clip_length:document.getElementById('opt-len').value,
+              note:document.getElementById('opt-note').value.trim()};
   const url= st.slug? '/api/streams/'+encodeURIComponent(st.slug)+'/options' : '/api/streams';
   const body= st.slug? opts : Object.assign({url:st.url, title:st.title}, opts);
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -927,6 +931,7 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 payload.get("template"),
                 templates=names(Config.load()),
                 clip_length=payload.get("clip_length"),
+                note=payload.get("note"),
             )
 
         def _handle_add_stream(self, body: bytes) -> None:
