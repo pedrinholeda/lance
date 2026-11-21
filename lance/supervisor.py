@@ -57,6 +57,7 @@ def run(
         spawn(row)
     log(f"[supervisor] {len(workers)} worker(s): {', '.join(workers)}")
 
+    finished: set[str] = set()  # VODs (--source arquivo) que ja chegaram ao fim
     started = time.time()
     once_after = float(cfg["live"]["min_buffer_s"]) + float(cfg["live"]["window_s"]) + 30
     deadline = started + minutes * 60 if minutes else None
@@ -106,13 +107,24 @@ def run(
             active = active_rows()
             # entrou live nova no painel
             for slug, row in active.items():
+                if slug in finished:
+                    continue
                 if slug not in workers:
                     spawn(row, "adicionada no painel")
                     continue
                 worker = workers[slug]
                 if not worker.is_alive():
+                    if getattr(worker, "source_done", False):
+                        # VOD que chegou ao fim: terminou, nao morreu. Reiniciar tocaria o
+                        # arquivo de novo e repetiria os clipes
+                        finished.add(slug)
+                        log(f"[supervisor] {slug}: VOD terminou")
+                        continue
                     db.log(slug, "error", "worker morreu, reiniciando")
                     spawn(row, "morreu -> reiniciando")
+            if source and workers and all(s in finished for s in workers):
+                log("[supervisor] todos os VODs terminaram, encerrando")
+                break
             # saiu do painel
             for slug in list(workers):
                 if slug not in active:

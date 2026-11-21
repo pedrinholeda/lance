@@ -62,6 +62,16 @@ def _add_asr_usage(db: Any, slug: str, pricing: dict[str, Any], raw: dict[str, A
         )
 
 
+def is_file_source(source: str | None) -> bool:
+    """--source aponta para um arquivo (VOD baixado), nao para um gerador lavfi."""
+    if not source:
+        return False
+    try:
+        return Path(source).is_file()
+    except (OSError, ValueError):
+        return False
+
+
 def _one_language(
     router: Any,
     transcript: dict[str, Any] | None,
@@ -627,6 +637,7 @@ class StreamWorker(threading.Thread):
         self.asr = asr
         self.stop = stop
         self.source_override = source_override
+        self.source_done = False
         self.slug = row["slug"]
         self.work = cfg.work_dir / self.slug
         self.ring = RingBuffer(
@@ -653,6 +664,13 @@ class StreamWorker(threading.Thread):
     # -- captura -------------------------------------------------------
     def _ensure_capture(self) -> None:
         if self._proc is not None and self._proc.poll() is None:
+            return
+        if self._proc is not None and is_file_source(self.source_override):
+            # VOD em arquivo: o fim do arquivo e o fim. Antes recomecava do zero e repetia
+            # clipes (e gastava de novo o juiz e a transcricao nos mesmos momentos).
+            if not self.source_done:
+                log(f"[{self.slug}] arquivo terminou: analisando o resto do buffer e parando")
+                self.source_done = True
             return
         if self._proc is not None:
             log(f"[{self.slug}] capture morreu (rc={self._proc.poll()}), reiniciando")
@@ -747,12 +765,18 @@ class StreamWorker(threading.Thread):
                 if removed:
                     log(f"[{self.slug}] ring: -{removed} segmentos")
                 if self.ring.buffer_seconds() < min_buffer:
+                    if self.source_done:
+                        log(f"[{self.slug}] VOD menor que o buffer minimo: nada para analisar")
+                        break
                     self.stop.wait(cycle)
                     continue
 
                 # captura parada/offline: nao reprocessar buffer velho (gastaria API)
                 age = self.ring.newest_age()
                 if age is None or age > max(45.0, cycle * 2):
+                    if self.source_done:
+                        log(f"[{self.slug}] VOD analisado ate o fim")
+                        break
                     if not self._idle_logged:
                         log(
                             f"[{self.slug}] sem segmento novo ha {age if age else 0:.0f}s -> aguardando a live"
