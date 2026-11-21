@@ -43,7 +43,9 @@ def _size(path: Path) -> int:
 
 def clip_files(path: Path) -> list[Path]:
     """O .mp4 do clipe e tudo o que vive e morre com ele."""
-    return [path] + [path.with_suffix(s) for s in (".jpg", ".json", ".txt", ".ass", ".src.mp4")]
+    return [path] + [
+        path.with_suffix(s) for s in (".jpg", ".json", ".txt", ".ass", ".src.mp4", ".faces.jpg")
+    ]
 
 
 def delete_clip(db: DB, clip_id: int) -> dict[str, Any]:

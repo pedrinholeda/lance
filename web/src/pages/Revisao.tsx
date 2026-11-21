@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { postJson, useLanceState } from "../api";
-import type { Clip, Parts } from "../api";
+import { postData, postJson, useLanceState } from "../api";
+import type { Clip, ClipFaces, Parts } from "../api";
 import { Empty, Page, Score } from "../ui";
 
 const PARTS: (keyof Parts)[] = ["gancho", "momento", "visual", "energia", "ritmo"];
@@ -45,6 +45,121 @@ const LAYOUTS: [string, string][] = [
 function fmt(d: number) {
   if (Math.abs(d) < 0.05) return "0s";
   return `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1).replace(".", ",")}s`;
+}
+
+// camera errada: um frame do clipe com os rostos; tocar no certo refaz e ensina o canal
+function CameraPicker({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
+  const [data, setData] = useState<ClipFaces | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    setData(null);
+    setMsg("");
+  }, [clip.id]);
+
+  async function open() {
+    setBusy("abrindo");
+    setMsg("");
+    const r = await postData<ClipFaces>(`/api/clip/${clip.id}/faces`, {});
+    setBusy(null);
+    if (!r.ok || !r.data) return setMsg(r.error || "não deu para abrir");
+    setData(r.data);
+    if (!r.data.faces.length) setMsg("nenhum rosto neste frame");
+  }
+
+  async function pick(i: number) {
+    setBusy("refazendo");
+    setMsg("refazendo com a câmera nova… (sem custo de API)");
+    const r = await postJson(`/api/clip/${clip.id}/camera`, { face: i });
+    setBusy(null);
+    setMsg(r.ok ? "pronto: os próximos clipes deste canal já reconhecem esse rosto" : r.error || "falhou");
+    if (r.ok) {
+      setData(null);
+      onSaved();
+    }
+  }
+
+  if (!data) {
+    return (
+      <div className="flex items-center gap-3">
+        <button
+          onClick={open}
+          disabled={busy !== null}
+          className="rounded-lg border border-line px-3 py-1.5 text-[12px] disabled:opacity-50"
+        >
+          {busy === "abrindo" ? "procurando rostos…" : "Câmera errada? Escolher o rosto"}
+        </button>
+        <span className="text-[12px] text-fg-subtle">{msg}</span>
+      </div>
+    );
+  }
+  const src = `${data.image}?t=${clip.id}-${data.faces.length}-${data.width}`;
+  return (
+    <div className="space-y-2">
+      <p className="text-[12px] text-fg-muted">Toque no rosto do streamer.</p>
+      <div className="relative overflow-hidden rounded-lg">
+        <img src={src} alt="frame do clipe" className="block w-full" />
+        {data.faces.map((f) => (
+          <button
+            key={f.i}
+            onClick={() => pick(f.i)}
+            disabled={busy !== null}
+            aria-label={`rosto ${f.i + 1}${f.current ? ", câmera atual" : ""}`}
+            className={`absolute rounded-md border-2 ${f.current ? "border-accent" : "border-white"} bg-black/10 hover:bg-accent/30`}
+            style={{
+              left: `${f.x * 100}%`,
+              top: `${f.y * 100}%`,
+              width: `${f.w * 100}%`,
+              height: `${f.h * 100}%`,
+            }}
+          >
+            <span className="absolute -top-5 left-0 rounded bg-black/70 px-1 text-[10px] text-white">
+              {f.i + 1}
+              {f.match != null && f.match >= 0.4 ? " · streamer" : ""}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {data.faces.map((f) => {
+          // recorte do rosto (2x o tamanho dele) direto do frame, como miniatura
+          const T = 72;
+          const side = Math.max(f.w * data.width, f.h * data.height) * 2;
+          const x0 = (f.x + f.w / 2) * data.width - side / 2;
+          const y0 = (f.y + f.h / 2) * data.height - side / 2;
+          const k = T / side;
+          return (
+            <button
+              key={f.i}
+              onClick={() => pick(f.i)}
+              disabled={busy !== null}
+              className={`relative overflow-hidden rounded-lg border-2 ${f.current ? "border-accent" : "border-line"} disabled:opacity-50`}
+              style={{
+                width: T,
+                height: T,
+                backgroundImage: `url("${src}")`,
+                backgroundSize: `${data.width * k}px ${data.height * k}px`,
+                backgroundPosition: `${-x0 * k}px ${-y0 * k}px`,
+              }}
+              aria-label={`escolher o rosto ${f.i + 1}`}
+            >
+              <span className="absolute bottom-0 left-0 rounded-tr bg-black/70 px-1 text-[10px] text-white">
+                {f.i + 1}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-3">
+        <button onClick={() => setData(null)} className="text-[12px] text-fg-muted underline">
+          cancelar
+        </button>
+        <span className="text-[12px] text-fg-subtle">
+          {msg || (data.refs ? `${data.refs} foto(s) de referência deste canal` : "amarelo = câmera atual")}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
@@ -149,6 +264,8 @@ function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
           </div>
         </div>
       )}
+
+      <CameraPicker clip={clip} onSaved={onSaved} />
 
       {cut && (
         <div>
