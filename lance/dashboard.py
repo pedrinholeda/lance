@@ -180,15 +180,18 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
             }
         )
 
+    # da tabela de candidatos; "msg" mantem o formato que o painel antigo le
     candidates = [
         {
-            "time": time.strftime("%H:%M:%S", time.localtime(r["ts"])),
-            "slug": r["slug"],
-            "msg": r["msg"],
+            "time": time.strftime("%H:%M:%S", time.localtime(c["ts"])),
+            "slug": c["slug"],
+            "msg": (
+                f"candidato @{time.strftime('%H:%M:%S', time.localtime(c['peak_ts'] or c['ts']))} "
+                f"score={c['score']} keep={c['keep']} layout={c['layout']} — {c['why'] or ''}"
+            ),
+            **c,
         }
-        for r in db.conn().execute(
-            "SELECT ts, slug, msg FROM log WHERE msg LIKE 'candidato%' ORDER BY id DESC LIMIT 40"
-        )
+        for c in db.candidates(limit=40)
     ]
 
     return {
