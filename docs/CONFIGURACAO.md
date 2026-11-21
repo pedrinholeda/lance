@@ -271,12 +271,17 @@ python lance.py editar 15 --chamada "segue aí"   # liga e troca o texto
 python lance.py editar 15 --sem-chamada          # tira
 python lance.py editar 15 --sem-gancho
 python lance.py editar 15 --posicao middle --frase-final "valeu, até a próxima"
+python lance.py editar 15 --corrigir "luca=lucia"
 ```
 
 No painel, o botão **editar frases** abre no próprio cartão do clipe os campos do gancho e
 da chamada, cada um com um botão de mostrar ou esconder; **salvar e refazer** gera o vídeo de
 novo e atualiza a miniatura. No mesmo editor dá para escolher onde fica a chamada e a
-frase do final, separada da chamada. A chamada escondida continua guardada, para ligar de novo sem
+frase do final, separada da chamada.
+
+O ASR às vezes erra um nome ou uma gíria ("Luca" no lugar de "Lucia"). No campo **corrigir
+legenda** do editor, uma correção por linha (`luca = lucia`): a palavra troca em todo o
+clipe, mantendo pontuação, maiúscula e o tempo do karaokê. A chamada escondida continua guardada, para ligar de novo sem
 digitar.
 Clipe já publicado não é editado. A fonte ocupa ~1 MB por segundo de clipe e sai junto
 com ele na limpeza automática. `render.keep_source: false` desliga, e aí não há edição.

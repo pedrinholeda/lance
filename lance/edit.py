@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -64,16 +65,74 @@ def _text(value: Any, field: str) -> str:
     return value
 
 
+MAX_FIXES = 20
+
+
+def _fixes(raw: Any) -> list[list[str]]:
+    """[[errada, certa], ...] validado: uma palavra so de cada lado, curta."""
+    if not isinstance(raw, list) or len(raw) > MAX_FIXES:
+        raise ValueError(f"fixes precisa ser uma lista de ate {MAX_FIXES} pares")
+    out = []
+    for pair in raw:
+        if not (isinstance(pair, (list, tuple)) and len(pair) == 2):
+            raise ValueError("cada correcao e um par [errada, certa]")
+        wrong, right = (" ".join(str(x).split()) for x in pair)
+        if not wrong or not right or len(wrong) > 40 or len(right) > 40:
+            raise ValueError("correcao vazia ou longa demais")
+        out.append([wrong, right])
+    return out
+
+
+def _match_case(original: str, new: str) -> str:
+    if original.isupper() and len(original) > 1:
+        return new.upper()
+    if original[:1].isupper():
+        return new[:1].upper() + new[1:]
+    return new
+
+
+def apply_fixes(transcript: dict[str, Any] | None, fixes: list[list[str]]) -> dict[str, Any] | None:
+    """Troca palavras erradas da legenda, mantendo tempo, pontuacao e maiusculas.
+
+    O ASR erra nome proprio e giria ("Luca" no lugar de "Lucia"); aqui a palavra muda e o
+    karaoke continua no mesmo tempo.
+    """
+    if not transcript or not fixes:
+        return transcript
+    rules = [(re.compile(rf"(?<!\w){re.escape(w)}(?!\w)", re.IGNORECASE), r) for w, r in fixes]
+
+    def fix(text: str) -> str:
+        for pattern, right in rules:
+            text = pattern.sub(lambda m, r=right: _match_case(m.group(0), r), text)
+        return text
+
+    segs = []
+    for seg in transcript.get("segments") or []:
+        words = [{**w, "word": fix(w.get("word") or "")} for w in seg.get("words") or []]
+        segs.append({**seg, "text": fix(seg.get("text") or ""), "words": words})
+    return {**transcript, "segments": segs, "text": fix(transcript.get("text") or "")}
+
+
 def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
     """Junta o estado salvo do clipe com o que o usuario pediu. Valida tudo antes do render.
 
     changes aceita: hook (texto), show_hook (bool), cta (texto), show_cta (bool),
     cta_position (auto, top, middle, bottom), end_text (texto do cartao final; vazio usa a
-    chamada) e show_end (bool, liga o cartao final).
+    chamada), show_end (bool, liga o cartao final) e fixes (lista de [errada, certa] para
+    corrigir palavras da legenda).
     """
     from .branding import POSITIONS_CTA
 
-    known = {"hook", "show_hook", "cta", "show_cta", "cta_position", "end_text", "show_end"}
+    known = {
+        "hook",
+        "show_hook",
+        "cta",
+        "show_cta",
+        "cta_position",
+        "end_text",
+        "show_end",
+        "fixes",
+    }
     extra = set(changes) - known
     if extra:
         raise ValueError(f"campo desconhecido: {', '.join(sorted(extra))}")
@@ -86,6 +145,7 @@ def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
         "cta_position": str(brand.get("cta_position") or "auto"),
         "end_text": brand.get("end_card_text") or "",
         "show_end": bool(brand.get("end_card", True)),
+        "fixes": _fixes(changes.get("fixes", [])),
     }
     for key in ("hook", "cta", "end_text"):
         if key in changes:
@@ -136,6 +196,7 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
         "end_card": plan["show_end"],
     }
 
+    transcript = apply_fixes(state.get("transcript"), plan["fixes"])
     tmp = clip_path.with_name(clip_path.stem + ".edit.mp4")
     render_clip(
         src,
@@ -143,7 +204,7 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
         float(state["clip_len"]),
         tmp,
         render_cfg,
-        state.get("transcript"),
+        transcript,
         plan["hook"],
         branding=branding,
         layout=state.get("layout") or "game",
@@ -157,6 +218,7 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
 
     state.update(
         {
+            "transcript": transcript,
             "hook": plan["hook"],
             "show_hook": plan["show_hook"],
             "show_cta": plan["show_cta"],

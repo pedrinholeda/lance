@@ -20,6 +20,7 @@ def test_sem_mudanca_mantem_o_que_saiu():
         "cta_position": "auto",
         "end_text": "",
         "show_end": True,
+        "fixes": [],
     }
 
 
@@ -134,3 +135,35 @@ def test_posicao_e_frase_do_final_separada_da_chamada():
 def test_posicao_desconhecida_e_recusada():
     with pytest.raises(ValueError):
         edit.plan_edit(STATE, {"cta_position": "canto"})
+
+
+def test_corrige_palavra_da_legenda_mantendo_tempo_e_maiuscula():
+    transcript = {
+        "text": "luca, cadê a Luca?",
+        "segments": [
+            {
+                "start": 0.0,
+                "end": 2.0,
+                "text": "luca, cadê a Luca?",
+                "words": [
+                    {"word": "luca,", "start": 0.0, "end": 0.4},
+                    {"word": "cadê", "start": 0.5, "end": 0.8},
+                    {"word": "a", "start": 0.9, "end": 1.0},
+                    {"word": "Luca?", "start": 1.1, "end": 1.6},
+                    {"word": "Lucas", "start": 1.7, "end": 2.0},
+                ],
+            }
+        ],
+    }
+    out = edit.apply_fixes(transcript, [["luca", "lucia"]])
+    words = out["segments"][0]["words"]
+    assert [w["word"] for w in words] == ["lucia,", "cadê", "a", "Lucia?", "Lucas"]
+    assert [w["start"] for w in words] == [0.0, 0.5, 0.9, 1.1, 1.7]
+    assert out["segments"][0]["text"] == "lucia, cadê a Lucia?"
+
+
+def test_correcao_invalida_e_recusada():
+    with pytest.raises(ValueError):
+        edit.plan_edit(STATE, {"fixes": [["so uma"]]})
+    with pytest.raises(ValueError):
+        edit.plan_edit(STATE, {"fixes": [["", "x"]]})
