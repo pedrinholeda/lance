@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLanceState, useLiveEvents } from "./api";
 import { AoVivo } from "./pages/AoVivo";
 import { Clipes } from "./pages/Clipes";
+import { Configuracoes } from "./pages/Configuracoes";
 import { Custos } from "./pages/Custos";
 import { EmBreve } from "./pages/EmBreve";
 import { Revisao } from "./pages/Revisao";
@@ -44,7 +45,7 @@ function Screen({ route }: { route: Route }) {
     case "custos":
       return <Custos />;
     case "configuracoes":
-      return <EmBreve title="Configurações" what="Chaves e contas, detecção, vídeo e marca, limpeza e acesso." />;
+      return <Configuracoes />;
   }
 }
 

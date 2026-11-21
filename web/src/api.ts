@@ -170,3 +170,14 @@ export function useCandidates(limit = 60) {
     refetchInterval: every,
   });
 }
+
+// config do lance (config.json); a tela Configuracoes manda so o que mudou
+export type Config = Record<string, unknown>;
+
+export function useConfig() {
+  return useQuery({
+    queryKey: ["config"],
+    queryFn: () => getJson<Config>("/api/config"),
+    staleTime: Infinity,
+  });
+}
