@@ -435,3 +435,16 @@ def test_rota_de_publicacao_e_cancelar(panel, db, stream_id):
         "POST", f"/api/publish/job/{job}/retry", {}, {**JSON, "Origin": "https://mal.example"}
     )
     assert status == 403
+
+
+def test_camera_errada_pelo_painel_valida_e_barra_outro_site(panel, db, stream_id):
+    cid = db.add_clip(stream_id, score=8.0, path=str(panel["root"] / "nao_existe.mp4"))
+    status, body, _ = panel["request"]("POST", f"/api/clip/{cid}/faces", {}, JSON)
+    assert status == 400 and "fonte" in json.loads(body)["error"]
+    status, _, _ = panel["request"](
+        "POST", f"/api/clip/{cid}/camera", {"face": 0}, {**JSON, "Origin": "https://mal.example"}
+    )
+    assert status == 403
+    # GET nao tira frame (efeito colateral so por POST)
+    status, _, _ = panel["request"]("GET", f"/api/clip/{cid}/faces")
+    assert status == 404

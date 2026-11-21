@@ -224,3 +224,22 @@ export function usePublish() {
     refetchInterval: () => (liveOnline ? 60000 : 5000),
   });
 }
+
+// POST que devolve o corpo (postJson so diz se deu certo)
+export async function postData<T>(url: string, body: unknown): Promise<{ ok: boolean; error?: string; data?: T }> {
+  try {
+    const r = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = (await r.json().catch(() => ({}))) as T & { ok?: boolean; error?: string };
+    return { ok: r.ok && data.ok !== false, error: data.error, data };
+  } catch {
+    return { ok: false, error: "servidor fora" };
+  }
+}
+
+export type FaceChoice = { i: number; x: number; y: number; w: number; h: number; match: number | null; current: boolean };
+export type ClipFaces = { image: string; width: number; height: number; faces: FaceChoice[]; refs: number };

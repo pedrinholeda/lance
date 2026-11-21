@@ -192,6 +192,22 @@ O LLM escolhe o layout por clipe:
 
 Sem facecam confirmada no trecho, o clipe sai em `game`, qualquer que seja a escolha.
 
+### Câmera pelo rosto do streamer
+
+A detecção acha "uma webcam". Em react, cutscene com rosto ou câmera trocada de lugar, ela
+pode pegar a pessoa errada. Com fotos do streamer em `work/rostos/<live>/` (1 a 3, rosto
+de frente; um print da própria live serve), cada clipe confere o rosto dele (OpenCV SFace,
+local, sem custo) e, se a câmera escolhida não tem o streamer mas ele aparece em outro
+lugar do trecho, a câmera vai para ele. Câmera certa continua com a mesma caixa.
+
+Sem fotos, a **Revisão** ensina: **Câmera errada? Escolher o rosto** mostra um frame do
+clipe com os rostos achados; tocar no do streamer refaz o clipe com a câmera nele (sem
+custo de API) e guarda esse rosto como referência do canal. Os próximos clipes já acham
+sozinhos. As referências automáticas (`auto_*.jpg`) ficam nas 12 mais recentes.
+
+O modelo SFace (~37 MB) é baixado do OpenCV Zoo na primeira vez e conferido por SHA-256.
+Ideia do [livecut-ai](https://github.com/Teodorox/livecut-ai) (MIT).
+
 Ajustes: `facecam.pad` se o recorte pegar jogo demais ou cortar a cabeça;
 `facecam.min_frame_hits` (0.3) se a detecção falhar com o streamer pouco visível.
 Empilhado: `render.stack_split` (0.4, de 0.25 a 0.6) é quanto da altura vai para a webcam,

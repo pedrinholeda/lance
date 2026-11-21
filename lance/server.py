@@ -944,6 +944,31 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     )
                 return
 
+            mfaces = re.match(r"^/api/clip/(\d+)/faces$", path)
+            if mfaces:
+                from .camera_fix import clip_faces
+
+                try:
+                    out = {"ok": True, **clip_faces(db, cfg.work_dir, int(mfaces.group(1)))}
+                    code = 200
+                except Exception as exc:
+                    code, out = 400, {"ok": False, "error": str(exc)}
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
+                return
+
+            mcam = re.match(r"^/api/clip/(\d+)/camera$", path)
+            if mcam:
+                from .camera_fix import fix_camera
+
+                try:
+                    payload = json.loads(body or b"{}")
+                    out = fix_camera(db, cfg.work_dir, int(mcam.group(1)), payload.get("face"))
+                    code, out = 200, {"ok": True, **out}
+                except Exception as exc:
+                    code, out = 400, {"ok": False, "error": str(exc)}
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
+                return
+
             mrev = re.match(r"^/api/clip/(\d+)/review$", path)
             if mrev:
                 try:
@@ -1240,6 +1265,15 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             target = Path(row["path"])
             if ext == "jpg":
                 target = target.with_suffix(".jpg")
+            elif ext == "faces.jpg":
+                # frame da escolha de rosto (camera errada): muda a cada abertura
+                target = target.with_suffix(".faces.jpg")
+                if target.exists() and target.resolve().is_relative_to(out_dir):
+                    self._send_file(target, "image/jpeg", cache=False)
+                    return
+            elif ext != "mp4":
+                self._send(404, b"file missing", "text/plain")
+                return
             if not target.exists() or not target.resolve().is_relative_to(out_dir):
                 self._send(404, b"file missing", "text/plain")
                 return

@@ -24,7 +24,7 @@ def test_apagar_clipe_tira_os_arquivos_e_o_registro(db, stream_id, tmp_path):
         (cid,),
     )
     out = delete_clip(db, cid)
-    assert out["bytes_freed"] == 60
+    assert out["bytes_freed"] == 10 * len(clip_files(mp4))
     assert not any(f.exists() for f in clip_files(mp4))
     assert db.clip(cid) is None
     assert db.conn().execute("SELECT COUNT(*) FROM publish_queue").fetchone()[0] == 0
