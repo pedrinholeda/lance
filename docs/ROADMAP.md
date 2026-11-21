@@ -116,7 +116,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       (AI-Youtube-Shorts-Generator)
 - [ ] Rodar a partir de um VOD: parar no fim do arquivo, não recomeçar (no teste, o VOD do
       Speed recomeçou e repetiu clipes)
-- [ ] Log do candidato diz `keep=True` mesmo quando a nota fica abaixo de `min_score`
+- [x] Log do candidato diz `keep=True` mesmo quando a nota fica abaixo de `min_score`
 
 ## Fase 5 — aprender com o resultado
 
