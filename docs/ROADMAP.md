@@ -143,6 +143,7 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] `web/` com React + Vite + TS + Tailwind + TanStack Query, servido pelo `server.py` em
       `/app` (barra lateral, Ao vivo e Clipes com dados reais; as outras telas apontam para o
       painel atual)
+- [x] Tela Revisão: fila, player, por que o modelo aprovou, gancho e chamada, A/R/J/K/L
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [ ] Docker com estágio Node para o build; imagem final só Python

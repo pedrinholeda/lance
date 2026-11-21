@@ -72,6 +72,14 @@ def _clip_row(row: Any, db: DB) -> dict[str, Any]:
         "hook": row["hook"],
         "caption": row["caption"],
         "hashtags": row["hashtags"],
+        # para a Revisao: por que o modelo aprovou, quanto dura e de qual live veio
+        "why": row["why"],
+        "duration": (
+            round(float(row["end_ts"]) - float(row["start_ts"]), 1)
+            if row["end_ts"] and row["start_ts"]
+            else None
+        ),
+        "slug": _slug_of(db, row["stream_id"]),
         "layout": meta.get("layout") or "game",
         "parts": meta.get("parts") or {},
         "created_at": row["created_at"],
@@ -88,6 +96,14 @@ def _clip_row(row: Any, db: DB) -> dict[str, Any]:
         "editable": bool(path and path.with_suffix(".src.mp4").exists()),
         **clip_phrases(path),
     }
+
+
+def _slug_of(db: DB, stream_id: Any) -> str | None:
+    try:
+        row = db.conn().execute("SELECT slug FROM streams WHERE id=?", (stream_id,)).fetchone()
+        return row["slug"] if row else None
+    except Exception:
+        return None
 
 
 def clip_phrases(path: Path | None) -> dict[str, Any]:
