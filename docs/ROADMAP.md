@@ -148,6 +148,8 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Tela Revisão: fila, player, por que o modelo aprovou, gancho e chamada, A/R/J/K/L
 - [x] Tela Custos: hoje, 7 dias, por clipe aprovado, por dia, por etapa e por live, com
       aviso de gasto diário (`pricing.daily_alert_usd`)
+- [x] Tela Configurações: detecção, juiz, vídeo, legenda, marca, publicação, custos,
+      limpeza e transcrição; salva só o que mudou (templates e prévia seguem no painel atual)
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [ ] Docker com estágio Node para o build; imagem final só Python

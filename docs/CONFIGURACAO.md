@@ -50,6 +50,10 @@ editando o `config.json` à mão. Pelo painel, o salvar responde 400 se algum de
 diferente do atual. Motivo: quem chegasse no painel poderia mandar a chave de API para outro
 servidor, ou apontar a limpeza de arquivos órfãos para qualquer pasta do disco.
 
+Números fora da faixa e opções desconhecidas são corrigidos ao salvar (o número vai para o
+limite mais próximo). A tela Configurações do painel novo (`/app/#/configuracoes`) manda só
+os campos que mudaram; templates por live e a prévia continuam no painel atual.
+
 ### O que vale sem reiniciar
 
 Limiares, vídeo, marca e publicação valem no próximo ciclo. Modelo de ASR ou de copy

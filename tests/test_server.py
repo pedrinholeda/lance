@@ -118,6 +118,29 @@ def test_salvar_config_inteira_sem_mexer_no_protegido_funciona(panel):
     assert saved["moments"]["peak_z"] == 1.7
 
 
+def test_campos_da_tela_configuracoes_ficam_na_faixa(panel):
+    # a tela nova manda so o que mudou; numero fora da faixa e enum errado nao passam
+    payload = {
+        "render": {"hook_s": -3, "preset": "placebo"},
+        "branding": {"end_card_s": 99, "cta_position": "lado"},
+        "publish": {"max_attempts": 0},
+        "pricing": {"daily_alert_usd": -1},
+        "classify": {"jev": {"min_event": 5}},
+    }
+    status, _, _ = panel["request"]("POST", "/api/config", payload, JSON)
+    assert status == 200
+    saved = json.loads((panel["root"] / "config.json").read_text(encoding="utf-8"))
+    assert saved["render"]["hook_s"] == 1
+    assert saved["render"]["preset"] != "placebo"
+    assert saved["branding"]["end_card_s"] == 5
+    assert saved["branding"]["cta_position"] != "lado"
+    assert saved["publish"]["max_attempts"] == 1
+    assert saved["pricing"]["daily_alert_usd"] == 0
+    assert saved["classify"]["jev"]["min_event"] == 1
+    # o resto da config continua la
+    assert saved["moments"]["peak_z"] == panel["cfg"].data["moments"]["peak_z"]
+
+
 def test_respostas_nao_podem_ir_para_iframe(panel):
     _, _, headers = panel["request"]("GET", "/login")
     assert headers.get("X-Frame-Options") == "DENY"
