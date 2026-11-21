@@ -14,11 +14,12 @@ import numpy as np
 from pipeline import audio as audio_mod
 from pipeline import moments as moments_mod
 from pipeline.ingest import probe_duration
-from pipeline.render import make_thumb, probe_size, render_clip, resolve_layout
+from pipeline.render import cam_box, make_thumb, probe_size, render_clip, resolve_layout
 from pipeline.util import log, save_json
 
 from . import classify as classify_mod
 from . import costs
+from . import faces as faces_mod
 from .asr import ASR
 from .capture import (
     build_capture_cmd,
@@ -49,6 +50,30 @@ def _log(db: DB | None, slug: str, level: str, msg: str) -> None:
 
 
 _budget_warned: dict[str, float] = {}
+_refs_cache: dict[str, tuple[float, Any]] = {}
+
+
+def _camera_by_face(
+    cfg: Any, slug: str, window: Path, start: float, length: float, work_dir: Path
+) -> dict[str, Any] | None:
+    """Facecam do clipe pelo rosto do streamer, se o canal tem fotos de referencia."""
+    folder = faces_mod.refs_dir(cfg.work_dir, slug)
+    if not folder.is_dir():
+        return None
+    try:
+        # recarrega so quando uma foto entra ou sai (a correcao na Revisao poe fotos novas)
+        stamp = max((p.stat().st_mtime for p in folder.iterdir()), default=0.0)
+        cached = _refs_cache.get(slug)
+        if cached is None or cached[0] != stamp:
+            cached = (stamp, faces_mod.Refs(folder))
+            _refs_cache[slug] = cached
+        refs = cached[1]
+        if not refs:
+            return None
+        return faces_mod.locate(window, start, length, refs, work_dir / "_faces")
+    except Exception as exc:
+        log(f"[{slug}] camera pelo rosto falhou: {exc}")
+        return None
 
 
 def _warn_budget(db: DB | None, slug: str, reason: str) -> None:
@@ -485,7 +510,6 @@ def process_cycle(
         if face is not None:
             # o streamer se mexeu na cam no pico? separa reacao de fala do jogo (local)
             from pipeline.motion import cam_motion_z
-            from pipeline.render import cam_box
 
             bx, by, bw, bh = cam_box(face)
             cam_z = cam_motion_z(
@@ -602,9 +626,22 @@ def process_cycle(
                             face_cache.current = fresh
                             face_cache.checked_at = time.time()
                             save_json(face_cache.path, fresh)
-                if clip_face is None:
-                    _log(db, slug, "warn", "facecam nao confirmada no clipe -> layout game")
-                    layout = "game"
+        # com fotos de referencia do canal, o rosto do streamer decide a camera: em react ou
+        # cutscene a deteccao pode ter pegado outra pessoa (lance/faces.py, local)
+        wanted = str(verdict.get("layout") or "game")
+        if wanted in ("pip", "face"):
+            by_face = _camera_by_face(cfg, slug, window, clip_start, clip_len, work_dir)
+            if by_face and (clip_face is None or not faces_mod.inside(by_face, cam_box(clip_face))):
+                _log(
+                    db,
+                    slug,
+                    "info",
+                    f"camera achada pelo rosto do streamer (semelhanca {by_face['similarity']:.2f})",
+                )
+                clip_face, layout = by_face, wanted
+        if layout in ("pip", "face") and clip_face is None:
+            _log(db, slug, "warn", "facecam nao confirmada no clipe -> layout game")
+            layout = "game"
         # "jogo + reacao" vira empilhado ou janela conforme o template (render.cam_layout)
         layout = resolve_layout(layout, clip_face, render_cfg)
 
