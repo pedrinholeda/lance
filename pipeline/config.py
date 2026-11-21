@@ -74,6 +74,8 @@ DEFAULTS: dict[str, Any] = {
         "asr": {"openai": 0.006, "groq": 0.0004, "local": 0.0},
         "llm": {"default": {"in": 0.50, "out": 2.00}},
         "brl_per_usd": 5.40,
+        # aviso no painel quando o gasto do dia passa disto (US$); 0 desliga
+        "daily_alert_usd": 0,
     },
     "facecam": {
         "enabled": True,

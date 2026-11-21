@@ -447,6 +447,10 @@ Numa live calma de GTA V:
 triagem, não no clipe. Alavancas: triagem no Groq (`GROQ_API_KEY`, veja dois níveis
 acima), `moments.peak_z` mais alto, modelo de visão mais barato. Preços em `config.json` → `pricing`.
 
+A tela Custos do painel novo (`/app/#/custos`) mostra o gasto por dia, etapa e live.
+`pricing.daily_alert_usd` (padrão 0, desligado) acende um aviso nela quando o gasto do dia
+passa desse valor em dólares.
+
 Fora a API: 5 lives 1080p60 ≈ 20 Mbps ≈ 72 GB/dia de download e ~1,5 GB de buffer.
 
 ### Onde vai o CPU

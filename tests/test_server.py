@@ -387,3 +387,10 @@ def test_marcas_de_mudanca(db, stream_id):
     db.add_clip(stream_id, score=7.0, path="a.mp4")
     after = db.change_marks()
     assert before["clips"] != after["clips"] and before["candidates"] == after["candidates"]
+
+
+def test_rota_de_custos(panel, db):
+    db.add_usage("canal", "asr", 0.02)
+    status, body, _ = panel["request"]("GET", "/api/costs?days=3")
+    out = json.loads(body)
+    assert status == 200 and out["days"] == 3 and out["today_usd"] == 0.02
