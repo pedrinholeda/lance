@@ -628,9 +628,19 @@ def process_cycle(
             try:
                 from .edit import save_source
 
-                save_source(window, clip_start, clip_len, out_path)
+                # margem antes e depois: a revisao pode estender o corte sem a live
+                pad = float(render_cfg.get("source_pad_s", 4.0))
+                pad_before = min(pad, clip_start)
+                pad_after = max(0.0, min(pad, dur - clip_end))
+                save_source(
+                    window, clip_start - pad_before, clip_len + pad_before + pad_after, out_path
+                )
                 edit_state = {
                     "clip_len": round(clip_len, 3),
+                    "src_offset": round(pad_before, 3),
+                    "src_len": round(clip_len + pad_before + pad_after, 3),
+                    "orig_len": round(clip_len, 3),
+                    "cut": [round(pad_before, 3), round(pad_before + clip_len, 3)],
                     "render": dict(render_cfg),
                     "branding": dict(brand_cfg or {}),
                     "transcript": clip_transcript,

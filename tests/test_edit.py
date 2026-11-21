@@ -8,7 +8,7 @@ import pytest
 
 from lance import edit
 
-STATE = {"hook": "ELE NAO MORRE", "branding": {"cta": "SEGUE PRA MAIS"}}
+STATE = {"hook": "ELE NAO MORRE", "branding": {"cta": "SEGUE PRA MAIS"}, "clip_len": 20.0}
 
 
 def test_sem_mudanca_mantem_o_que_saiu():
@@ -21,6 +21,8 @@ def test_sem_mudanca_mantem_o_que_saiu():
         "end_text": "",
         "show_end": True,
         "fixes": [],
+        "cut": [0.0, 20.0],
+        "layout": "game",
     }
 
 
@@ -101,7 +103,11 @@ def test_painel_recebe_a_chamada_guardada_mesmo_desligada(tmp_path):
     clip = tmp_path / "c.mp4"
     state = {"edit": {"branding": {"cta": "segue ai"}, "show_cta": False, "show_hook": True}}
     clip.with_suffix(".json").write_text(json.dumps(state), encoding="utf-8")
-    assert clip_phrases(clip) == {
+    got = clip_phrases(clip)
+    assert got["cut"]["start_delta"] == 0 and got["has_face"] is False
+    assert {
+        k: got[k] for k in ("cta", "show_cta", "show_hook", "cta_position", "end_text", "show_end")
+    } == {
         "cta": "segue ai",
         "show_cta": False,
         "show_hook": True,
@@ -167,3 +173,57 @@ def test_correcao_invalida_e_recusada():
         edit.plan_edit(STATE, {"fixes": [["so uma"]]})
     with pytest.raises(ValueError):
         edit.plan_edit(STATE, {"fixes": [["", "x"]]})
+
+
+PADDED = {
+    **STATE,
+    "src_offset": 4.0,
+    "src_len": 28.0,
+    "orig_len": 20.0,
+    "cut": [4.0, 24.0],
+    "layout": "stack",
+    "face": {"x": 1, "y": 1, "w": 10, "h": 10},
+}
+
+
+def test_corte_estende_dentro_da_margem_e_aperta():
+    assert edit.plan_edit(PADDED, {"cut_start": -2.5, "cut_end": 1.5})["cut"] == [1.5, 25.5]
+    # nao passa da fonte: margem de 4s antes e depois
+    assert edit.plan_edit(PADDED, {"cut_start": -9, "cut_end": 9})["cut"] == [0.0, 28.0]
+    # clipe minimo de 5s
+    assert edit.plan_edit(PADDED, {"cut_start": 18})["cut"] == [22.0, 27.0]
+
+
+def test_clipe_antigo_sem_margem_so_aperta():
+    old = {**STATE, "clip_len": 20.0}
+    assert edit.plan_edit(old, {"cut_start": -3, "cut_end": 3})["cut"] == [0.0, 20.0]
+    assert edit.plan_edit(old, {"cut_start": 2, "cut_end": -2})["cut"] == [2.0, 18.0]
+
+
+def test_layout_valida_e_exige_facecam():
+    assert edit.plan_edit(PADDED, {"layout": "face"})["layout"] == "face"
+    with pytest.raises(ValueError):
+        edit.plan_edit(PADDED, {"layout": "quadrado"})
+    with pytest.raises(ValueError):
+        edit.plan_edit(STATE, {"layout": "stack"})  # sem facecam
+    with pytest.raises(ValueError):
+        edit.plan_edit(PADDED, {"cut_start": "x"})
+
+
+def test_legenda_acompanha_o_corte():
+    tr = {
+        "segments": [
+            {
+                "start": 1.0,
+                "end": 3.0,
+                "text": "oi",
+                "words": [
+                    {"word": "oi", "start": 1.0, "end": 1.5},
+                    {"word": "tchau", "start": 2.5, "end": 3.0},
+                ],
+            }
+        ]
+    }
+    out = edit._shift_words(tr, -2.0, 10.0)  # comecou 2s depois
+    assert [w["word"] for w in out["segments"][0]["words"]] == ["tchau"]
+    assert out["segments"][0]["words"][0]["start"] == 0.5

@@ -133,6 +133,20 @@ def clip_phrases(path: Path | None) -> dict[str, Any]:
     out["cta_position"] = str(brand.get("cta_position") or "auto")
     out["end_text"] = str(brand.get("end_card_text") or "")
     out["show_end"] = bool(brand.get("end_card", True))
+    if edit:
+        from .edit import cut_info
+
+        info = cut_info(edit)
+        # quanto o corte ja andou em relacao ao original e quanto ainda da para mexer
+        out["cut"] = {
+            "start_delta": round(info["start"] - info["offset"], 2),
+            "end_delta": round(info["end"] - info["offset"] - info["orig_len"], 2),
+            "min_start_delta": round(-info["offset"], 2),
+            "max_end_delta": round(info["src_len"] - info["offset"] - info["orig_len"], 2),
+            "length": round(info["end"] - info["start"], 2),
+        }
+        out["edit_layout"] = str(edit.get("layout") or "game")
+        out["has_face"] = bool(edit.get("face"))
     return out
 
 
