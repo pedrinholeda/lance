@@ -99,7 +99,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       chamada nos últimos segundos
 - [x] Editor de gancho e chamada no cartão do clipe, no lugar das janelas do navegador
 - [x] Título, gancho e texto do post no idioma da legenda (português, inglês ou espanhol)
-- [ ] Frames em volta do pico para o juiz, não espaçados uniformes
+- [x] Frames em volta do pico para o juiz, não espaçados uniformes
 - [x] `loudnorm` no áudio em −14 LUFS, o padrão de Shorts e TikTok (artbyjazi/autoclip)
 - [ ] Gancho desde o primeiro frame
 - [ ] Revisão da legenda pelo LLM só nos aprovados
