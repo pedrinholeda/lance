@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.0](https://github.com/pedrinholeda/lance/compare/v0.8.0...v0.9.0) (2026-11-21)
+
+
+### Novidades
+
+* **juiz:** jogo da live e nota do canal no lugar do GTA fixo ([d1f62a2](https://github.com/pedrinholeda/lance/commit/d1f62a2e868e906eff71496cd4fa905ee5e21b06))
+* **juiz:** movimento na webcam separa reacao de som do jogo ([1de8b7d](https://github.com/pedrinholeda/lance/commit/1de8b7d148e8a703b51a248725c6b53a695b4c40))
+* **render:** cortar pausas de silencio sem cortar o som do jogo ([0b673c1](https://github.com/pedrinholeda/lance/commit/0b673c18889532ac442f21139c08997292247c7d))
+* **render:** gancho aparece desde o primeiro frame ([d5f4a14](https://github.com/pedrinholeda/lance/commit/d5f4a144e9f8c14cd41fae72966a5cb7f1bfeb5a))
+
 ## [0.8.0](https://github.com/pedrinholeda/lance/compare/v0.7.0...v0.8.0) (2026-11-21)
 
 
