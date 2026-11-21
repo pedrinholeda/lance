@@ -190,6 +190,7 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
                     1,
                 ),
                 "facecam": _facecam(work),
+                "signal": read_signal(work),
                 "chat": _chat_state(work),
                 "clips": int(clip_rows["n"]) if clip_rows else 0,
                 "last_score": last["score"] if last else None,
@@ -262,6 +263,12 @@ def _calibration(cfg: Any, db: DB) -> dict[str, Any]:
         return {**out, "current": current}
     except Exception:
         return {}
+
+
+def read_signal(work: Path) -> dict[str, Any] | None:
+    from .signal import read
+
+    return read(work, 120)
 
 
 def _stream_options(cfg: Any) -> dict[str, Any]:

@@ -381,6 +381,13 @@ def process_cycle(
         loud_min_scale_db=float(moments_cfg.get("loud_min_scale_db", 1.5)),
     )
     peaks = moments_mod.pick_peaks(series, moments_cfg)
+    try:
+        # medidor do painel: o score por segundo e a linha do gate
+        from .signal import update as save_signal
+
+        save_signal(work_dir, win_start_wall, series["score"], float(moments_cfg["peak_z"]))
+    except Exception:
+        pass
 
     min_clip = float(moments_cfg["min_clip_s"])
     max_clip = float(moments_cfg["max_clip_s"])
