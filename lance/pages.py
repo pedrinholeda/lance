@@ -118,6 +118,7 @@ function buildForm(){
     {p:'render.karaoke_margin_v',l:'legenda: altura do rodapé',t:'num',min:40,max:700},
     {p:'render.hook_size',l:'gancho: tamanho',t:'num',min:40,max:160},
     {p:'render.hook_caption',l:'mostrar gancho',t:'bool'},
+    {p:'render.cut_silence',l:'cortar pausas de silêncio',t:'bool'},
     {p:'render.teaser',l:'gancho teaser (clímax no começo)',t:'bool'},
     {p:'render.hook_s',l:'gancho: segundos na tela',t:'num',step:0.5,min:1,max:15},
     {p:'render.caption_censor',l:'censurar palavrão na legenda',t:'bool'},
