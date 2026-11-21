@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0](https://github.com/pedrinholeda/lance/compare/v0.7.0...v0.8.0) (2026-11-21)
+
+
+### Novidades
+
+* **calibrar:** nota minima sugerida pelos votos ([32c704b](https://github.com/pedrinholeda/lance/commit/32c704b5a7fad03aa8c29d4707454df27f5a3b34))
+* **chat:** onda de mensagem igual vale 30% ([85951bc](https://github.com/pedrinholeda/lance/commit/85951bc499c9a78295aef28e5b66784d1adee7c1))
+* **juiz:** nota dividida em gancho, momento, visual, energia e ritmo ([43f79ef](https://github.com/pedrinholeda/lance/commit/43f79ef5978e9afaccbc6b7ee1829fb8fa81150a))
+* **live:** duracao do clipe por live (curto, padrao, longo) ([6e14516](https://github.com/pedrinholeda/lance/commit/6e1451634a1212570a790a975054995a41b9f736))
+* **render:** gancho teaser, o climax abre o clipe ([b3b743a](https://github.com/pedrinholeda/lance/commit/b3b743aa58e3931eae3e28a78d4cfe8674ab0e10))
+
+
+### Correções
+
+* **corte:** mesmo momento nao vira dois clipes, fica o de maior nota ([7d33a8d](https://github.com/pedrinholeda/lance/commit/7d33a8d312b718e4b9805df23abdb4c1a49dfcf8))
+
 ## [0.7.0](https://github.com/pedrinholeda/lance/compare/v0.6.0...v0.7.0) (2026-11-21)
 
 
