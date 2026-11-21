@@ -92,7 +92,14 @@ def clip_phrases(path: Path | None) -> dict[str, Any]:
 
     A chamada desligada continua guardada: ligar de novo nao obriga a digitar outra vez.
     """
-    out: dict[str, Any] = {"cta": "", "show_cta": True, "show_hook": True}
+    out: dict[str, Any] = {
+        "cta": "",
+        "show_cta": True,
+        "show_hook": True,
+        "cta_position": "auto",
+        "end_text": "",
+        "show_end": True,
+    }
     if not path:
         return out
     try:
@@ -103,6 +110,10 @@ def clip_phrases(path: Path | None) -> dict[str, Any]:
     out["cta"] = str((edit.get("branding") or {}).get("cta") or "")
     out["show_cta"] = bool(edit.get("show_cta", True))
     out["show_hook"] = bool(edit.get("show_hook", True))
+    brand = edit.get("branding") or {}
+    out["cta_position"] = str(brand.get("cta_position") or "auto")
+    out["end_text"] = str(brand.get("end_card_text") or "")
+    out["show_end"] = bool(brand.get("end_card", True))
     return out
 
 

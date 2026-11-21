@@ -67,22 +67,34 @@ def _text(value: Any, field: str) -> str:
 def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
     """Junta o estado salvo do clipe com o que o usuario pediu. Valida tudo antes do render.
 
-    changes aceita: hook (texto), show_hook (bool), cta (texto), show_cta (bool).
+    changes aceita: hook (texto), show_hook (bool), cta (texto), show_cta (bool),
+    cta_position (auto, top, middle, bottom), end_text (texto do cartao final; vazio usa a
+    chamada) e show_end (bool, liga o cartao final).
     """
-    known = {"hook", "show_hook", "cta", "show_cta"}
+    from .branding import POSITIONS_CTA
+
+    known = {"hook", "show_hook", "cta", "show_cta", "cta_position", "end_text", "show_end"}
     extra = set(changes) - known
     if extra:
         raise ValueError(f"campo desconhecido: {', '.join(sorted(extra))}")
+    brand = state.get("branding") or {}
     out = {
         "hook": state.get("hook") or "",
         "show_hook": bool(state.get("show_hook", True)),
-        "cta": (state.get("branding") or {}).get("cta") or "",
+        "cta": brand.get("cta") or "",
         "show_cta": bool(state.get("show_cta", True)),
+        "cta_position": str(brand.get("cta_position") or "auto"),
+        "end_text": brand.get("end_card_text") or "",
+        "show_end": bool(brand.get("end_card", True)),
     }
-    for key in ("hook", "cta"):
+    for key in ("hook", "cta", "end_text"):
         if key in changes:
             out[key] = _text(changes[key], key)
-    for key in ("show_hook", "show_cta"):
+    if "cta_position" in changes:
+        if changes["cta_position"] not in POSITIONS_CTA:
+            raise ValueError(f"cta_position: use {', '.join(sorted(POSITIONS_CTA))}")
+        out["cta_position"] = changes["cta_position"]
+    for key in ("show_hook", "show_cta", "show_end"):
         if key in changes:
             if not isinstance(changes[key], bool):
                 raise ValueError(f"{key} precisa ser true ou false")
@@ -116,7 +128,13 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
 
     plan = plan_edit(state, changes)
     render_cfg = {**state["render"], "hook_caption": plan["show_hook"]}
-    branding = {**(state.get("branding") or {}), "cta": plan["cta"] if plan["show_cta"] else ""}
+    branding = {
+        **(state.get("branding") or {}),
+        "cta": plan["cta"] if plan["show_cta"] else "",
+        "cta_position": plan["cta_position"],
+        "end_card_text": plan["end_text"],
+        "end_card": plan["show_end"],
+    }
 
     tmp = clip_path.with_name(clip_path.stem + ".edit.mp4")
     render_clip(
@@ -142,7 +160,13 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
             "hook": plan["hook"],
             "show_hook": plan["show_hook"],
             "show_cta": plan["show_cta"],
-            "branding": {**(state.get("branding") or {}), "cta": plan["cta"]},
+            "branding": {
+                **(state.get("branding") or {}),
+                "cta": plan["cta"],
+                "cta_position": plan["cta_position"],
+                "end_card_text": plan["end_text"],
+                "end_card": plan["show_end"],
+            },
         }
     )
     record["edit"] = state

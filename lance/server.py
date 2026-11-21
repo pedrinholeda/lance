@@ -105,6 +105,7 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)
 .empty{padding:24px;text-align:center;color:#4d5460;font-size:12px}
 .clip .edit{display:grid;gap:7px;margin-top:8px;padding:9px;border:1px solid var(--line);border-radius:9px;background:#0f1116}
 .clip .edit label{display:grid;gap:4px;font-size:11px;color:var(--dim)}
+.clip .edit select{padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:#14171d;color:var(--fg);font-size:12px}
 .clip .edit input[type=text]{width:100%;box-sizing:border-box;padding:7px 9px;border-radius:7px;border:1px solid var(--line);background:#14171d;color:var(--fg);font-size:12px}
 .clip .edit .sw{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim)}
 .clip .edit .row{display:flex;gap:6px}
@@ -311,6 +312,9 @@ function editForm(c){
     '<label class="sw"><input type="checkbox" id="ed-sh"'+(c.show_hook!==false?' checked':'')+'> mostrar gancho</label>'+
     '<label>chamada (ex.: SEGUE AÍ, embaixo e no fim)<input type="text" id="ed-cta" maxlength="120" value="'+esc(cta)+'"></label>'+
     '<label class="sw"><input type="checkbox" id="ed-sc"'+(c.show_cta!==false?' checked':'')+'> mostrar chamada</label>'+
+    '<label>onde fica a chamada<select id="ed-pos">'+[['auto','automático'],['top','em cima'],['middle','no meio'],['bottom','embaixo']].map(([v,l])=>'<option value="'+v+'"'+((c.cta_position||'auto')===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
+    '<label>frase do final (vazio = a mesma da chamada)<input type="text" id="ed-end" maxlength="120" value="'+esc(c.end_text||'')+'"></label>'+
+    '<label class="sw"><input type="checkbox" id="ed-se"'+(c.show_end!==false?' checked':'')+'> mostrar frase do final</label>'+
     '<div class="row"><button class="ok" id="ed-save" onclick="saveEdit('+c.id+')">salvar e refazer</button>'+
     '<button onclick="cancelEdit()">cancelar</button></div>'+
     '<div class="msg" id="ed-msg"></div></div>';
@@ -327,7 +331,8 @@ function cancelEdit(){
 async function saveEdit(id){
   const v=k=>document.getElementById(k);
   const body={hook:v('ed-hook').value.trim(), show_hook:v('ed-sh').checked,
-              cta:v('ed-cta').value.trim(), show_cta:v('ed-sc').checked};
+              cta:v('ed-cta').value.trim(), show_cta:v('ed-sc').checked,
+              cta_position:v('ed-pos').value, end_text:v('ed-end').value.trim(), show_end:v('ed-se').checked};
   const msg=v('ed-msg'), btn=v('ed-save');
   btn.disabled=true; msg.className='msg'; msg.textContent='refazendo o vídeo…';
   try{

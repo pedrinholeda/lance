@@ -245,9 +245,11 @@ O clipe não acaba mais num corte seco:
 | `render.audio_fade_out_s` | 0.6 | o áudio abaixa no fim; no começo entra em 0,1s, sem estalo |
 | `branding.end_card` | true | nos últimos segundos o vídeo escurece e a chamada aparece grande no meio, com o @ embaixo |
 | `branding.end_card_s` | 1.8 | quanto tempo o cartão fica |
+| `branding.end_card_text` | vazio | frase do cartão; vazio usa a chamada. Trocar a chamada não muda esta |
+| `branding.cta_position` | auto | onde fica a chamada pequena: `auto`, `top` (em cima, entra depois do gancho), `middle` (meio) ou `bottom` (embaixo) |
 
-O cartão só aparece com chamada: clipe sem chamada (ou com ela desligada no editor) acaba
-só com o fade. Enquanto o cartão está na tela, o @ e a chamada pequenos saem, para não
+O cartão só aparece com frase: sem frase do final e sem chamada (ou com o cartão desligado
+no editor), o clipe acaba só com o fade. Enquanto o cartão está na tela, o @ e a chamada pequenos saem, para não
 repetir, e a legenda da fala para: a última palavra não fica por cima da chamada. Clipe com menos de 3s antes do cartão fica sem ele.
 
 ### Trocar o gancho e a chamada de um clipe
@@ -261,11 +263,13 @@ python lance.py editar 15 --gancho "O NPC SURTOU"
 python lance.py editar 15 --chamada "segue aí"   # liga e troca o texto
 python lance.py editar 15 --sem-chamada          # tira
 python lance.py editar 15 --sem-gancho
+python lance.py editar 15 --posicao middle --frase-final "valeu, até a próxima"
 ```
 
 No painel, o botão **editar frases** abre no próprio cartão do clipe os campos do gancho e
 da chamada, cada um com um botão de mostrar ou esconder; **salvar e refazer** gera o vídeo de
-novo e atualiza a miniatura. A chamada escondida continua guardada, para ligar de novo sem
+novo e atualiza a miniatura. No mesmo editor dá para escolher onde fica a chamada e a
+frase do final, separada da chamada. A chamada escondida continua guardada, para ligar de novo sem
 digitar.
 Clipe já publicado não é editado. A fonte ocupa ~1 MB por segundo de clipe e sai junto
 com ele na limpeza automática. `render.keep_source: false` desliga, e aí não há edição.
