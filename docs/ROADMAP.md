@@ -114,7 +114,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [ ] Duração por live: curto, padrão, longo (HotClip)
 - [ ] Juntar clipes que se sobrepõem mais de 50% e ficar com o de maior nota
       (AI-Youtube-Shorts-Generator)
-- [ ] Rodar a partir de um VOD: parar no fim do arquivo, não recomeçar (no teste, o VOD do
+- [x] Rodar a partir de um VOD: parar no fim do arquivo, não recomeçar (no teste, o VOD do
       Speed recomeçou e repetiu clipes)
 - [ ] Log do candidato diz `keep=True` mesmo quando a nota fica abaixo de `min_score`
 

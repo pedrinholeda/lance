@@ -279,6 +279,19 @@ python lance.py apagar 15
 python lance.py remover canal1
 ```
 
+### Rodar a partir de um VOD
+
+Com um VOD baixado, `--source` faz o worker ler o arquivo no lugar da live, no ritmo real:
+
+```bash
+python lance.py run --only canal --source caminho/do/vod.ts
+```
+
+O arquivo toca uma vez: no fim, o worker analisa o que sobrou no buffer e para, e o
+supervisor encerra quando todos os VODs terminam. Antes ele recomeçava do zero e repetia
+clipes, pagando de novo o juiz e a transcrição. Para simular uma live sem fim num teste,
+use `--source loop:arquivo.mp4`.
+
 ## Modelos e como trocar
 
 | papel | padrão | onde trocar |
