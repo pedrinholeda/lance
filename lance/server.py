@@ -1214,13 +1214,18 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._security_headers()
                 self.end_headers()
                 self.close_connection = True
-                last = db.change_marks()
+                from .signal import mark as signal_mark
+
+                def marks_now() -> dict[str, str]:
+                    return {**db.change_marks(), "signal": signal_mark(cfg.work_dir)}
+
+                last = marks_now()
                 self.wfile.write(b"retry: 3000\nevent: hello\ndata: {}\n\n")
                 self.wfile.flush()
                 started = beat = _time.time()
                 while _time.time() - started < SSE_LIFETIME_S:
                     _time.sleep(SSE_POLL_S)
-                    marks = db.change_marks()
+                    marks = marks_now()
                     kinds = [k for k in marks if marks[k] != last.get(k)]
                     if kinds:
                         last = marks
