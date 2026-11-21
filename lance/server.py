@@ -768,6 +768,19 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(200, body, "application/json; charset=utf-8")
                 return
 
+            if path == "/api/candidates":
+                from urllib.parse import parse_qs, urlparse
+
+                q = parse_qs(urlparse(self.path).query)
+                try:
+                    limit = int((q.get("limit") or ["100"])[0])
+                except ValueError:
+                    limit = 100
+                rows = db.candidates((q.get("slug") or [None])[0], limit)
+                body = json.dumps({"candidates": rows}, ensure_ascii=False).encode("utf-8")
+                self._send(200, body, "application/json; charset=utf-8")
+                return
+
             if path == "/api/state":
                 body = json.dumps(snapshot(cfg, db), ensure_ascii=False).encode("utf-8")
                 self._send(200, body, "application/json; charset=utf-8")

@@ -132,7 +132,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/prototipo/](design/prototipo/).
 
 - [x] Protótipo navegável das 8 telas e `docs/DESIGN.md`
-- [ ] Backend: candidatos em tabela própria (hoje o painel lê do texto do log)
+- [x] Backend: candidatos em tabela própria (hoje o painel lê do texto do log)
 - [ ] Backend: série do sinal por live e eventos por SSE
 - [x] Editar gancho e chamada de um clipe pronto com re-render (`lance.py editar`, botão no
       painel atual), a partir da fonte limpa guardada ao lado do clipe

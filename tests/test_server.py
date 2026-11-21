@@ -336,3 +336,10 @@ def test_painel_novo_exige_login_com_senha(panel):
     panel["auth"].set_password("senha-forte-123")
     status, _, headers = panel["request"]("GET", "/app/")
     assert status in (302, 303) and headers.get("Location", "").endswith("/login")
+
+
+def test_rota_de_candidatos(panel, db, stream_id):
+    db.add_candidate(stream_id=stream_id, slug="canal", score=7.5, keep=True, why="reacao forte")
+    status, body, _ = panel["request"]("GET", "/api/candidates?limit=5")
+    assert status == 200
+    assert json.loads(body)["candidates"][0]["why"] == "reacao forte"
