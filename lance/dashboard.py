@@ -197,6 +197,7 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
         "candidates": candidates,
         "options": _stream_options(cfg),
         "feedback": db.feedback_stats(),
+        "calibration": _calibration(cfg, db),
         "publish": yt.status(),
         "auto_publish": _auto_publish(cfg),
         "published_today": _published_today(db),
@@ -210,6 +211,19 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
             "streams_live": sum(1 for s in streams if s["live"]),
         },
     }
+
+
+def _calibration(cfg: Any, db: DB) -> dict[str, Any]:
+    """Sugestao de nota minima a partir dos votos (lance/calibrate.py)."""
+    from .calibrate import suggest, votes_from_db
+
+    try:
+        current = float((cfg["classify"] or {}).get("min_score", 7.0))
+        out = suggest(votes_from_db(db), current)
+        out.pop("table", None)
+        return {**out, "current": current}
+    except Exception:
+        return {}
 
 
 def _stream_options(cfg: Any) -> dict[str, Any]:

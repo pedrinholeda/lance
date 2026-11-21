@@ -596,6 +596,31 @@ def cmd_edit(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_calibrar(cfg: Config, args: argparse.Namespace) -> int:
+    """Mostra o acerto por nota minima com os votos e sugere a nota."""
+    from lance.calibrate import suggest, table, votes_from_db
+    from pipeline.config import config_path, save_config
+
+    votes = votes_from_db(db_for(cfg))
+    current = float(cfg["classify"].get("min_score", 7.0))
+    print(f"{len(votes)} clipes votados; nota minima atual {current:g}\n")
+    print(f"{'nota >=':>8} {'👍':>4} {'👎':>4} {'acerto':>7} {'bons que ficam':>15}")
+    for r in table(votes):
+        print(
+            f"{r['min_score']:>8g} {r['up']:>4} {r['down']:>4} {r['precision']:>7.0%} "
+            f"{r['kept_good']:>15.0%}"
+        )
+    out = suggest(votes, current)
+    print(f"\n{out['why']}")
+    print("(so da para ver se vale subir: candidato reprovado nao tem voto)")
+    if args.aplicar and out["min_score"]:
+        data = dict(cfg.data)
+        data["classify"] = {**data.get("classify", {}), "min_score": out["min_score"]}
+        save_config(data, config_path())
+        print(f"classify.min_score = {out['min_score']:g} gravado")
+    return 0
+
+
 def cmd_passwd(cfg: Config, args: argparse.Namespace) -> int:
     import getpass
 
@@ -720,6 +745,9 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("passwd", help="define a senha do painel")
 
+    p_cal = sub.add_parser("calibrar", help="acerto por nota minima com os votos 👍/👎")
+    p_cal.add_argument("--aplicar", action="store_true", help="grava a nota sugerida")
+
     p_yt = sub.add_parser("youtube", help="configura publicacao no YouTube")
     p_yt.add_argument("action", choices=["auth", "status"])
     p_yt.add_argument("--port", type=int, default=0, help="porta do retorno do OAuth")
@@ -775,6 +803,7 @@ def main(argv: list[str] | None = None) -> int:
         "selftest": cmd_selftest,
         "facecam": cmd_facecam,
         "serve": cmd_serve,
+        "calibrar": cmd_calibrar,
         "passwd": cmd_passwd,
         "youtube": cmd_youtube,
         "publish": cmd_publish,

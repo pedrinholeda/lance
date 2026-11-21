@@ -120,7 +120,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 ## Fase 5 — aprender com o resultado
 
-- [ ] Calibrar limiares com os votos 👍/👎
+- [x] Calibrar a nota mínima com os votos 👍/👎 (`lance.py calibrar`, sugestão no painel)
 - [ ] Loop de views do YouTube (score × views): dizer o que funciona no canal e ajustar o
       ranking quando a evidência for forte (ClipMint)
 - [ ] Nota dividida em Gancho, Momento, Visual, Energia e Ritmo, com o motivo de cada uma
