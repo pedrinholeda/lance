@@ -343,3 +343,18 @@ def test_rota_de_candidatos(panel, db, stream_id):
     status, body, _ = panel["request"]("GET", "/api/candidates?limit=5")
     assert status == 200
     assert json.loads(body)["candidates"][0]["why"] == "reacao forte"
+
+
+def test_revisar_clipe_pelo_painel(panel, db, stream_id):
+    origin = {"Origin": f"http://127.0.0.1:{panel['port']}"}
+    cid = db.add_clip(stream_id, score=7.5, path="c.mp4")
+    status, body, _ = panel["request"](
+        "POST", f"/api/clip/{cid}/review", {"status": "approved"}, {**JSON, **origin}
+    )
+    assert status == 200 and json.loads(body) == {"ok": True, "pending": 0}
+    status, _, _ = panel["request"](
+        "POST", f"/api/clip/{cid}/review", {"status": "x"}, {**JSON, **origin}
+    )
+    assert status == 400
+    _, state, _ = panel["request"]("GET", "/api/state")
+    assert json.loads(state)["review_pending"] == 0

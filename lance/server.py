@@ -876,6 +876,17 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     )
                 return
 
+            mrev = re.match(r"^/api/clip/(\d+)/review$", path)
+            if mrev:
+                try:
+                    payload = json.loads(body or b"{}")
+                    ok = db.set_review(int(mrev.group(1)), str(payload.get("status") or ""))
+                    code = 200 if ok else 404
+                    out = {"ok": ok, "pending": db.pending_review()}
+                except (ValueError, AttributeError) as exc:
+                    code, out = 400, {"ok": False, "error": str(exc)}
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
+                return
             m = re.match(r"^/api/clip/(\d+)/feedback$", path)
             if not m:
                 if path == "/api/streams":
