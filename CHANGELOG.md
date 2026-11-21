@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.10.0](https://github.com/pedrinholeda/lance/compare/v0.9.0...v0.10.0) (2026-11-21)
+
+
+### Novidades
+
+* **custos:** relatorio por etapa, live e dia com aviso de gasto ([68154db](https://github.com/pedrinholeda/lance/commit/68154dba7d8fe6d78edc052fe34ce2f6094f5abe))
+* **edit:** mover o corte e trocar o layout de um clipe pronto ([afc4748](https://github.com/pedrinholeda/lance/commit/afc4748df06418b5b105e718e65420ceb4b63193))
+* **painel:** candidatos em tabela propria ([52b5dbb](https://github.com/pedrinholeda/lance/commit/52b5dbb903cb20413513463b1d36b7443b13ea7f))
+* **painel:** clipe manda o motivo, a duracao e a live de origem ([54eb94c](https://github.com/pedrinholeda/lance/commit/54eb94c82f7af42a7b5cbb01e2313b41424c8c9e))
+* **painel:** eventos em tempo real por SSE ([7e0c002](https://github.com/pedrinholeda/lance/commit/7e0c00241e632405d3ff97ea67ea25d4edba858f))
+* **painel:** serie do sinal de cada live ([0c62090](https://github.com/pedrinholeda/lance/commit/0c62090011380ad9fde8d689e76ca33896d17486))
+* **painel:** server.py serve o painel novo em /app ([03f6e16](https://github.com/pedrinholeda/lance/commit/03f6e16493bb81fb6b8f3ff212be8e4f2f79189b))
+* **painel:** status de revisao no clipe ([f7e0488](https://github.com/pedrinholeda/lance/commit/f7e0488f0f81977efc0109a657b4f406272c2c8f))
+* **publicacao:** relatorio da fila e cancelar ou repetir um envio pelo painel ([708e10d](https://github.com/pedrinholeda/lance/commit/708e10d1ac0e43d391f85853a658933633c31a31))
+* **web:** corte e layout na tela Revisao ([9a3b388](https://github.com/pedrinholeda/lance/commit/9a3b388e0d443278ef519f6d412b6295972fe381))
+* **web:** medidor do sinal no Ao vivo ([e272155](https://github.com/pedrinholeda/lance/commit/e272155f75f7266c92282123827d1ad12d32354f))
+* **web:** painel novo atualiza na hora pelos eventos ([d5c8793](https://github.com/pedrinholeda/lance/commit/d5c8793fd94e12e6742644e619c603175db2483c))
+* **web:** painel novo com React, Vite e Tailwind ([5703ea0](https://github.com/pedrinholeda/lance/commit/5703ea074c64fc5b29aa12af30805b7ed55bccbb))
+* **web:** tela Configuracoes ([af0e53c](https://github.com/pedrinholeda/lance/commit/af0e53c8aa310b3b843dff010b141657dca8743a))
+* **web:** tela Custos ([93d18c9](https://github.com/pedrinholeda/lance/commit/93d18c9b82f1ffbd906d99fd4bb267e72729090c))
+* **web:** tela Publicacao ([91913e2](https://github.com/pedrinholeda/lance/commit/91913e2af35b478cef42b84a4ab6c150ee13ea7c))
+* **web:** tela Revisao ([9bc3aac](https://github.com/pedrinholeda/lance/commit/9bc3aac4543073bcde6d510550d411b818fdf7c8))
+
+
+### Correções
+
+* **painel:** faixa e opcoes validas nos campos que a tela de configuracoes edita ([1172ab9](https://github.com/pedrinholeda/lance/commit/1172ab9ea94f5bda61c02fd910a8eb4defa64690))
+
+
+### Documentação
+
+* painel novo em web/ ([069e211](https://github.com/pedrinholeda/lance/commit/069e211baec5fbe05236588fb682ac96075919fc))
+
 ## [0.9.0](https://github.com/pedrinholeda/lance/compare/v0.8.0...v0.9.0) (2026-11-21)
 
 
