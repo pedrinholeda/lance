@@ -35,37 +35,82 @@ function Parts({ parts }: { parts: Parts }) {
   );
 }
 
+const LAYOUTS: [string, string][] = [
+  ["stack", "empilhado"],
+  ["pip", "janela"],
+  ["face", "rosto"],
+  ["game", "jogo"],
+];
+
+function fmt(d: number) {
+  if (Math.abs(d) < 0.05) return "0s";
+  return `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1).replace(".", ",")}s`;
+}
+
 function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
   const [hook, setHook] = useState(clip.hook || "");
   const [cta, setCta] = useState(clip.cta || "");
+  const [dStart, setDStart] = useState(0);
+  const [dEnd, setDEnd] = useState(0);
+  const [layout, setLayout] = useState(clip.edit_layout || clip.layout);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   useEffect(() => {
     setHook(clip.hook || "");
     setCta(clip.cta || "");
+    setDStart(0);
+    setDEnd(0);
+    setLayout(clip.edit_layout || clip.layout);
     setMsg("");
-  }, [clip.id, clip.hook, clip.cta]);
-  const changed = hook !== (clip.hook || "") || cta !== (clip.cta || "");
+  }, [clip.id, clip.hook, clip.cta, clip.edit_layout, clip.layout]);
+
+  const cut = clip.cut;
+  const changed =
+    hook !== (clip.hook || "") ||
+    cta !== (clip.cta || "") ||
+    dStart !== 0 ||
+    dEnd !== 0 ||
+    layout !== (clip.edit_layout || clip.layout);
+
+  // passo de 0,5s, sem sair da margem guardada na fonte e com clipe de pelo menos 5s
+  function moveStart(step: number) {
+    if (!cut) return;
+    const next = cut.start_delta + dStart + step;
+    const length = cut.length - (dStart + step) + dEnd;
+    if (next < cut.min_start_delta - 0.01 || length < 5) return;
+    setDStart(dStart + step);
+  }
+  function moveEnd(step: number) {
+    if (!cut) return;
+    const next = cut.end_delta + dEnd + step;
+    const length = cut.length - dStart + dEnd + step;
+    if (next > cut.max_end_delta + 0.01 || length < 5) return;
+    setDEnd(dEnd + step);
+  }
 
   async function save() {
     setBusy(true);
     setMsg("refazendo o vídeo… (sem custo de API)");
-    const r = await postJson(`/api/clip/${clip.id}/edit`, {
-      hook,
-      show_hook: !!hook.trim(),
-      cta,
-      show_cta: !!cta.trim(),
-    });
+    const body: Record<string, unknown> = { hook, show_hook: !!hook.trim(), cta, show_cta: !!cta.trim() };
+    if (dStart) body.cut_start = dStart;
+    if (dEnd) body.cut_end = dEnd;
+    if (layout !== (clip.edit_layout || clip.layout)) body.layout = layout;
+    const r = await postJson(`/api/clip/${clip.id}/edit`, body);
     setBusy(false);
     setMsg(r.ok ? "pronto" : r.error || "falhou");
-    if (r.ok) onSaved();
+    if (r.ok) {
+      setDStart(0);
+      setDEnd(0);
+      onSaved();
+    }
   }
 
   if (!clip.editable) {
-    return <p className="text-[12px] text-fg-subtle">Clipe de antes da edição de frases: não dá para refazer.</p>;
+    return <p className="text-[12px] text-fg-subtle">Clipe de antes da edição: não dá para refazer.</p>;
   }
+  const extended = cut ? cut.start_delta + dStart < 0 || cut.end_delta + dEnd > 0 : false;
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <label className="block">
         <span className="flex justify-between text-[12px] text-fg-muted">
           Gancho na tela <span className="text-fg-subtle">{hook.length}/32</span>
@@ -87,6 +132,53 @@ function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
           className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2"
         />
       </label>
+
+      {clip.has_face && (
+        <div>
+          <span className="text-[12px] text-fg-muted">Layout</span>
+          <div className="mt-1 grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
+            {LAYOUTS.map(([v, l]) => (
+              <button
+                key={v}
+                onClick={() => setLayout(v)}
+                className={`rounded-md py-1.5 text-[12px] ${layout === v ? "bg-surface font-semibold" : "text-fg-muted"}`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {cut && (
+        <div>
+          <span className="flex justify-between text-[12px] text-fg-muted">
+            Corte
+            <span className="text-fg-subtle">
+              início {fmt(cut.start_delta + dStart)} · fim {fmt(cut.end_delta + dEnd)} ·{" "}
+              {(cut.length - dStart + dEnd).toFixed(1).replace(".", ",")}s
+            </span>
+          </span>
+          <div className="mt-1 grid grid-cols-4 gap-1">
+            {(
+              [
+                ["início −0,5s", () => moveStart(-0.5)],
+                ["início +0,5s", () => moveStart(0.5)],
+                ["fim −0,5s", () => moveEnd(-0.5)],
+                ["fim +0,5s", () => moveEnd(0.5)],
+              ] as [string, () => void][]
+            ).map(([l, fn]) => (
+              <button key={l} onClick={fn} className="rounded-lg border border-line py-1.5 text-[12px]">
+                {l}
+              </button>
+            ))}
+          </div>
+          {extended && (
+            <p className="mt-1 text-[11px] text-warn">O trecho estendido não tem legenda (não foi transcrito).</p>
+          )}
+        </div>
+      )}
+
       {(changed || msg) && (
         <div className="flex items-center gap-3">
           {changed && (
@@ -232,7 +324,7 @@ export function Revisao() {
               <Parts parts={sel.parts} />
             </section>
             <section className="space-y-2 rounded-xl border border-line bg-surface p-4">
-              <h3 className="text-[12px] font-semibold text-fg-subtle">Texto na tela</h3>
+              <h3 className="text-[12px] font-semibold text-fg-subtle">Ajustes</h3>
               <Editor clip={sel} onSaved={() => qc.invalidateQueries({ queryKey: ["state"] })} />
             </section>
             {sel.caption && (
