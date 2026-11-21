@@ -301,3 +301,10 @@ def test_apagar_clipe_de_outro_site_e_barrado(panel, db, stream_id, tmp_path):
         "POST", f"/api/clip/{cid}/delete", {}, {**JSON, "Origin": "http://evil.example"}
     )
     assert status == 403 and mp4.exists()
+
+
+def test_rota_de_candidatos(panel, db, stream_id):
+    db.add_candidate(stream_id=stream_id, slug="canal", score=7.5, keep=True, why="reacao forte")
+    status, body, _ = panel["request"]("GET", "/api/candidates?limit=5")
+    assert status == 200
+    assert json.loads(body)["candidates"][0]["why"] == "reacao forte"

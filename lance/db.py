@@ -54,6 +54,24 @@ CREATE TABLE IF NOT EXISTS log (
     msg     TEXT
 );
 
+-- todo candidato julgado, aprovado ou nao: o painel mostra o raciocinio do sistema
+CREATE TABLE IF NOT EXISTS candidates (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts        REAL NOT NULL,
+    stream_id INTEGER,
+    slug      TEXT,
+    peak_ts   REAL,
+    score     REAL,
+    keep      INTEGER,
+    judge     TEXT,
+    layout    TEXT,
+    why       TEXT,
+    signals   TEXT,
+    parts     TEXT,
+    clip_id   INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_candidates_ts ON candidates (ts);
+
 CREATE TABLE IF NOT EXISTS usage (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     ts          REAL NOT NULL,
@@ -308,6 +326,46 @@ class DB:
         }
 
     # -- log -----------------------------------------------------------
+    # -- candidatos ----------------------------------------------------
+    def add_candidate(self, **fields: Any) -> int:
+        """Grava um candidato julgado. signals e parts viram JSON."""
+        fields.setdefault("ts", time.time())
+        for key in ("signals", "parts"):
+            if isinstance(fields.get(key), dict):
+                fields[key] = json.dumps(fields[key], ensure_ascii=False)
+        if "keep" in fields:
+            fields["keep"] = 1 if fields["keep"] else 0
+        cols = ",".join(fields)
+        marks = ",".join("?" * len(fields))
+        cur = self.conn().execute(
+            f"INSERT INTO candidates ({cols}) VALUES ({marks})", tuple(fields.values())
+        )
+        return int(cur.lastrowid)
+
+    def link_candidate(self, candidate_id: int, clip_id: int) -> None:
+        self.conn().execute("UPDATE candidates SET clip_id=? WHERE id=?", (clip_id, candidate_id))
+
+    def candidates(self, slug: str | None = None, limit: int = 40) -> list[dict[str, Any]]:
+        """Os mais recentes primeiro, com signals e parts ja como dict."""
+        sql = "SELECT * FROM candidates"
+        args: list[Any] = []
+        if slug:
+            sql += " WHERE slug=?"
+            args.append(slug)
+        sql += " ORDER BY id DESC LIMIT ?"
+        args.append(max(1, min(500, int(limit))))
+        out = []
+        for row in self.conn().execute(sql, args):
+            item = dict(row)
+            item["keep"] = bool(item["keep"])
+            for key in ("signals", "parts"):
+                try:
+                    item[key] = json.loads(item[key]) if item[key] else {}
+                except ValueError:
+                    item[key] = {}
+            out.append(item)
+        return out
+
     def log(self, slug: str | None, level: str, msg: str) -> None:
         self.conn().execute(
             "INSERT INTO log (ts,slug,level,msg) VALUES (?,?,?,?)",

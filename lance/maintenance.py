@@ -156,6 +156,7 @@ def purge(cfg: Any, db: DB, dry_run: bool = False) -> dict[str, Any]:
         report["usage_rows"] = int(rows["n"] or 0)
         if not dry_run:
             db.conn().execute("DELETE FROM log WHERE ts < ?", (cutoff,))
+            db.conn().execute("DELETE FROM candidates WHERE ts < ?", (cutoff,))
             db.conn().execute("DELETE FROM usage WHERE ts < ?", (cutoff,))
 
     if not dry_run:

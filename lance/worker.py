@@ -89,6 +89,36 @@ def _duplicate_of(
     return ("replace", int(old_id))
 
 
+def _save_candidate(
+    db: Any,
+    stream_id: Any,
+    slug: str,
+    peak_wall: float,
+    score: float,
+    keep: bool,
+    verdict: dict[str, Any],
+    signals: dict[str, float],
+) -> int | None:
+    """Candidato estruturado na tabela (o painel novo le dela; o log continua igual)."""
+    if db is None:
+        return None
+    try:
+        return db.add_candidate(
+            stream_id=int(stream_id) if stream_id else None,
+            slug=slug,
+            peak_ts=round(peak_wall, 2),
+            score=score,
+            keep=keep,
+            judge=verdict.get("judge") or ("llm" if verdict.get("_model") else "heuristica"),
+            layout=verdict.get("layout"),
+            why=(verdict.get("why") or "")[:500],
+            signals={k: round(float(v), 2) for k, v in (signals or {}).items()},
+            parts=verdict.get("parts") or {},
+        )
+    except Exception:
+        return None
+
+
 def candidate_line(
     peak_wall: float, score: float, verdict: dict[str, Any], keep: bool, gate: float
 ) -> str:
@@ -477,6 +507,7 @@ def process_cycle(
                 )
         keep = force_keep or (bool(verdict.get("keep")) and score >= gate)
         _log(db, slug, "info", candidate_line(peak_wall, score, verdict, keep, gate))
+        cand_id = _save_candidate(db, stream_id, slug, peak_wall, score, keep, verdict, signals)
         if not keep:
             continue
 
@@ -673,6 +704,8 @@ def process_cycle(
                 meta=record["meta"],
             )
             record["id"] = clip_id
+            if cand_id:
+                db.link_candidate(cand_id, clip_id)
             if dup and dup[0] == "replace":
                 from .maintenance import delete_clip
 
