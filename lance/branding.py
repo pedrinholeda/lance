@@ -37,6 +37,14 @@ def _font(branding: dict[str, Any]) -> str | None:
     return None
 
 
+POSITIONS_CTA = {"auto", "top", "middle", "bottom"}
+
+
+def end_text(branding: dict[str, Any]) -> str:
+    """Frase do cartao final: a propria, ou a chamada quando nao ha uma separada."""
+    return (branding.get("end_card_text") or "").strip() or (branding.get("cta") or "").strip()
+
+
 def text_positions(
     branding: dict[str, Any], placement: str = "bottom"
 ) -> tuple[str | None, str | None]:
@@ -44,9 +52,14 @@ def text_positions(
 
     bottom: perto do rodape (o padrao). top: no alto do video, usado no empilhado, onde o
     rodape e a faixa do jogo e a chamada caia em cima da legenda do proprio jogo.
+    middle: no meio da tela, com o @ logo acima.
     """
     handle = (branding.get("handle") or "").strip()
     cta = (branding.get("cta") or "").strip()
+    if placement == "middle":
+        cta_y = "(h-text_h)/2" if cta else None
+        handle_y = ("(h-text_h)/2-74" if cta else "(h-text_h)/2") if handle else None
+        return handle_y, cta_y
     if placement == "top":
         y = 56
         handle_y = str(y) if handle else None
@@ -99,7 +112,8 @@ def build(
         handle_y, cta_y = text_positions(branding, placement)
         cta = (branding.get("cta") or "").strip()
         # com cartao final, o @ e a chamada pequenos saem quando ele entra (nao duplica)
-        until = end_card_at if end_card_at > 0 and cta else 0.0
+        final = end_text(branding)
+        until = end_card_at if end_card_at > 0 and final else 0.0
         if show_after > 0 and until:
             enable = f":enable='between(t,{show_after:.2f},{until:.2f})'"
         elif show_after > 0:
@@ -128,11 +142,11 @@ def build(
             )
             current = "ct"
 
-        if end_card_at > 0 and cta:
+        if end_card_at > 0 and final:
             on = f":enable='gte(t,{end_card_at:.2f})'"
             filters.append(f"[{current}]drawbox=x=0:y=0:w=iw:h=ih:color=black@0.55:t=fill{on}[ecb]")
             filters.append(
-                f"[ecb]drawtext={font_arg}:text='{_esc_text(cta.upper())}'"
+                f"[ecb]drawtext={font_arg}:text='{_esc_text(final.upper())}'"
                 f":fontsize=84:fontcolor={branding.get('accent', '0xFFD400')}"
                 f":borderw=5:bordercolor=black@0.9"
                 f":x=(w-text_w)/2:y=(h-text_h)/2-40{on}[ecc]"
