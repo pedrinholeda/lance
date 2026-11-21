@@ -146,3 +146,31 @@ def test_barra_de_progresso_enche_ao_longo_do_clipe():
     assert "color=c=0x00FF00:s=1080x12:r=30" in out
     assert "overlay=x='-w+W*t/20.000':y=H-h" in out
     assert _progress_bar({**cfg, "progress_bar": False}, None, 20.0, "vb", "vp") == "[vb]null[vp]"
+
+
+def test_teaser_pega_o_climax_e_so_quando_ligado():
+    from pipeline.render import teaser_window
+
+    on = {"teaser": True, "teaser_s": 2.5}
+    assert teaser_window(on, 30.0, 20.0) == (19.2, 21.7)  # comeca 0.8s antes do pico
+    assert teaser_window(on, 30.0, 29.5) == (27.5, 30.0)  # nao passa do fim
+    assert teaser_window({}, 30.0, 20.0) is None  # desligado por padrao
+    assert teaser_window(on, 10.0, 5.0) is None  # clipe curto
+    assert teaser_window(on, 30.0, None) is None
+
+
+def test_teaser_emenda_o_video_e_atrasa_a_legenda():
+    from pipeline.render import _shift_transcript, _with_teaser
+
+    filt = "[0:v]crop=1:1[a];[0:v]scale=2:2[b]"
+    out = _with_teaser(filt, (19.2, 21.7))
+    assert "trim=start=19.200:end=21.700" in out and "concat=n=2:v=1:a=0" in out
+    assert "[tvcat]split=2[tvs0][tvs1]" in out
+    assert "[0:v]" not in out.split(";", 4)[-1]  # a cadeia usa as copias, nao a entrada
+    tr = {
+        "segments": [
+            {"start": 1.0, "end": 2.0, "words": [{"word": "oi", "start": 1.0, "end": 1.5}]}
+        ]
+    }
+    moved = _shift_transcript(tr, 2.5)
+    assert moved["segments"][0]["start"] == 3.5 and moved["segments"][0]["words"][0]["end"] == 4.0

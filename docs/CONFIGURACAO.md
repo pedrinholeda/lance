@@ -256,6 +256,7 @@ O clipe não acaba mais num corte seco:
 | `render.audio_fade_out_s` | 0.6 | o áudio abaixa no fim; no começo entra em 0,1s, sem estalo |
 | `render.loudness_lufs` | -14 | volume do clipe no padrão de Shorts, TikTok e Reels; duas passadas (mede e corrige), pico até −1,5 dB. `null` desliga |
 | `render.hook_s` | 6 | quanto tempo o gancho fica na tela (1 a 15s); a chamada do topo entra logo depois. Também em Configurações |
+| `render.teaser` | false | gancho teaser: `teaser_s` (2,5s) do clímax abrem o clipe, e depois ele volta ao começo com o contexto. O gancho fica na tela durante o teaser e a legenda começa depois. Só em clipe de 12s ou mais. Também em Configurações |
 | `render.progress_bar` | true | barra fina embaixo, na cor de destaque, que enche ao longo do clipe (`progress_bar_h`: 12 px). Também em Configurações |
 | `branding.end_card` | true | nos últimos segundos o vídeo escurece e a chamada aparece grande no meio, com o @ embaixo |
 | `branding.end_card_s` | 1.8 | quanto tempo o cartão fica |

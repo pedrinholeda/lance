@@ -614,6 +614,91 @@ def _audio_fade(
     return ",".join(parts)
 
 
+def teaser_window(
+    cfg: dict[str, Any], clip_len: float, teaser_at: float | None
+) -> tuple[float, float] | None:
+    """Trecho do climax que abre o clipe (s, dentro do clipe), ou None.
+
+    render.teaser liga; teaser_s e a duracao (2.5s). Comeca um pouco antes do pico para
+    pegar o gatilho. Clipe curto (menos de 12s) nao ganha teaser: viraria repeticao.
+    """
+    if not cfg.get("teaser", False) or teaser_at is None or clip_len < 12:
+        return None
+    length = min(4.0, max(1.0, float(cfg.get("teaser_s", 2.5))))
+    start = min(max(0.0, teaser_at - 0.8), clip_len - length)
+    return round(start, 3), round(start + length, 3)
+
+
+def _with_teaser(filt: str, teaser: tuple[float, float]) -> str:
+    """Troca a entrada [0:v] da cadeia por teaser + clipe inteiro, emendados.
+
+    A cadeia usa [0:v] mais de uma vez (o pip, por exemplo); saida de filtro so pode ser
+    usada uma vez, entao o video emendado e dividido em quantas copias precisar.
+    """
+    uses = filt.count("[0:v]")
+    a0, a1 = teaser
+    pre = (
+        f"[0:v]split=2[tv0][tv1];[tv0]trim=start={a0:.3f}:end={a1:.3f},setpts=PTS-STARTPTS[tvt];"
+        f"[tv1]setpts=PTS-STARTPTS[tvm];[tvt][tvm]concat=n=2:v=1:a=0[tvcat];"
+    )
+    labels = [f"[tvs{i}]" for i in range(uses)]
+    pre += f"[tvcat]split={uses}{''.join(labels)};" if uses > 1 else "[tvcat]null[tvs0];"
+    for label in labels:
+        filt = filt.replace("[0:v]", label, 1)
+    return pre + filt
+
+
+def _shift_transcript(transcript: dict[str, Any] | None, delta: float) -> dict[str, Any] | None:
+    """Fala atrasada pelo teaser: a legenda do clipe comeca depois do climax."""
+    if not transcript or not delta:
+        return transcript
+    segs = []
+    for seg in transcript.get("segments") or []:
+        words = [
+            {
+                **w,
+                "start": float(w.get("start") or 0) + delta,
+                "end": float(w.get("end") or 0) + delta,
+            }
+            for w in seg.get("words") or []
+        ]
+        segs.append(
+            {
+                **seg,
+                "start": float(seg["start"]) + delta,
+                "end": float(seg["end"]) + delta,
+                "words": words,
+            }
+        )
+    return {**transcript, "segments": segs}
+
+
+def _has_audio(source: Path) -> bool:
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            [
+                find_exe("ffprobe"),
+                "-v",
+                "error",
+                "-select_streams",
+                "a",
+                "-show_entries",
+                "stream=index",
+                "-of",
+                "csv=p=0",
+                str(source),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        return bool(out.stdout.strip())
+    except Exception:
+        return False
+
+
 def render_clip(
     source: Path,
     start_s: float,
@@ -626,6 +711,7 @@ def render_clip(
     layout: str = "game",
     face: dict[str, Any] | None = None,
     focus_x: float | None = None,
+    teaser_at: float | None = None,
 ) -> Path:
     clip_len = max(1.0, end_s - start_s)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -633,14 +719,23 @@ def render_clip(
     if focus_x is not None:
         cfg = {**cfg, "focus_x": focus_x}
     filt = _video_chain(cfg, layout, face)
+    # gancho teaser: o climax antes do clipe; tudo o que depende do tempo usa o total
+    teaser = teaser_window(cfg, clip_len, teaser_at)
+    if teaser and not _has_audio(source):
+        teaser = None
+    lead = (teaser[1] - teaser[0]) if teaser else 0.0
+    total = clip_len + lead
+    if teaser:
+        filt = _with_teaser(filt, teaser)
+        transcript = _shift_transcript(transcript, lead)
     if layout == "stack" and face:
         cfg = _caption_at_seam(cfg)
     if cfg.get("burn_subs", True):
         ass_path = out_path.with_suffix(".ass")
         # a fala some quando o cartao final entra: a ultima palavra nao cobre a chamada
-        until = end_card_start(branding, clip_len) or None
+        until = end_card_start(branding, total) or None
         ass_path.write_text(
-            build_ass(transcript, hook, clip_len, cfg, captions_until=until), encoding="utf-8"
+            build_ass(transcript, hook, total, cfg, captions_until=until), encoding="utf-8"
         )
         filt += f";[v0]ass=filename='{_escape_filter_path(ass_path)}'[v1]"
     else:
@@ -648,7 +743,7 @@ def render_clip(
 
     from lance.branding import build as build_branding
 
-    placement, show_after = _brand_placement(cfg, layout, face, hook, clip_len, branding)
+    placement, show_after = _brand_placement(cfg, layout, face, hook, total, branding)
     extra_inputs, brand_filter = build_branding(
         "v1",
         "vb",
@@ -656,16 +751,29 @@ def render_clip(
         branding,
         placement=placement,
         show_after=show_after,
-        end_card_at=end_card_start(branding, clip_len),
+        end_card_at=end_card_start(branding, total),
     )
-    filt += ";" + brand_filter + ";" + _progress_bar(cfg, branding, clip_len, "vb", "vp")
-    filt += ";" + _video_fade(cfg, clip_len, "vp", "vout")
+    filt += ";" + brand_filter + ";" + _progress_bar(cfg, branding, total, "vb", "vp")
+    filt += ";" + _video_fade(cfg, total, "vp", "vout")
 
     target = cfg.get("loudness_lufs", -14)
     measured = (
         measure_loudness(source, start_s, clip_len, float(target)) if target is not None else None
     )
-    log(f"[render] {out_path.name}  {start_s:.1f}s -> {end_s:.1f}s ({clip_len:.0f}s)")
+    audio_filter = _audio_fade(cfg, total, measured)
+    if teaser:
+        # o audio passa pelo mesmo corte do video, dentro do filtergraph
+        a0, a1 = teaser
+        filt += (
+            f";[0:a]asplit=2[ta0][ta1];[ta0]atrim=start={a0:.3f}:end={a1:.3f},"
+            f"asetpts=PTS-STARTPTS[tat];[ta1]asetpts=PTS-STARTPTS[tam];"
+            f"[tat][tam]concat=n=2:v=0:a=1[tacat];[tacat]{audio_filter}[aout]"
+        )
+        audio_args = ["-map", "[aout]"]
+    else:
+        audio_args = ["-map", "0:a:0?", "-af", audio_filter]
+    teaser_note = f" + teaser {lead:.1f}s" if teaser else ""
+    log(f"[render] {out_path.name}  {start_s:.1f}s -> {end_s:.1f}s ({clip_len:.0f}s{teaser_note})")
     run(
         [
             find_exe("ffmpeg"),
@@ -684,10 +792,7 @@ def render_clip(
             filt,
             "-map",
             "[vout]",
-            "-map",
-            "0:a:0?",
-            "-af",
-            _audio_fade(cfg, clip_len, measured),
+            *audio_args,
             "-c:v",
             "libx264",
             "-preset",

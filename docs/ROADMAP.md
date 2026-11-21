@@ -104,7 +104,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [ ] Gancho desde o primeiro frame
 - [ ] Revisão da legenda pelo LLM só nos aprovados
 - [ ] Prompt por canal/jogo no template (sem GTA fixo)
-- [ ] Gancho teaser: 2–3s do clímax no começo, depois o clipe volta ao início
+- [x] Gancho teaser: 2–3s do clímax no começo, depois o clipe volta ao início
       (opensource-clipping)
 - [ ] Fim da fala protegido por detector de voz: não corta enquanto ainda há voz (HotClip)
 - [ ] Cortar silêncio e "é..." mantendo tiro, explosão e a pausa antes do payoff (ClipMint)
