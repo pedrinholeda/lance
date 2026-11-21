@@ -108,7 +108,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       (opensource-clipping)
 - [ ] Fim da fala protegido por detector de voz: não corta enquanto ainda há voz (HotClip)
 - [ ] Cortar silêncio e "é..." mantendo tiro, explosão e a pausa antes do payoff (ClipMint)
-- [ ] Censurar palavrão na legenda queimada, com o áudio igual, para a plataforma não
+- [x] Censurar palavrão na legenda queimada, com o áudio igual, para a plataforma não
       limitar o clipe (GTA-Auto-Clipper)
 - [ ] Corrigir uma palavra errada da legenda no editor do clipe (ClipMint)
 - [ ] Duração por live: curto, padrão, longo (HotClip)

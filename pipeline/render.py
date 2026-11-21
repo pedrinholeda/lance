@@ -118,6 +118,12 @@ def build_ass(
     if transcript:
         drop_events = bool(cfg.get("caption_drop_events", True))
         words = _flatten_words(transcript, drop_events)
+        # palavrao vira p***: so na legenda, o audio fica como foi falado
+        censor_on = bool(cfg.get("caption_censor", True))
+        if censor_on:
+            from .censor import censor
+
+            words = [{**wd, "word": censor(wd["word"])} for wd in words]
         if words:
             out.extend(_word_events(words, speech_len, cfg, w))
         else:
@@ -125,6 +131,8 @@ def build_ass(
                 text = (seg["text"] or "").strip()
                 if drop_events:
                     text = strip_sound_tags(text)
+                if censor_on:
+                    text = censor(text)
                 if not text or seg["end"] <= 0.05 or seg["start"] >= speech_len:
                     continue
                 lines = _wrap(text, max_chars)

@@ -118,6 +118,7 @@ function buildForm(){
     {p:'render.karaoke_margin_v',l:'legenda: altura do rodapé',t:'num',min:40,max:700},
     {p:'render.hook_size',l:'gancho: tamanho',t:'num',min:40,max:160},
     {p:'render.hook_caption',l:'mostrar gancho',t:'bool'},
+    {p:'render.caption_censor',l:'censurar palavrão na legenda',t:'bool'},
     {p:'render.burn_subs',l:'queimar legenda',t:'bool'},
   ]);
   sec('Marca', [
