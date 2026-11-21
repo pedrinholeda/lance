@@ -95,3 +95,34 @@ def test_volume_com_medida_da_primeira_passada_e_exato():
     }
     out = _audio_fade({}, 20.0, measured)
     assert "measured_I=-22.3" in out and "linear=true" in out and "offset=0.4" in out
+
+
+def test_frase_do_final_e_separada_da_chamada(monkeypatch):
+    monkeypatch.setattr(branding, "_font", lambda _b: "C:/fonte.ttf")
+    brand = {**BRAND, "end_card_text": "ate a proxima"}
+    _, filt = branding.build("v1", "vout", 1, brand, end_card_at=23.2)
+    assert "ATE A PROXIMA" in filt and "SEGUE PRA MAIS" in filt  # chamada pequena e frase final
+    # sem chamada mas com frase do final, ainda tem cartao
+    assert end_card_start({"cta": "", "end_card_text": "valeu"}, 25.0) == 23.2
+    assert end_card_start({"cta": "", "end_card_text": ""}, 25.0) == 0.0
+
+
+def test_posicao_da_chamada_escolhida(monkeypatch):
+    from pipeline.render import _brand_placement
+
+    cfg = {"hook_caption": True, "stack_brand_top": True}
+    face = {"x": 1}
+    assert _brand_placement(cfg, "stack", face, "GANCHO", 20.0) == ("top", 6.2)
+    assert _brand_placement(cfg, "stack", face, "GANCHO", 20.0, {"cta_position": "bottom"}) == (
+        "bottom",
+        0.0,
+    )
+    assert _brand_placement(cfg, "game", None, "", 20.0, {"cta_position": "middle"}) == (
+        "middle",
+        0.0,
+    )
+    assert _brand_placement(cfg, "game", None, "GANCHO", 20.0, {"cta_position": "top"}) == (
+        "top",
+        6.2,
+    )
+    assert branding.text_positions(BRAND, "middle") == ("(h-text_h)/2-74", "(h-text_h)/2")

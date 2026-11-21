@@ -163,7 +163,14 @@ placa de "último sub". Nos frames que o Jev viu, o lance procura do rosto para 
 primeira linha reta que fica parada e atravessa a câmera (só nos 30% de fora da caixa,
 para não confundir com a quina da parede atrás do streamer) e corta nela; embaixo,
 também a faixa de overlay que o streamer põe por cima da própria câmera. O recorte que
-preenche a faixa de cima centraliza no rosto, não no meio da caixa. Janela: `render.pip_scale`, `pip_position` (`tr`,`tl`,`br`,`bl`) e
+preenche a faixa de cima centraliza no rosto, não no meio da caixa.
+
+A caixa fica estável: a cada 15 min o Jev é consultado de novo e devolve uma caixa um
+pouco diferente para a mesma câmera (às vezes cortando um lado, às vezes pegando coisa
+demais). O lance junta com a caixa que já tinha no mesmo lugar e aperta de novo, e só
+troca o enquadramento quando a câmera muda de lugar de verdade; diferença de poucos
+pixels é ignorada. A conferência de cada clipe também usa essa caixa, em vez de dar zoom
+só no rosto. Janela: `render.pip_scale`, `pip_position` (`tr`,`tl`,`br`,`bl`) e
 `pip_offset_y`.
 
 ```bash
@@ -179,6 +186,12 @@ palavras por vez, grandes, e a palavra falada acende em amarelo. Anotações de 
 `render.caption_drop_events: false` mantém na legenda. `render.karaoke_size`
 (96), `karaoke_words` (3) e `karaoke_accent` controlam isso. Sem timestamp por palavra,
 cai para legenda por frase inteira.
+
+Palavrão na legenda queimada vira primeira letra e asteriscos (`p****`, `C******`): a
+plataforma não limita o alcance do clipe por isso, e o áudio continua como foi falado.
+Lista curta em português, inglês e espanhol (`pipeline/censor.py`), com plural e as
+variações de "caralhoooo" e "fucking"; palavras comuns como "cuidado", "rola" e "pica"
+não entram. `render.caption_censor: false` (ou o botão em Configurações) desliga.
 
 `asr.keyterms` enviesa o reconhecimento para nomes e gírias ("GTA", "Trevor",
 "Los Santos"). Se o provedor não aceitar, a chamada é refeita sem.
@@ -239,9 +252,11 @@ O clipe não acaba mais num corte seco:
 | `render.loudness_lufs` | -14 | volume do clipe no padrão de Shorts, TikTok e Reels; duas passadas (mede e corrige), pico até −1,5 dB. `null` desliga |
 | `branding.end_card` | true | nos últimos segundos o vídeo escurece e a chamada aparece grande no meio, com o @ embaixo |
 | `branding.end_card_s` | 1.8 | quanto tempo o cartão fica |
+| `branding.end_card_text` | vazio | frase do cartão; vazio usa a chamada. Trocar a chamada não muda esta |
+| `branding.cta_position` | auto | onde fica a chamada pequena: `auto`, `top` (em cima, entra depois do gancho), `middle` (meio) ou `bottom` (embaixo) |
 
-O cartão só aparece com chamada: clipe sem chamada (ou com ela desligada no editor) acaba
-só com o fade. Enquanto o cartão está na tela, o @ e a chamada pequenos saem, para não
+O cartão só aparece com frase: sem frase do final e sem chamada (ou com o cartão desligado
+no editor), o clipe acaba só com o fade. Enquanto o cartão está na tela, o @ e a chamada pequenos saem, para não
 repetir, e a legenda da fala para: a última palavra não fica por cima da chamada. Clipe com menos de 3s antes do cartão fica sem ele.
 
 ### Trocar o gancho e a chamada de um clipe
@@ -255,11 +270,13 @@ python lance.py editar 15 --gancho "O NPC SURTOU"
 python lance.py editar 15 --chamada "segue aí"   # liga e troca o texto
 python lance.py editar 15 --sem-chamada          # tira
 python lance.py editar 15 --sem-gancho
+python lance.py editar 15 --posicao middle --frase-final "valeu, até a próxima"
 ```
 
 No painel, o botão **editar frases** abre no próprio cartão do clipe os campos do gancho e
 da chamada, cada um com um botão de mostrar ou esconder; **salvar e refazer** gera o vídeo de
-novo e atualiza a miniatura. A chamada escondida continua guardada, para ligar de novo sem
+novo e atualiza a miniatura. No mesmo editor dá para escolher onde fica a chamada e a
+frase do final, separada da chamada. A chamada escondida continua guardada, para ligar de novo sem
 digitar.
 Clipe já publicado não é editado. A fonte ocupa ~1 MB por segundo de clipe e sai junto
 com ele na limpeza automática. `render.keep_source: false` desliga, e aí não há edição.
@@ -279,6 +296,19 @@ ficam. Cadastrar a mesma live de novo traz de volta. **parar** só pausa e deixa
 python lance.py apagar 15
 python lance.py remover canal1
 ```
+
+### Rodar a partir de um VOD
+
+Com um VOD baixado, `--source` faz o worker ler o arquivo no lugar da live, no ritmo real:
+
+```bash
+python lance.py run --only canal --source caminho/do/vod.ts
+```
+
+O arquivo toca uma vez: no fim, o worker analisa o que sobrou no buffer e para, e o
+supervisor encerra quando todos os VODs terminam. Antes ele recomeçava do zero e repetia
+clipes, pagando de novo o juiz e a transcrição. Para simular uma live sem fim num teste,
+use `--source loop:arquivo.mp4`.
 
 ## Modelos e como trocar
 

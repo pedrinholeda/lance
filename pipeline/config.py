@@ -122,6 +122,8 @@ DEFAULTS: dict[str, Any] = {
         "stack_brand_top": True,
         # tira "[risos]", "(musica)" e afins da legenda (o juiz ainda le)
         "caption_drop_events": True,
+        # palavrao na legenda queimada vira p*** (o audio nao muda)
+        "caption_censor": True,
         # legenda num idioma so: traduz (LLM barato) a fala de outro idioma no clipe aprovado
         "caption_one_language": True,
         # guarda o trecho limpo (.src.mp4) para trocar gancho e chamada depois

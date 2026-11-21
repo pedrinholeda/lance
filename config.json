@@ -157,7 +157,8 @@
     "fade_out_s": 0.35,
     "audio_fade_out_s": 0.6,
     "caption_one_language": true,
-    "loudness_lufs": -14
+    "loudness_lufs": -14,
+    "caption_censor": true
   },
   "publish": {
     "auto": false,

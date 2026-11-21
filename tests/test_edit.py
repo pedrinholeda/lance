@@ -17,6 +17,9 @@ def test_sem_mudanca_mantem_o_que_saiu():
         "show_hook": True,
         "cta": "SEGUE PRA MAIS",
         "show_cta": True,
+        "cta_position": "auto",
+        "end_text": "",
+        "show_end": True,
     }
 
 
@@ -97,6 +100,37 @@ def test_painel_recebe_a_chamada_guardada_mesmo_desligada(tmp_path):
     clip = tmp_path / "c.mp4"
     state = {"edit": {"branding": {"cta": "segue ai"}, "show_cta": False, "show_hook": True}}
     clip.with_suffix(".json").write_text(json.dumps(state), encoding="utf-8")
-    assert clip_phrases(clip) == {"cta": "segue ai", "show_cta": False, "show_hook": True}
+    assert clip_phrases(clip) == {
+        "cta": "segue ai",
+        "show_cta": False,
+        "show_hook": True,
+        "cta_position": "auto",
+        "end_text": "",
+        "show_end": True,
+    }
     # clipe antigo, sem estado de edicao: tudo ligado e sem chamada guardada
-    assert clip_phrases(tmp_path / "velho.mp4") == {"cta": "", "show_cta": True, "show_hook": True}
+    assert clip_phrases(tmp_path / "velho.mp4") == {
+        "cta": "",
+        "show_cta": True,
+        "show_hook": True,
+        "cta_position": "auto",
+        "end_text": "",
+        "show_end": True,
+    }
+
+
+def test_posicao_e_frase_do_final_separada_da_chamada():
+    plan = edit.plan_edit(
+        STATE, {"cta": "segue ai", "cta_position": "middle", "end_text": "ate a proxima"}
+    )
+    assert (plan["cta"], plan["cta_position"], plan["end_text"]) == (
+        "segue ai",
+        "middle",
+        "ate a proxima",
+    )
+    assert edit.plan_edit(STATE, {"show_end": False})["show_end"] is False
+
+
+def test_posicao_desconhecida_e_recusada():
+    with pytest.raises(ValueError):
+        edit.plan_edit(STATE, {"cta_position": "canto"})
