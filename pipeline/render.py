@@ -631,22 +631,45 @@ def teaser_window(
 
 
 def _with_teaser(filt: str, teaser: tuple[float, float]) -> str:
-    """Troca a entrada [0:v] da cadeia por teaser + clipe inteiro, emendados.
+    """Teaser + clipe inteiro, emendados (caso particular de _with_segments)."""
+    return _with_segments(filt, [teaser, (0.0, None)])
 
-    A cadeia usa [0:v] mais de uma vez (o pip, por exemplo); saida de filtro so pode ser
-    usada uma vez, entao o video emendado e dividido em quantas copias precisar.
+
+def _trim(kind: str, a: float, b: float | None) -> str:
+    end = f":end={b:.3f}" if b is not None else ""
+    pts = "setpts" if kind == "v" else "asetpts"
+    name = "trim" if kind == "v" else "atrim"
+    return f"{name}=start={a:.3f}{end},{pts}=PTS-STARTPTS"
+
+
+def _with_segments(filt: str, pieces: list[tuple[float, float | None]]) -> str:
+    """Troca a entrada [0:v] da cadeia pelos trechos emendados em ordem.
+
+    Serve ao teaser (climax + clipe) e ao corte de silencio (so o que fica). A cadeia usa
+    [0:v] mais de uma vez (o pip, por exemplo); saida de filtro so pode ser usada uma vez,
+    entao o video emendado e dividido em quantas copias precisar.
     """
     uses = filt.count("[0:v]")
-    a0, a1 = teaser
-    pre = (
-        f"[0:v]split=2[tv0][tv1];[tv0]trim=start={a0:.3f}:end={a1:.3f},setpts=PTS-STARTPTS[tvt];"
-        f"[tv1]setpts=PTS-STARTPTS[tvm];[tvt][tvm]concat=n=2:v=1:a=0[tvcat];"
-    )
+    n = len(pieces)
+    pre = f"[0:v]split={n}" + "".join(f"[tv{i}]" for i in range(n)) + ";"
+    for i, (a, b) in enumerate(pieces):
+        pre += f"[tv{i}]{_trim('v', a, b)}[tvp{i}];"
+    pre += "".join(f"[tvp{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[tvcat];"
     labels = [f"[tvs{i}]" for i in range(uses)]
     pre += f"[tvcat]split={uses}{''.join(labels)};" if uses > 1 else "[tvcat]null[tvs0];"
     for label in labels:
         filt = filt.replace("[0:v]", label, 1)
     return pre + filt
+
+
+def _audio_segments(pieces: list[tuple[float, float | None]], audio_filter: str) -> str:
+    """O audio passa pelos mesmos trechos do video, dentro do filtergraph."""
+    n = len(pieces)
+    out = f"[0:a]asplit={n}" + "".join(f"[ta{i}]" for i in range(n)) + ";"
+    for i, (a, b) in enumerate(pieces):
+        out += f"[ta{i}]{_trim('a', a, b)}[tap{i}];"
+    out += "".join(f"[tap{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[tacat];"
+    return out + f"[tacat]{audio_filter}[aout]"
 
 
 def _shift_transcript(transcript: dict[str, Any] | None, delta: float) -> dict[str, Any] | None:
@@ -720,15 +743,31 @@ def render_clip(
     if focus_x is not None:
         cfg = {**cfg, "focus_x": focus_x}
     filt = _video_chain(cfg, layout, face)
-    # gancho teaser: o climax antes do clipe; tudo o que depende do tempo usa o total
+    # trechos do video final: [teaser] + o que fica do clipe (sem as pausas de silencio).
+    # Tudo o que depende do tempo (legenda, cartao, barra, fade) usa o total emendado.
+    segments: list[tuple[float, float]] = [(0.0, clip_len)]
+    if cfg.get("cut_silence", False) and transcript:
+        from .silence import keep_segments, rms_series
+
+        segments = keep_segments(
+            transcript,
+            rms_series(source, start_s, clip_len),
+            clip_len,
+            min_gap=float(cfg.get("silence_min_gap", 0.8)),
+        )
     teaser = teaser_window(cfg, clip_len, teaser_at)
-    if teaser and not _has_audio(source):
-        teaser = None
+    pieces: list[tuple[float, float | None]] = ([teaser] if teaser else []) + list(segments)
+    if len(pieces) > 1 and not _has_audio(source):
+        teaser, segments, pieces = None, [(0.0, clip_len)], [(0.0, clip_len)]
     lead = (teaser[1] - teaser[0]) if teaser else 0.0
-    total = clip_len + lead
-    if teaser:
-        filt = _with_teaser(filt, teaser)
-        transcript = _shift_transcript(transcript, lead)
+    body = sum(e - s for s, e in segments)
+    total = lead + body
+    spliced = len(pieces) > 1
+    if spliced:
+        from .silence import remap_transcript
+
+        filt = _with_segments(filt, pieces)
+        transcript = remap_transcript(transcript, segments, lead)
     if layout == "stack" and face:
         cfg = _caption_at_seam(cfg)
     if cfg.get("burn_subs", True):
@@ -762,18 +801,14 @@ def render_clip(
         measure_loudness(source, start_s, clip_len, float(target)) if target is not None else None
     )
     audio_filter = _audio_fade(cfg, total, measured)
-    if teaser:
-        # o audio passa pelo mesmo corte do video, dentro do filtergraph
-        a0, a1 = teaser
-        filt += (
-            f";[0:a]asplit=2[ta0][ta1];[ta0]atrim=start={a0:.3f}:end={a1:.3f},"
-            f"asetpts=PTS-STARTPTS[tat];[ta1]asetpts=PTS-STARTPTS[tam];"
-            f"[tat][tam]concat=n=2:v=0:a=1[tacat];[tacat]{audio_filter}[aout]"
-        )
+    if spliced:
+        filt += ";" + _audio_segments(pieces, audio_filter)
         audio_args = ["-map", "[aout]"]
     else:
         audio_args = ["-map", "0:a:0?", "-af", audio_filter]
     teaser_note = f" + teaser {lead:.1f}s" if teaser else ""
+    if clip_len - body > 0.05:
+        teaser_note += f", -{clip_len - body:.1f}s de silencio"
     log(f"[render] {out_path.name}  {start_s:.1f}s -> {end_s:.1f}s ({clip_len:.0f}s{teaser_note})")
     run(
         [

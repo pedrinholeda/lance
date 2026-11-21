@@ -108,7 +108,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] Gancho teaser: 2–3s do clímax no começo, depois o clipe volta ao início
       (opensource-clipping)
 - [ ] Fim da fala protegido por detector de voz: não corta enquanto ainda há voz (HotClip)
-- [ ] Cortar silêncio e "é..." mantendo tiro, explosão e a pausa antes do payoff (ClipMint)
+- [x] Cortar silêncio e "é..." mantendo tiro, explosão e a pausa antes do payoff (ClipMint)
 - [x] Censurar palavrão na legenda queimada, com o áudio igual, para a plataforma não
       limitar o clipe (GTA-Auto-Clipper)
 - [x] Corrigir uma palavra errada da legenda no editor do clipe (ClipMint)

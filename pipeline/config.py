@@ -93,6 +93,9 @@ DEFAULTS: dict[str, Any] = {
         "audio_fade_out_s": 0.6,
         # volume do clipe no padrao de Shorts/TikTok/Reels (None desliga)
         "loudness_lufs": -14,
+        # corta pausa de silencio entre falas (so quando o jogo tambem esta quieto)
+        "cut_silence": False,
+        "silence_min_gap": 0.8,
         # gancho teaser: 2.5s do climax abrem o clipe, depois ele volta ao comeco
         "teaser": False,
         "teaser_s": 2.5,

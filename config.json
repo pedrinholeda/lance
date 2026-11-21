@@ -163,7 +163,9 @@
     "progress_bar": true,
     "progress_bar_h": 12,
     "teaser": false,
-    "teaser_s": 2.5
+    "teaser_s": 2.5,
+    "cut_silence": false,
+    "silence_min_gap": 0.8
   },
   "publish": {
     "auto": false,
