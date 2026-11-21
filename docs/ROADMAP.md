@@ -86,7 +86,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [ ] Chat: pessoas únicas, reações BR/Twitch, compensação de atraso
 - [ ] Clipes criados por espectadores na Twitch como sinal forte
 - [x] Chat com anti-flood: um só espectador repetindo conta uma vez a cada 10s (HotClip)
-- [ ] Chat: onda pedida pelo streamer ("todo mundo manda W") não conta como reação (ClipMint)
+- [x] Chat: onda de mensagem igual ("todo mundo manda W") vale 30% (ClipMint)
 - [ ] Formato "silêncio → explosão" do áudio como sinal (Clips Kitty)
 
 ## Fase 4 — clipe melhor

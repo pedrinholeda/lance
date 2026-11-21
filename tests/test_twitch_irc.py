@@ -76,3 +76,42 @@ def test_usuario_com_tags_ircv3():
 
     assert _user_of("@badge-info=;color=#FF0000 :Fulano!fulano@fulano.tmi.twitch.tv") == "fulano"
     assert _user_of(":tmi.twitch.tv") is None
+
+
+def _weight(irc):
+    return sum(b[0] for b in irc.buckets.values())
+
+
+def test_onda_de_mensagem_igual_vale_menos(monkeypatch):
+    import lance.twitch_irc as mod
+
+    clock = [1000.0]
+    monkeypatch.setattr(mod.time, "time", lambda: clock[0])
+    irc = TwitchIRC("canal", threading.Event())
+    for i in range(20):  # streamer pediu "manda W": 20 pessoas em 4s
+        irc._on_line(_msg(f"user{i}", "W W W"))
+        clock[0] += 0.2
+    assert irc.total == 20
+    assert irc.wave_messages > 0
+    assert _weight(irc) < 12  # cada mensagem da onda vale 0.3
+
+
+def test_reacao_variada_conta_inteira(monkeypatch):
+    import lance.twitch_irc as mod
+
+    clock = [1000.0]
+    monkeypatch.setattr(mod.time, "time", lambda: clock[0])
+    irc = TwitchIRC("canal", threading.Event())
+    falas = ["KKKKKK", "MANO", "que isso", "NAO ACREDITO", "kkkk mano", "LOL", "caraca"]
+    for i in range(20):
+        irc._on_line(_msg(f"user{i}", falas[i % len(falas)] + f" {i}"))
+        clock[0] += 0.2
+    assert irc.wave_messages == 0
+    assert _weight(irc) == 20
+
+
+def test_normaliza_mensagens_da_onda():
+    from lance.twitch_irc import _normalize
+
+    assert _normalize("W W W!!") == _normalize("w") == "w"
+    assert _normalize("") == ""

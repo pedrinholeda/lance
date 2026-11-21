@@ -12,6 +12,7 @@ import socket
 import ssl
 import threading
 import time
+from collections import deque
 from typing import Any
 
 import numpy as np
@@ -27,6 +28,18 @@ ANON = "justinfan12345"
 def channel_from_url(url: str) -> str | None:
     m = re.search(r"twitch\.tv/([A-Za-z0-9_]{2,})", url or "")
     return m.group(1).lower() if m else None
+
+
+WAVE_WINDOW_S = 6.0
+WAVE_MIN = 8
+WAVE_SHARE = 0.6
+WAVE_WEIGHT = 0.3
+
+
+def _normalize(message: str) -> str:
+    """'W W W', 'w' e 'W!!' viram 'w': para comparar mensagens de uma onda."""
+    words = re.findall(r"\w+", message.lower())
+    return " ".join(dict.fromkeys(words))  # tira repeticao dentro da mensagem
 
 
 def _user_of(prefix: str) -> str | None:
@@ -54,6 +67,9 @@ class TwitchIRC(threading.Thread):
         self.user_gap_s = 10.0
         self._last_by_user: dict[str, float] = {}
         self.flood_dropped = 0
+        # onda: mensagem igual dominando o chat ("todo mundo manda W") vale menos
+        self._recent: deque[tuple[float, str]] = deque()
+        self.wave_messages = 0
 
     # -- rede ----------------------------------------------------------
     def _connect(self) -> None:
@@ -126,10 +142,13 @@ class TwitchIRC(threading.Thread):
                     self.flood_dropped += 1
                     return
                 self._last_by_user[user] = stamp
+            weight = self._wave_weight(stamp, message)
+            if weight < 1.0:
+                self.wave_messages += 1
             bucket = self.buckets.setdefault(now, [0, 0])
-            bucket[0] += 1
+            bucket[0] += weight
             if hype:
-                bucket[1] += 1
+                bucket[1] += weight
             self.total += 1
             if self.total % 2000 == 0:
                 cutoff = now - self.max_age_s
@@ -137,6 +156,22 @@ class TwitchIRC(threading.Thread):
                     del self.buckets[ts]
                 for name in [u for u, t in self._last_by_user.items() if t < stamp - 60]:
                     del self._last_by_user[name]
+
+    def _wave_weight(self, stamp: float, message: str) -> float:
+        """Peso da mensagem: 1, ou WAVE_WEIGHT se ela faz parte de uma onda.
+
+        Onda: nos ultimos WAVE_WINDOW_S, com pelo menos WAVE_MIN mensagens, a mesma
+        mensagem (normalizada) e WAVE_SHARE delas. Pode ser o streamer pedindo "manda W"
+        ou um copypasta; um momento de verdade traz reacoes variadas e continua forte.
+        """
+        key = _normalize(message)
+        self._recent.append((stamp, key))
+        while self._recent and self._recent[0][0] < stamp - WAVE_WINDOW_S:
+            self._recent.popleft()
+        if len(self._recent) < WAVE_MIN or not key:
+            return 1.0
+        same = sum(1 for _t, k in self._recent if k == key)
+        return WAVE_WEIGHT if same / len(self._recent) >= WAVE_SHARE else 1.0
 
     # -- consulta ------------------------------------------------------
     def snapshot(self, start_wall: float, seconds: int) -> dict[str, Any] | None:
@@ -163,6 +198,7 @@ class TwitchIRC(threading.Thread):
             "connected": self.connected,
             "messages": self.total,
             "flood_dropped": self.flood_dropped,
+            "wave_messages": self.wave_messages,
             "seconds_with_chat": buckets,
             "last_error": self.last_error,
             "uptime_s": round(time.time() - self.connected_since) if self.connected_since else 0,
