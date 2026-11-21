@@ -76,6 +76,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 - [x] Transcrição em dois níveis: Groq barato na triagem, Scribe só no clipe aprovado
       (liga com `GROQ_API_KEY`; sem ela, um nível só)
+- [x] Travas de gasto: orçamento do dia e candidatos por hora pausam a triagem
+      (`pricing.daily_budget_usd`, `pricing.max_candidates_per_hour`; livecut-ai)
 - [x] Média de comparação longa (20 min por live, `moments.baseline_s`) no z-score dos
       picos, com piso de 1,5 dB na escala do volume: ruído de live calma não passa mais
       do `peak_z` (`test_ruido_de_janela_calma_nao_vira_candidato`)
@@ -88,6 +90,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [ ] Clipes criados por espectadores na Twitch como sinal forte
 - [x] Chat com anti-flood: um só espectador repetindo conta uma vez a cada 10s (HotClip)
 - [x] Chat: onda de mensagem igual ("todo mundo manda W") vale 30% (ClipMint)
+- [x] Chat: sorteio, pix e cupom dominando o chat derrubam o sinal de chat por 90s;
+      `!comandos` não contam (livecut-ai)
 - [ ] Formato "silêncio → explosão" do áudio como sinal (Clips Kitty)
 
 ## Fase 4 — clipe melhor

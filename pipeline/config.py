@@ -76,6 +76,10 @@ DEFAULTS: dict[str, Any] = {
         "brl_per_usd": 5.40,
         # aviso no painel quando o gasto do dia passa disto (US$); 0 desliga
         "daily_alert_usd": 0,
+        # travas (lance/budget.py): passou do orcamento do dia ou do limite por hora, a
+        # triagem pausa; 0 desliga
+        "daily_budget_usd": 0,
+        "max_candidates_per_hour": 0,
     },
     "facecam": {
         "enabled": True,

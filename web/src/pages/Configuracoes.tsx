@@ -130,6 +130,8 @@ const SECTIONS: Section[] = [
     id: "custos",
     title: "Custos",
     fields: [
+      { p: "pricing.daily_budget_usd", l: "Parar a triagem quando o dia passar de (0 desliga)", t: "num", min: 0, max: 1000, step: 0.5, unit: "US$" },
+      { p: "pricing.max_candidates_per_hour", l: "Máximo de candidatos por hora (0 desliga)", t: "num", min: 0, max: 10000 },
       { p: "pricing.daily_alert_usd", l: "Avisar quando o dia passar de (0 desliga)", t: "num", min: 0, max: 1000, step: 0.5, unit: "US$" },
       { p: "pricing.brl_per_usd", l: "Cotação do dólar", t: "num", min: 0.1, max: 100, step: 0.01, unit: "R$" },
     ],

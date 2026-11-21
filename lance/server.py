@@ -548,6 +548,8 @@ LIMITS: dict[str, tuple[float, float]] = {
     "publish.max_attempts": (1, 20),
     "publish.retry_minutes": (1, 240),
     "pricing.daily_alert_usd": (0, 1000),
+    "pricing.daily_budget_usd": (0, 1000),
+    "pricing.max_candidates_per_hour": (0, 10000),
     "pricing.brl_per_usd": (0.1, 100),
 }
 

@@ -48,6 +48,18 @@ def _log(db: DB | None, slug: str, level: str, msg: str) -> None:
             pass
 
 
+_budget_warned: dict[str, float] = {}
+
+
+def _warn_budget(db: DB | None, slug: str, reason: str) -> None:
+    """Avisa no log que a trava segurou, no maximo uma vez a cada 10 min por live."""
+    now = time.time()
+    if now - _budget_warned.get(slug, 0.0) < 600:
+        return
+    _budget_warned[slug] = now
+    _log(db, slug, "warn", f"{reason} -> triagem pausada")
+
+
 def _add_asr_usage(db: Any, slug: str, pricing: dict[str, Any], raw: dict[str, Any]) -> None:
     if db is None:
         return
@@ -432,6 +444,15 @@ def process_cycle(
         ctx_len = ctx_end - ctx_start
         if ctx_len < min_clip:
             continue
+
+        # travas de gasto: daqui para baixo cada candidato custa (triagem, juiz, copy)
+        if not force_keep:
+            from .budget import blocked
+
+            stop = blocked(cfg, db)
+            if stop:
+                _warn_budget(db, slug, stop)
+                break
 
         # --- transcricao (janela de contexto) ---
         transcript = None

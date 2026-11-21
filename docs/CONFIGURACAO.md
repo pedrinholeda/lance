@@ -91,6 +91,12 @@ pelo menos 8 mensagens, se a mesma mensagem é 60% delas, ela pesa menos. Um mom
 verdade traz reação variada ("KKKK", "MANO", "que isso") e continua forte; uma onda
 pedida sozinha não vira pico.
 
+Sorteio também: quando, nos últimos 20s, pelo menos 3 mensagens e 15% do chat falam de
+sorteio, pix, cupom, código, promo ou "link na bio", o chat vale 30% pelos 90s seguintes.
+O áudio continua valendo inteiro, então um grito de verdade no meio ainda vira candidato.
+`!comandos` de bot não contam. Ideia do [livecut-ai](https://github.com/Teodorox/livecut-ai)
+(MIT).
+
 **Ciclo lento não perde pico.** Cada ciclo procura picos a partir de onde o anterior
 parou, não numa faixa fixa. Se transcrição, LLM e render demorarem, a janela seguinte cresce
 para cobrir o buraco, até `live.max_catchup_s`. Atraso maior que isso, como uma live que
@@ -454,6 +460,17 @@ acima), `moments.peak_z` mais alto, modelo de visão mais barato. Preços em `co
 A tela Custos do painel novo (`/app/#/custos`) mostra o gasto por dia, etapa e live.
 `pricing.daily_alert_usd` (padrão 0, desligado) acende um aviso nela quando o gasto do dia
 passa desse valor em dólares.
+
+**Travas de gasto** (as duas desligadas com 0, valem para todas as lives somadas):
+
+| chave | efeito |
+|---|---|
+| `pricing.daily_budget_usd` | o gasto do dia (desde a meia-noite) passou disso: a triagem pausa até o dia virar |
+| `pricing.max_candidates_per_hour` | candidatos julgados na última hora; passou, a triagem espera |
+
+A trava entra antes da transcrição de cada candidato, então para de gastar de verdade. O
+clipe que já estava sendo feito termina. O log avisa uma vez a cada 10 min por live, e a
+tela Custos mostra quando o orçamento foi atingido. Mudam em Configurações → Custos.
 
 Fora a API: 5 lives 1080p60 ≈ 20 Mbps ≈ 72 GB/dia de download e ~1,5 GB de buffer.
 
