@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 let liveOnline = false;
 const every = () => (liveOnline ? 30000 : 3000);
 
+export type Signal = { gate: number | null; end: number; values: (number | null)[] };
+
 export type Stream = {
   slug: string;
   platform: string;
@@ -20,6 +22,7 @@ export type Stream = {
   template: string | null;
   preview_url: string;
   preview_at: number | null;
+  signal: Signal | null;
 };
 
 export type Parts = Partial<Record<"gancho" | "momento" | "visual" | "energia" | "ritmo", number>>;
@@ -59,6 +62,7 @@ export type Candidate = {
   id: number;
   ts: number;
   slug: string;
+  peak_ts: number | null;
   score: number;
   keep: boolean;
   judge: string | null;

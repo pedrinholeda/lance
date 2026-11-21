@@ -1,4 +1,5 @@
 import { useCandidates, useLanceState } from "../api";
+import { Meter } from "../Meter";
 import { Card, Empty, Page, Score } from "../ui";
 
 function langs(s: { spoken_lang: string | null; caption_lang: string | null }) {
@@ -32,11 +33,9 @@ export function AoVivo() {
                   {s.clip_length ? ` · ${s.clip_length}` : ""}
                   {s.template && s.template !== "default" ? ` · ${s.template}` : ""}
                 </span>
-                <div className="ml-auto flex items-center gap-3">
-                  <div className="h-1.5 w-28 overflow-hidden rounded-full bg-muted" title="buffer">
-                    <div className="h-full bg-accent" style={{ width: `${s.buffer_pct}%` }} />
-                  </div>
-                  <span className="w-20 text-right text-fg-muted">{s.clips} clipes</span>
+                <span className="ml-auto text-fg-muted">{s.clips} clipes</span>
+                <div className="flex w-full items-center gap-3">
+                  <Meter signal={s.signal} candidates={list.filter((c) => c.slug === s.slug)} />
                 </div>
               </li>
             ))}
