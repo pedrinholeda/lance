@@ -422,6 +422,17 @@ def process_cycle(
             )
 
         signals = {k: float(series[k][int(peak_s)]) for k in ("loudness", "flux", "chat")}
+        if face is not None:
+            # o streamer se mexeu na cam no pico? separa reacao de fala do jogo (local)
+            from pipeline.motion import cam_motion_z
+            from pipeline.render import cam_box
+
+            bx, by, bw, bh = cam_box(face)
+            cam_z = cam_motion_z(
+                window, {"x": bx, "y": by, "w": bw, "h": bh}, ctx_start, ctx_len, peak_s - ctx_start
+            )
+            if cam_z is not None:
+                signals["cam"] = cam_z
         verdict = (
             classify_mod.classify(
                 router,

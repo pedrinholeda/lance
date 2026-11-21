@@ -99,3 +99,73 @@ def focus_x(
         return 0.5
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def cam_motion_z(
+    video: Path,
+    box: dict[str, float],
+    start_s: float,
+    dur_s: float,
+    peak_rel: float,
+    fps: int = 4,
+    width: int = 48,
+) -> float | None:
+    """Quanto o streamer se mexe na webcam em volta do pico, comparado com a janela.
+
+    Microfone e jogo chegam misturados numa trilha so: pelo audio, fala de personagem do
+    jogo parece reacao. A webcam separa: quem reage se mexe (inclina, poe a mao na
+    cabeca, ri); o dialogo do jogo nao mexe a camera. Poucos frames pequenos em tons de
+    cinza, so da caixa da cam. z robusto (mediana/MAD); None se nao der para medir.
+    """
+    import subprocess
+
+    x, y = int(max(0, box["x"])), int(max(0, box["y"]))
+    w, h = int(box["w"]) // 2 * 2, int(box["h"]) // 2 * 2
+    if w < 16 or h < 16 or dur_s < 3:
+        return None
+    height = max(2, int(round(width * h / w / 2)) * 2)
+    try:
+        proc = subprocess.run(
+            [
+                find_exe("ffmpeg"),
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-ss",
+                f"{max(0.0, start_s):.3f}",
+                "-t",
+                f"{dur_s:.3f}",
+                "-i",
+                str(video),
+                "-vf",
+                f"fps={fps},crop={w}:{h}:{x}:{y},scale={width}:{height},format=gray",
+                "-f",
+                "rawvideo",
+                "-",
+            ],
+            capture_output=True,
+            timeout=60,
+        )
+    except Exception:
+        return None
+    frame = width * height
+    n = len(proc.stdout) // frame
+    if n < 6:
+        return None
+    frames = np.frombuffer(proc.stdout[: n * frame], dtype=np.uint8).reshape(n, frame)
+    diffs = np.abs(np.diff(frames.astype(np.int16), axis=0)).mean(axis=1)
+    return motion_z(diffs, fps, peak_rel)
+
+
+def motion_z(diffs: np.ndarray, fps: int, peak_rel: float) -> float | None:
+    """z do maior movimento perto do pico (1,5s antes a 3s depois) contra a janela."""
+    if len(diffs) < 5:
+        return None
+    lo = max(0, int((peak_rel - 1.5) * fps))
+    hi = min(len(diffs), int((peak_rel + 3.0) * fps) + 1)
+    if hi <= lo:
+        return None
+    med = float(np.median(diffs))
+    mad = float(np.median(np.abs(diffs - med))) * 1.4826
+    scale = max(mad, 0.5)  # camera quase parada: nao inflar ruido em z enorme
+    return round((float(diffs[lo:hi].max()) - med) / scale, 2)

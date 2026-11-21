@@ -82,7 +82,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 ## Fase 3 — sinais melhores
 
-- [ ] Energia na faixa de voz + detector de fala local (separar reação de som do jogo)
+- [x] Separar reação de som do jogo pelo movimento na webcam (o áudio vem misturado numa
+      trilha só; detector de voz não separa streamer de personagem)
 - [ ] Chat: pessoas únicas, reações BR/Twitch, compensação de atraso
 - [ ] Clipes criados por espectadores na Twitch como sinal forte
 - [x] Chat com anti-flood: um só espectador repetindo conta uma vez a cada 10s (HotClip)
