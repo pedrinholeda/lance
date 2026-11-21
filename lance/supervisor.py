@@ -22,6 +22,7 @@ def run(
     source: str | None = None,
     once: bool = False,
     minutes: float | None = None,
+    wait: bool = False,
 ) -> int:
     def active_rows() -> dict[str, Any]:
         rows = db.streams("active")
@@ -30,9 +31,12 @@ def run(
         return {r["slug"]: r for r in rows}
 
     initial = active_rows()
-    if not initial:
+    if not initial and not wait:
         log("[supervisor] nenhuma live ativa. Cadastre no painel ou: python lance.py add --url ...")
         return 1
+    if not initial:
+        # lance.py iniciar: o painel esta no ar, a live entra por ele e o loop abaixo a pega
+        log("[supervisor] nenhuma live ativa ainda: adicione uma no painel")
 
     stuck = db.requeue_stuck_uploads()
     if stuck:
@@ -55,7 +59,8 @@ def run(
 
     for row in initial.values():
         spawn(row)
-    log(f"[supervisor] {len(workers)} worker(s): {', '.join(workers)}")
+    if workers:
+        log(f"[supervisor] {len(workers)} worker(s): {', '.join(workers)}")
 
     finished: set[str] = set()  # VODs (--source arquivo) que ja chegaram ao fim
     started = time.time()

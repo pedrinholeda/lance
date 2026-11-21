@@ -112,6 +112,17 @@ Feche e reabra o terminal depois de instalar, para entrar no PATH.
 
 ## Primeiro uso
 
+**No Windows, dois cliques em `iniciar.bat`.** Abre o painel no navegador e deixa o
+supervisor rodando; a live que você cadastrar no painel começa sozinha. Para parar, feche a
+janela. Pelo terminal é o mesmo comando:
+
+```bash
+python lance.py iniciar             # painel + supervisor; abre http://127.0.0.1:8787/app/
+```
+
+O painel novo precisa ser compilado uma vez (`cd web && npm ci && npm run build`); sem
+isso, abre o painel atual. Os comandos de sempre continuam valendo:
+
 ```bash
 python lance.py add --url https://www.twitch.tv/canal1
 python lance.py add --url https://www.twitch.tv/ishowspeed --idioma en --legenda pt
@@ -131,6 +142,7 @@ trocar o gancho e a chamada depois.
 | comando | faz |
 |---|---|
 | `add --url URL` · `rm` · `list` | cadastra, para e lista lives |
+| `iniciar` | painel e supervisor juntos (o que o `iniciar.bat` roda) |
 | `run [--only live] [--minutes N]` | roda o supervisor |
 | `serve [--host 0.0.0.0]` | painel web |
 | `clips` | lista o que saiu |

@@ -1443,6 +1443,7 @@ def serve(
     host: str = "127.0.0.1",
     auth: Any = None,
     cookie_secure: bool = False,
+    open_path: str = "/",
 ) -> None:
     httpd = _Server((host, port), _handler(cfg, db, auth, cookie_secure))
     shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
@@ -1452,7 +1453,8 @@ def serve(
     else:
         log(f"[painel] {url}  (SEM SENHA — apenas local)")
     if open_browser:
-        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+        target = url.rstrip("/") + open_path
+        threading.Timer(1.0, lambda: webbrowser.open(target)).start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
