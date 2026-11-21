@@ -66,6 +66,67 @@ def _text(value: Any, field: str) -> str:
 
 
 MAX_FIXES = 20
+MIN_CLIP_S = 5.0
+LAYOUTS = {"stack", "pip", "face", "game"}
+
+
+def cut_info(state: dict[str, Any]) -> dict[str, float]:
+    """Onde o corte esta dentro da fonte limpa (s) e quanto da para mexer.
+
+    A fonte guarda uma margem antes e depois (render.source_pad_s); clipe de antes dela
+    tem margem zero e so da para apertar o corte.
+    """
+    orig = float(state.get("orig_len") or state.get("clip_len") or 0)
+    offset = float(state.get("src_offset") or 0)
+    src_len = float(state.get("src_len") or offset + orig)
+    cut = state.get("cut") or [offset, offset + orig]
+    return {
+        "start": float(cut[0]),
+        "end": float(cut[1]),
+        "offset": offset,
+        "src_len": src_len,
+        "orig_len": orig,
+    }
+
+
+def _cut(state: dict[str, Any], d_start: Any, d_end: Any) -> list[float]:
+    """Corte novo a partir do atual, movendo inicio e fim em segundos, dentro da fonte."""
+    for value, name in ((d_start, "cut_start"), (d_end, "cut_end")):
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or abs(value) > 30:
+            raise ValueError(f"{name} precisa ser um numero de segundos (ate 30)")
+    info = cut_info(state)
+    start = min(max(0.0, info["start"] + float(d_start)), info["src_len"] - MIN_CLIP_S)
+    end = max(min(info["src_len"], info["end"] + float(d_end)), start + MIN_CLIP_S)
+    return [round(start, 3), round(min(end, info["src_len"]), 3)]
+
+
+def _layout(state: dict[str, Any], value: Any) -> str:
+    current = str(state.get("layout") or "game")
+    if value is None:
+        return current
+    if value not in LAYOUTS:
+        raise ValueError(f"layout: use {', '.join(sorted(LAYOUTS))}")
+    if value != "game" and not state.get("face"):
+        raise ValueError("este clipe nao tem facecam: so o layout game")
+    return str(value)
+
+
+def _shift_words(transcript: dict[str, Any] | None, delta: float, length: float) -> Any:
+    """Legenda no tempo do corte novo; o que caiu fora dele sai."""
+    if not transcript:
+        return transcript
+    segs = []
+    for seg in transcript.get("segments") or []:
+        words = [
+            {**w, "start": float(w["start"]) + delta, "end": float(w["end"]) + delta}
+            for w in seg.get("words") or []
+            if 0.05 < float(w["end"]) + delta and float(w["start"]) + delta < length
+        ]
+        start, end = float(seg["start"]) + delta, float(seg["end"]) + delta
+        if end <= 0.05 or start >= length:
+            continue
+        segs.append({**seg, "start": max(0.0, start), "end": min(length, end), "words": words})
+    return {**transcript, "segments": segs}
 
 
 def _fixes(raw: Any) -> list[list[str]]:
@@ -132,6 +193,9 @@ def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
         "end_text",
         "show_end",
         "fixes",
+        "cut_start",
+        "cut_end",
+        "layout",
     }
     extra = set(changes) - known
     if extra:
@@ -146,6 +210,8 @@ def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
         "end_text": brand.get("end_card_text") or "",
         "show_end": bool(brand.get("end_card", True)),
         "fixes": _fixes(changes.get("fixes", [])),
+        "cut": _cut(state, changes.get("cut_start", 0), changes.get("cut_end", 0)),
+        "layout": _layout(state, changes.get("layout")),
     }
     for key in ("hook", "cta", "end_text"):
         if key in changes:
@@ -174,7 +240,10 @@ def rerender(db: Any, clip_id: int, changes: dict[str, Any]) -> dict[str, Any]:
     if (published or {}).get("state") in ("done", "uploading"):
         raise ValueError("clipe ja publicado: edite antes de publicar")
     plan = rerender_file(Path(row["path"] or ""), changes)
-    db.update_clip(clip_id, hook=plan["hook"])
+    fields: dict[str, Any] = {"hook": plan["hook"]}
+    if "start_ts" in plan:
+        fields.update(start_ts=plan["start_ts"], end_ts=plan["end_ts"])
+    db.update_clip(clip_id, **fields)
     return {"id": clip_id, **plan}
 
 
@@ -197,20 +266,24 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
     }
 
     transcript = apply_fixes(state.get("transcript"), plan["fixes"])
+    # a transcricao e os tempos guardados contam a partir do corte original
+    cut0, cut1 = plan["cut"]
+    delta = cut_info(state)["offset"] - cut0
+    teaser_at = state.get("teaser_at")
     tmp = clip_path.with_name(clip_path.stem + ".edit.mp4")
     render_clip(
         src,
-        0.0,
-        float(state["clip_len"]),
+        cut0,
+        cut1,
         tmp,
         render_cfg,
-        transcript,
+        _shift_words(transcript, delta, cut1 - cut0),
         plan["hook"],
         branding=branding,
-        layout=state.get("layout") or "game",
+        layout=plan["layout"],
         face=state.get("face"),
         focus_x=state.get("focus_x"),
-        teaser_at=state.get("teaser_at"),
+        teaser_at=(float(teaser_at) + delta) if teaser_at is not None else None,
     )
     os.replace(tmp, clip_path)
     if tmp.with_suffix(".ass").exists():
@@ -219,6 +292,9 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
 
     state.update(
         {
+            "cut": plan["cut"],
+            "layout": plan["layout"],
+            "clip_len": round(cut1 - cut0, 3),
             "transcript": transcript,
             "hook": plan["hook"],
             "show_hook": plan["show_hook"],
@@ -234,5 +310,11 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
     )
     record["edit"] = state
     record["hook"] = plan["hook"]
+    # tempos da live no corte novo (o original fica guardado para as proximas edicoes)
+    if record.get("start_ts") is not None:
+        orig = float(record.get("orig_start_ts", record["start_ts"]))
+        record["orig_start_ts"] = orig
+        plan["start_ts"] = round(orig + (cut0 - cut_info(state)["offset"]), 2)
+        plan["end_ts"] = round(plan["start_ts"] + (cut1 - cut0), 2)
     save_json(clip_path.with_suffix(".json"), record)
     return plan

@@ -165,7 +165,8 @@
     "teaser": false,
     "teaser_s": 2.5,
     "cut_silence": false,
-    "silence_min_gap": 0.8
+    "silence_min_gap": 0.8,
+    "source_pad_s": 4.0
   },
   "publish": {
     "auto": false,

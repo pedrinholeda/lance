@@ -325,7 +325,13 @@ O ASR às vezes erra um nome ou uma gíria ("Luca" no lugar de "Lucia"). No camp
 legenda** do editor, uma correção por linha (`luca = lucia`): a palavra troca em todo o
 clipe, mantendo pontuação, maiúscula e o tempo do karaokê. A chamada escondida continua guardada, para ligar de novo sem
 digitar.
-Clipe já publicado não é editado. A fonte ocupa ~1 MB por segundo de clipe e sai junto
+Clipe já publicado não é editado. No painel novo (`/app`, tela Revisão) dá também para **mover o início e o fim** do corte em
+passos de 0,5s e **trocar o layout** (empilhado, janela, rosto, jogo; os três primeiros só
+com facecam), refazendo o vídeo sem custo de API. A fonte guarda `render.source_pad_s` (4s)
+antes e depois do corte, então o clipe pode crescer até 4s de cada lado; o trecho que entra
+não tem legenda, porque não foi transcrito. Clipe de antes dessa margem só pode ser apertado.
+
+A fonte ocupa ~1 MB por segundo de clipe (mais a margem) e sai junto
 com ele na limpeza automática. `render.keep_source: false` desliga, e aí não há edição.
 A chamada padrão de todo clipe continua em `branding.cta` (vazio = sem chamada).
 

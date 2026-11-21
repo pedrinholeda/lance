@@ -39,6 +39,15 @@ export type Clip = {
   hashtags: string | null;
   cta: string;
   editable: boolean;
+  edit_layout?: string;
+  has_face?: boolean;
+  cut?: {
+    start_delta: number;
+    end_delta: number;
+    min_start_delta: number;
+    max_end_delta: number;
+    length: number;
+  };
 };
 
 export type Candidate = {
