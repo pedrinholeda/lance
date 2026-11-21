@@ -75,6 +75,11 @@ O sinal de chat conta pessoas, não mensagens: cada espectador conta no máximo 
 cada 10s. Quem manda o mesmo emote vinte vezes vale uma reação (numa live do Kai Cenat,
 10% das mensagens eram repetição assim). O painel mostra quantas foram descartadas.
 
+Onda de mensagem igual ("todo mundo manda W", copypasta) vale 30%: nos últimos 6s, com
+pelo menos 8 mensagens, se a mesma mensagem é 60% delas, ela pesa menos. Um momento de
+verdade traz reação variada ("KKKK", "MANO", "que isso") e continua forte; uma onda
+pedida sozinha não vira pico.
+
 **Ciclo lento não perde pico.** Cada ciclo procura picos a partir de onde o anterior
 parou, não numa faixa fixa. Se transcrição, LLM e render demorarem, a janela seguinte cresce
 para cobrir o buraco, até `live.max_catchup_s`. Atraso maior que isso, como uma live que
