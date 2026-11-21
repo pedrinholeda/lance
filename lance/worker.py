@@ -537,6 +537,7 @@ def process_cycle(
                 layout=layout,
                 face=clip_face,
                 focus_x=focus,
+                teaser_at=peak_s - clip_start,
             )
         except Exception as exc:
             _log(db, slug, "error", f"render falhou: {exc}")
@@ -559,6 +560,8 @@ def process_cycle(
                     "layout": layout,
                     "face": clip_face,
                     "focus_x": focus,
+                    # onde fica o pico no clipe: o editor refaz o teaser no mesmo momento
+                    "teaser_at": round(peak_s - clip_start, 3),
                 }
             except Exception as exc:
                 _log(db, slug, "warn", f"fonte para edicao nao salva: {exc}")

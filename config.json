@@ -161,7 +161,9 @@
     "caption_censor": true,
     "hook_s": 6.0,
     "progress_bar": true,
-    "progress_bar_h": 12
+    "progress_bar_h": 12,
+    "teaser": false,
+    "teaser_s": 2.5
   },
   "publish": {
     "auto": false,

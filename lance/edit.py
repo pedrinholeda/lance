@@ -210,6 +210,7 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
         layout=state.get("layout") or "game",
         face=state.get("face"),
         focus_x=state.get("focus_x"),
+        teaser_at=state.get("teaser_at"),
     )
     os.replace(tmp, clip_path)
     if tmp.with_suffix(".ass").exists():
