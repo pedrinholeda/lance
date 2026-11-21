@@ -119,7 +119,8 @@
         "out": 0.5
       }
     },
-    "brl_per_usd": 5.4
+    "brl_per_usd": 5.4,
+    "daily_alert_usd": 0
   },
   "facecam": {
     "enabled": true,

@@ -775,6 +775,22 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(200, body, "application/json; charset=utf-8")
                 return
 
+            if path == "/api/costs":
+                from urllib.parse import parse_qs, urlparse
+
+                from pipeline.config import Config
+
+                from .costs_report import report
+
+                q = parse_qs(urlparse(self.path).query)
+                try:
+                    days = int((q.get("days") or ["14"])[0])
+                except ValueError:
+                    days = 14
+                body = json.dumps(report(Config.load(), db, days)).encode("utf-8")
+                self._send(200, body, "application/json; charset=utf-8")
+                return
+
             if path == "/api/events":
                 self._serve_events()
                 return

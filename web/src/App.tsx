@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLanceState, useLiveEvents } from "./api";
 import { AoVivo } from "./pages/AoVivo";
 import { Clipes } from "./pages/Clipes";
+import { Custos } from "./pages/Custos";
 import { EmBreve } from "./pages/EmBreve";
 import { Revisao } from "./pages/Revisao";
 
@@ -41,7 +42,7 @@ function Screen({ route }: { route: Route }) {
     case "publicacao":
       return <EmBreve title="Publicação" what="Conta e cota do YouTube, publicar sozinho, horários e a fila." />;
     case "custos":
-      return <EmBreve title="Custos" what="Total, por clipe aprovado, por etapa, por live e por dia." />;
+      return <Custos />;
     case "configuracoes":
       return <EmBreve title="Configurações" what="Chaves e contas, detecção, vídeo e marca, limpeza e acesso." />;
   }
