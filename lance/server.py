@@ -438,6 +438,29 @@ tick();setInterval(tick,3000);
 </script></body></html>"""
 
 
+# painel novo (web/): build do Vite servido em /app
+WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
+APP_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".woff2": "font/woff2",
+    ".json": "application/json; charset=utf-8",
+}
+APP_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
+    "media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
+    "form-action 'self'"
+)
+APP_NOT_BUILT = """<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<title>lance</title><body style="font:14px system-ui;background:#09090b;color:#fafafa;padding:40px">
+<h1 style="font-size:20px">Painel novo ainda nao compilado</h1>
+<p>Rode uma vez: <code>cd web &amp;&amp; npm ci &amp;&amp; npm run build</code></p>
+<p><a href="/" style="color:#FFD400">Voltar ao painel atual</a></p></body></html>"""
+
 LOGIN_PAGE = r"""<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -660,10 +683,10 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 return True  # sem senha configurada: so roda em localhost
             return auth.validate(self._token())
 
-        def _security_headers(self) -> None:
+        def _security_headers(self, csp: str = "frame-ancestors 'none'") -> None:
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
-            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+            self.send_header("Content-Security-Policy", csp)
             self.send_header("Referrer-Policy", "same-origin")
 
         def _guard(self, path: str) -> bool:
@@ -728,6 +751,10 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
 
             if path in ("/", "/index.html"):
                 self._send(200, PAGE.encode("utf-8"), "text/html; charset=utf-8")
+                return
+
+            if path == "/app" or path.startswith("/app/"):
+                self._serve_app(path)
                 return
 
             if path == "/settings":
@@ -1127,6 +1154,38 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
 
             ctype = "video/mp4" if ext == "mp4" else "image/jpeg"
             self._send_file(target, ctype, cache=True)
+
+        def _serve_app(self, path: str) -> None:
+            """Painel novo (web/, React): o build em web/dist, servido em /app.
+
+            CSP estrita: script, estilo e requisicao so deste servidor. O painel antigo
+            continua em / ate o novo fazer tudo o que ele faz.
+            """
+            dist = (WEB_DIST).resolve()
+            if not (dist / "index.html").exists():
+                body = APP_NOT_BUILT.encode("utf-8")
+                self._send(200, body, "text/html; charset=utf-8")
+                return
+            rel = path[len("/app/") :] if path.startswith("/app/") else ""
+            target = (dist / rel).resolve() if rel else dist / "index.html"
+            # nada fora de web/dist; rota desconhecida cai no index (o painel usa #/rota)
+            if dist not in target.parents and target != dist / "index.html":
+                target = dist / "index.html"
+            if not target.is_file():
+                target = dist / "index.html"
+            ctype = APP_TYPES.get(target.suffix.lower(), "application/octet-stream")
+            body = target.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            # os arquivos de assets/ tem hash no nome: podem ficar em cache; o index nao
+            immutable = "/assets/" in target.as_posix()
+            self.send_header(
+                "Cache-Control", "public, max-age=31536000, immutable" if immutable else "no-store"
+            )
+            self._security_headers(APP_CSP)
+            self.end_headers()
+            self.wfile.write(body)
 
         def _send_file(self, file: Path, ctype: str, cache: bool = False) -> None:
             """Arquivo em pedacos, com suporte a Range.
