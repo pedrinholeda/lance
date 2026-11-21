@@ -62,6 +62,23 @@ def _add_asr_usage(db: Any, slug: str, pricing: dict[str, Any], raw: dict[str, A
         )
 
 
+def candidate_line(
+    peak_wall: float, score: float, verdict: dict[str, Any], keep: bool, gate: float
+) -> str:
+    """Linha do candidato no log e no painel, com a decisao de verdade.
+
+    keep= e o que aconteceu (virou clipe ou nao). Antes era o voto do juiz: aparecia
+    keep=True num candidato que nao virava clipe por ficar abaixo de min_score.
+    """
+    below = bool(verdict.get("keep")) and not keep and score < gate
+    note = f" (juiz aprovou, mas a nota ficou abaixo de {gate:g})" if below else ""
+    return (
+        f"candidato @{time.strftime('%H:%M:%S', time.localtime(peak_wall))} "
+        f"score={score} keep={keep}{note} "
+        f"layout={verdict.get('layout')} — {verdict.get('why') or 'sem justificativa'}"
+    )
+
+
 def is_file_source(source: str | None) -> bool:
     """--source aponta para um arquivo (VOD baixado), nao para um gerador lavfi."""
     if not source:
@@ -404,17 +421,9 @@ def process_cycle(
                     c,
                     {"model": verdict.get("_model"), **verdict["_usage"]},
                 )
-        _log(
-            db,
-            slug,
-            "info",
-            (
-                f"candidato @{time.strftime('%H:%M:%S', time.localtime(peak_wall))} "
-                f"score={score} keep={verdict.get('keep')} "
-                f"layout={verdict.get('layout')} — {verdict.get('why') or 'sem justificativa'}"
-            ),
-        )
-        if not force_keep and (not verdict.get("keep") or score < gate):
+        keep = force_keep or (bool(verdict.get("keep")) and score >= gate)
+        _log(db, slug, "info", candidate_line(peak_wall, score, verdict, keep, gate))
+        if not keep:
             continue
 
         # limites do corte decididos pelo modelo, ancorados em fala; sem eles, pre/post roll
