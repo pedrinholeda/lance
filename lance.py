@@ -383,6 +383,41 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
         print(f"OK clipe: {p.name}  {size_mb:.1f} MB  score {c['score']}")
         print(f"   {p}")
 
+    # trava de gasto: com o orcamento do dia estourado, o mesmo buffer nao paga triagem
+    from lance.db import DB
+
+    budget_db = DB(base / "budget.db")
+    budget_db.add_usage("selftest", "asr", 1.0)
+    budget_cfg = Config({**test_cfg.data, "pricing": {**cfg["pricing"], "daily_budget_usd": 0.5}})
+
+    class CountingASR(TwoTierStub):
+        calls = 0
+
+        def triage(self, wav: Path, language: str | None = None) -> dict:
+            CountingASR.calls += 1
+            return super().triage(wav, language)
+
+    blocked_clips = process_cycle(
+        ring=ring,
+        work_dir=base / "cycle_budget",
+        cfg=budget_cfg,
+        router=None,
+        asr=CountingASR(),  # type: ignore[arg-type]
+        db=budget_db,
+        out_dir=base / "out_budget",
+        slug="selftest",
+        min_score=0.0,
+        transcript_stub=stub,
+        scan={"until": None},
+    )
+    paused = budget_db.conn().execute("SELECT msg FROM log WHERE msg LIKE '%orcamento%'").fetchone()
+    if blocked_clips or CountingASR.calls or not paused:
+        print(
+            f"FAIL: trava de gasto deixou passar ({CountingASR.calls} triagem, {len(blocked_clips)} clipe)"
+        )
+        return 1
+    print("OK trava de gasto: orcamento estourado, triagem pausada sem chamar o ASR")
+
     # editar as frases de um clipe pronto: refaz a partir da fonte limpa
     from lance.edit import rerender_file, source_path
 

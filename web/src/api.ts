@@ -154,6 +154,8 @@ export type Costs = {
   by_day: { day: string; usd: number; clips: number }[];
   alert_usd: number;
   alert: boolean;
+  budget_usd: number;
+  budget_hit: boolean;
 };
 
 export function useCosts(days: number) {

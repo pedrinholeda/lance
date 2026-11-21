@@ -120,7 +120,9 @@
       }
     },
     "brl_per_usd": 5.4,
-    "daily_alert_usd": 0
+    "daily_alert_usd": 0,
+    "daily_budget_usd": 0,
+    "max_candidates_per_hour": 0
   },
   "facecam": {
     "enabled": true,

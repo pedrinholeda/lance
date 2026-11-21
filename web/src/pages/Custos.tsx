@@ -86,7 +86,13 @@ export function Custos() {
         <Empty>Carregando…</Empty>
       ) : (
         <>
-          {c.alert && (
+          {c.budget_hit && (
+            <div className="rounded-xl border border-danger px-4 py-3 text-danger">
+              Orçamento do dia atingido (US$ {c.budget_usd.toFixed(2)}): a triagem está pausada até amanhã. Mude em
+              Configurações.
+            </div>
+          )}
+          {c.alert && !c.budget_hit && (
             <div className="rounded-xl border border-warn px-4 py-3 text-warn">
               O gasto de hoje passou do aviso de US$ {c.alert_usd.toFixed(2)}.
             </div>
@@ -113,9 +119,13 @@ export function Custos() {
               <Rows items={c.by_slug.map((s) => ({ name: s.slug, usd: s.usd }))} rate={c.brl_per_usd} />
             </Card>
           </div>
-          {!c.alert_usd && (
+          {!c.alert_usd && !c.budget_usd && (
             <p className="text-[12px] text-fg-subtle">
-              Para ser avisado quando o gasto do dia passar de um valor, defina pricing.daily_alert_usd no config.
+              Sem aviso nem orçamento diário. Defina os dois em{" "}
+              <a href="#/configuracoes" className="underline">
+                Configurações
+              </a>
+              .
             </p>
           )}
         </>

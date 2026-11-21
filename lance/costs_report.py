@@ -86,4 +86,10 @@ def report(cfg: Any, db: Any, days: int = 14) -> dict[str, Any]:
         "by_day": by_day,
         "alert_usd": alert,
         "alert": bool(alert and today >= alert),
+        # trava de verdade (lance/budget.py): passou, a triagem pausa ate o dia virar
+        "budget_usd": float(cfg["pricing"].get("daily_budget_usd") or 0),
+        "budget_hit": bool(
+            cfg["pricing"].get("daily_budget_usd")
+            and today >= float(cfg["pricing"]["daily_budget_usd"])
+        ),
     }
