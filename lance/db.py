@@ -390,6 +390,32 @@ class DB:
             out.append(item)
         return out
 
+    def change_marks(self) -> dict[str, str]:
+        """Marcas baratas do que mudou: o painel (outro processo) ve o worker escrever.
+
+        Uma marca por assunto; se ela muda, o painel recarrega so aquilo.
+        """
+        c = self.conn()
+        cand = c.execute("SELECT COALESCE(MAX(id), 0) m FROM candidates").fetchone()["m"]
+        clips = c.execute(
+            "SELECT COUNT(*) n, COALESCE(MAX(id), 0) m, "
+            "COALESCE(SUM(CASE WHEN review IS NULL THEN 1 ELSE 0 END), 0) p FROM clips"
+        ).fetchone()
+        recent = c.execute(
+            "SELECT id, review, hook, start_ts, end_ts, published FROM clips "
+            "ORDER BY id DESC LIMIT 60"
+        ).fetchall()
+        streams = c.execute(
+            "SELECT slug, status, spoken_lang, caption_lang, template FROM streams ORDER BY id"
+        ).fetchall()
+        log = c.execute("SELECT COALESCE(MAX(id), 0) m FROM log").fetchone()["m"]
+        return {
+            "candidates": str(cand),
+            "clips": f"{clips['n']}:{clips['m']}:{clips['p']}:{hash(tuple(map(tuple, recent)))}",
+            "streams": str(hash(tuple(map(tuple, streams)))),
+            "log": str(log),
+        }
+
     def log(self, slug: str | None, level: str, msg: str) -> None:
         self.conn().execute(
             "INSERT INTO log (ts,slug,level,msg) VALUES (?,?,?,?)",

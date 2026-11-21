@@ -438,6 +438,13 @@ tick();setInterval(tick,3000);
 </script></body></html>"""
 
 
+# tempo real (SSE): quantas conexoes, quanto vive cada uma, de quanto em quanto olha
+SSE_MAX = 20
+SSE_LIFETIME_S = 1800.0
+SSE_POLL_S = 1.0
+_sse_lock = threading.Lock()
+_sse_open = [0]
+
 # painel novo (web/): build do Vite servido em /app
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 APP_TYPES = {
@@ -766,6 +773,10 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             if path == "/api/config":
                 body = json.dumps(cfg.data, ensure_ascii=False, default=str).encode("utf-8")
                 self._send(200, body, "application/json; charset=utf-8")
+                return
+
+            if path == "/api/events":
+                self._serve_events()
                 return
 
             if path == "/api/candidates":
@@ -1178,6 +1189,54 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
 
             ctype = "video/mp4" if ext == "mp4" else "image/jpeg"
             self._send_file(target, ctype, cache=True)
+
+        def _serve_events(self) -> None:
+            """Tempo real por SSE: um evento a cada mudanca no banco.
+
+            O worker roda em outro processo, entao o painel olha marcas baratas do banco a
+            cada segundo e avisa o que mudou (candidates, clips, streams, log); o navegador
+            recarrega so aquilo. Ping a cada 15s; a conexao fecha em 30 min e o navegador
+            reconecta sozinho. No maximo SSE_MAX conexoes abertas ao mesmo tempo.
+            """
+            import time as _time
+
+            with _sse_lock:
+                if _sse_open[0] >= SSE_MAX:
+                    self._send(503, b'{"error":"muitas conexoes"}', "application/json")
+                    return
+                _sse_open[0] += 1
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Connection", "close")
+                self.send_header("X-Accel-Buffering", "no")
+                self._security_headers()
+                self.end_headers()
+                self.close_connection = True
+                last = db.change_marks()
+                self.wfile.write(b"retry: 3000\nevent: hello\ndata: {}\n\n")
+                self.wfile.flush()
+                started = beat = _time.time()
+                while _time.time() - started < SSE_LIFETIME_S:
+                    _time.sleep(SSE_POLL_S)
+                    marks = db.change_marks()
+                    kinds = [k for k in marks if marks[k] != last.get(k)]
+                    if kinds:
+                        last = marks
+                        data = json.dumps({"kinds": kinds})
+                        self.wfile.write(f"event: change\ndata: {data}\n\n".encode())
+                        self.wfile.flush()
+                        beat = _time.time()
+                    elif _time.time() - beat > 15:
+                        self.wfile.write(b": ping\n\n")
+                        self.wfile.flush()
+                        beat = _time.time()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                pass
+            finally:
+                with _sse_lock:
+                    _sse_open[0] -= 1
 
         def _serve_app(self, path: str) -> None:
             """Painel novo (web/, React): o build em web/dist, servido em /app.

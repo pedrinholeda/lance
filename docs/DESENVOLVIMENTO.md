@@ -50,6 +50,11 @@ npm run build     # confere os tipos e gera web/dist
 npm run dev       # desenvolvimento em http://localhost:5173/app/, falando com o lance em 8787
 ```
 
+Tempo real: o painel novo escuta `/api/events` (SSE). Como o worker roda em outro
+processo, o servidor olha marcas baratas do banco a cada segundo e avisa o que mudou
+(candidatos, clipes, lives, log); o navegador recarrega só aquilo. Sem a conexão, o painel
+volta a buscar o estado a cada 3s.
+
 Sem o build, `/app` mostra como compilar. O CI tem um job `web` que roda `npm ci` e
 `npm run build`.
 
