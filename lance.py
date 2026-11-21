@@ -68,7 +68,12 @@ def cmd_add(cfg: Config, args: argparse.Namespace) -> int:
     db = db_for(cfg)
     try:
         opts = options(
-            args.idioma, args.legenda, args.template, templates=names(cfg), clip_length=args.duracao
+            args.idioma,
+            args.legenda,
+            args.template,
+            templates=names(cfg),
+            clip_length=args.duracao,
+            note=args.sobre,
         )
         slug, sid = add(db, args.url, args.platform, args.title or "", args.slug, opts=opts)
     except ValueError as exc:
@@ -705,6 +710,7 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="duracao do clipe: curto (15-25s), padrao (20-45s), longo (40-75s)",
     )
+    p_add.add_argument("--sobre", default=None, help="o que o juiz deve saber do canal")
 
     p_rm = sub.add_parser("rm", help="para uma live")
     p_rm.add_argument("slug")

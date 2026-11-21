@@ -27,6 +27,7 @@ from .capture import (
     capture_process,
     resolve_stream_url,
     start_piped_capture,
+    stream_info,
     streamlink_cmd,
 )
 from .chatlive import LiveChat
@@ -267,6 +268,7 @@ def process_cycle(
     spoken_lang: str | None = None,
     caption_lang: str | None = None,
     clip_length: str | None = None,
+    context: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     """Um ciclo de uma live. `scan` guarda entre ciclos ate onde ja foi varrido
     ({"until": tempo de parede}); sem ele, cada ciclo olha so a faixa de um ciclo."""
@@ -435,6 +437,7 @@ def process_cycle(
                 gate_cfg=cls_cfg,
                 language=caption_lang or spoken_lang or str(cfg["asr"].get("language") or "pt"),
                 length=(min_clip, max_clip),
+                context=context,
             )
             if router
             else classify_mod.heuristic(signals, peak_s - ctx_start)
@@ -708,6 +711,8 @@ class StreamWorker(threading.Thread):
         self.asr = asr
         self.stop = stop
         self.source_override = source_override
+        self.info: dict[str, str] = {}
+        self._info_at = 0.0
         self.source_done = False
         self.slug = row["slug"]
         self.work = cfg.work_dir / self.slug
@@ -728,6 +733,7 @@ class StreamWorker(threading.Thread):
         self.spoken_lang = opts.get("spoken_lang")
         self.caption_lang = opts.get("caption_lang")
         self.clip_length = opts.get("clip_length")
+        self.note = opts.get("note")
         self.chat: LiveChat | None = None
         self._proc = None
         self._backoff = 5.0
@@ -782,6 +788,23 @@ class StreamWorker(threading.Thread):
             self._backoff = min(60.0, self._backoff * 1.7)
 
     # -- loop ----------------------------------------------------------
+    def _context(self) -> dict[str, str]:
+        """Jogo e titulo da live (Twitch, a cada 10 min) e a nota do canal, para o juiz."""
+        if not self.source_override and time.time() - self._info_at > 600:
+            self._info_at = time.time()
+            try:
+                info = stream_info(self.row["url"])
+                if info:
+                    if info.get("category") != self.info.get("category"):
+                        log(f"[{self.slug}] jogo: {info.get('category') or '?'}")
+                    self.info = info
+            except Exception:
+                pass
+        ctx = dict(self.info)
+        if self.note:
+            ctx["note"] = self.note
+        return ctx
+
     def _row_template(self) -> str | None:
         return self._row_options().get("template")
 
@@ -791,7 +814,7 @@ class StreamWorker(threading.Thread):
             row = (
                 self.db.conn()
                 .execute(
-                    "SELECT template, spoken_lang, caption_lang, clip_length FROM streams"
+                    "SELECT template, spoken_lang, caption_lang, clip_length, note FROM streams"
                     " WHERE slug=?",
                     (self.slug,),
                 )
@@ -802,7 +825,8 @@ class StreamWorker(threading.Thread):
         if not row:
             return {}
         return {
-            k: (row[k] or None) for k in ("template", "spoken_lang", "caption_lang", "clip_length")
+            k: (row[k] or None)
+            for k in ("template", "spoken_lang", "caption_lang", "clip_length", "note")
         }
 
     def _refresh(self) -> None:
@@ -816,6 +840,7 @@ class StreamWorker(threading.Thread):
             self.spoken_lang = opts.get("spoken_lang")
             self.caption_lang = opts.get("caption_lang")
             self.clip_length = opts.get("clip_length")
+            self.note = opts.get("note")
         except Exception as exc:
             log(f"[{self.slug}] recarga de config falhou: {exc}")
 
@@ -882,6 +907,7 @@ class StreamWorker(threading.Thread):
                     spoken_lang=self.spoken_lang,
                     caption_lang=self.caption_lang,
                     clip_length=self.clip_length,
+                    context=self._context(),
                 )
             except Exception as exc:
                 _log(self.db, self.slug, "error", f"cycle falhou: {exc}")

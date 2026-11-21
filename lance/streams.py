@@ -57,6 +57,7 @@ def options(
     template: str | None = None,
     templates: list[str] | None = None,
     clip_length: str | None = None,
+    note: str | None = None,
 ) -> dict[str, str | None]:
     """Valida as opcoes de uma live. Vazio = padrao do config (sem traducao)."""
     out: dict[str, str | None] = {}
@@ -73,6 +74,10 @@ def options(
     if clip_length is not None and clip_length not in LENGTHS:
         raise ValueError(f"duracao desconhecida: {clip_length} (use {', '.join(LENGTHS)})")
     out["clip_length"] = None if clip_length == "padrao" else clip_length
+    note = " ".join(str(note or "").split()) or None
+    if note is not None and len(note) > 200:
+        raise ValueError("sobre o canal: no maximo 200 caracteres")
+    out["note"] = note
     return out
 
 

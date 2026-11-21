@@ -151,6 +151,7 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
                 "caption_lang": row["caption_lang"],
                 "template": row["template"],
                 "clip_length": row["clip_length"],
+                "note": row["note"],
                 **info,
                 "buffer_pct": round(
                     min(100.0, info["buffer_s"] / max(1, cfg["live"]["buffer_seconds"]) * 100),

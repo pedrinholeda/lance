@@ -119,19 +119,34 @@ def _user_prompt(
     )
 
 
+def context_line(context: dict[str, str] | None) -> str:
+    """'Jogo: X. Titulo da live: Y. Sobre o canal: Z.' (o que houver)."""
+    ctx = context or {}
+    parts = []
+    if ctx.get("category"):
+        parts.append(f"Jogo/categoria: {ctx['category']}.")
+    if ctx.get("title"):
+        parts.append(f"Titulo da live: {ctx['title'][:120]}.")
+    if ctx.get("note"):
+        parts.append(f"Sobre o canal: {ctx['note'][:200]}.")
+    return " ".join(parts)
+
+
 def _jev_state(
     transcript: dict[str, Any] | None,
     signals: dict[str, float],
     duration: float,
     frames: list[str] | None,
+    context: dict[str, str] | None = None,
 ) -> list[Any]:
     lines = []
     if transcript:
         for seg in transcript.get("segments") or []:
             lines.append(f"[{seg['start']:.1f}-{seg['end']:.1f}] {seg['text']}")
     body = "\n".join(lines) or (transcript.get("text") if transcript else "") or "(silencio)"
+    game = (context or {}).get("category") or "jogo"
     head = (
-        f"Trecho de {duration:.0f}s de uma live de GTA V. "
+        f"Trecho de {duration:.0f}s de uma live ({game}). {context_line(context)} "
         f"Z-scores: audio {signals.get('loudness', 0):.2f}, "
         f"onset {signals.get('flux', 0):.2f}, chat {signals.get('chat', 0):.2f}. "
         "A transcricao mistura fala do streamer com dialogo do jogo.\n"
@@ -150,6 +165,7 @@ def _jev_gate(
     frames: list[str] | None,
     has_facecam: bool,
     cfg: dict[str, Any],
+    context: dict[str, str] | None = None,
 ) -> dict[str, Any] | None:
     # perguntas em lance/prompts/jev_gate.json; layout so faz sentido com facecam
     questions: dict[str, Any] = prompts.data("jev_gate")
@@ -157,7 +173,7 @@ def _jev_gate(
         questions.pop("layout", None)
 
     res = jev.decide(
-        _jev_state(transcript, signals, duration, frames),
+        _jev_state(transcript, signals, duration, frames, context),
         questions,
         model=str(cfg.get("model") or jev.DEFAULT_MODEL),
     )
@@ -206,6 +222,7 @@ def classify(
     gate_cfg: dict[str, Any] | None = None,
     language: str = "pt",
     length: tuple[float, float] | None = None,
+    context: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Cascata: Jev decide (barato/rapido), LLM escreve a copy so no aprovado.
 
@@ -217,7 +234,7 @@ def classify(
     gate: dict[str, Any] | None = None
 
     if mode in ("cascade", "jev") and jev_cfg.get("enabled") and jev.ready():
-        gate = _jev_gate(transcript, signals, duration, frames, has_facecam, jev_cfg)
+        gate = _jev_gate(transcript, signals, duration, frames, has_facecam, jev_cfg, context)
         if gate is not None and mode == "jev":
             return {
                 **FALLBACK,
@@ -246,6 +263,8 @@ def classify(
 
     user_text = _user_prompt(transcript, signals, peak_rel, duration, chat_peak)
     user_text += "\n\n" + copy_language(language)
+    if context_line(context):
+        user_text += "\n" + context_line(context)
     if length:
         user_text += (
             f"\nDuracao alvo deste canal: {length[0]:g}-{length[1]:g}s "

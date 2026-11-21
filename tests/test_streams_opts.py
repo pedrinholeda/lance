@@ -13,6 +13,7 @@ def test_vazio_vira_padrao_e_maiuscula_e_aceita():
         "caption_lang": None,
         "template": None,
         "clip_length": None,
+        "note": None,
     }
 
 
@@ -71,3 +72,20 @@ def test_juiz_recebe_a_duracao_alvo_do_canal():
         Router(), None, {"loudness": 1.0}, 10.0, 60.0, gate_cfg={"mode": "llm"}, length=(40, 75)
     )
     assert "Duracao alvo deste canal: 40-75s" in seen["user"]
+
+
+def test_nota_do_canal():
+    assert options(note="  streamer   grita  no clutch ")["note"] == "streamer grita no clutch"
+    with pytest.raises(ValueError):
+        options(note="x" * 201)
+
+
+def test_juiz_recebe_o_jogo_e_a_nota():
+    from lance.classify import _jev_state, context_line
+
+    ctx = {"category": "Rainbow Six Siege", "title": "rank push", "note": "foco em clutch"}
+    line = context_line(ctx)
+    assert "Jogo/categoria: Rainbow Six Siege." in line and "Sobre o canal: foco em clutch." in line
+    head = _jev_state(None, {}, 30.0, None, ctx)[0]
+    assert "(Rainbow Six Siege)" in head and "GTA" not in head
+    assert context_line(None) == ""

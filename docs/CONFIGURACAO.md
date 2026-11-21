@@ -232,6 +232,10 @@ Ao cadastrar uma live no painel, antes de ela começar a ser analisada, abre uma
 - **duração do clipe**: curto (15–25s, o juiz vê 20s antes do pico), padrão (o config,
   20–45s) ou longo (40–75s, 50s antes e 35s depois). O juiz recebe a duração alvo do canal
   e a janela da live cresce sozinha quando o contexto pede.
+- **sobre o canal** (opcional): o que o juiz deve saber, ex.: "reage gritando, foco em
+  clutch". O **jogo** vem sozinho: a categoria e o título da live na Twitch são lidos a cada
+  10 min (o streamer troca de jogo) e vão junto de cada candidato. O juiz deixou de ser
+  afinado para GTA: julga Rainbow Six, Fortnite ou Just Chatting pelo que vale em cada um.
 - **estilo**: um dos templates (abaixo). Vêm quatro prontos: `default` (2–3 palavras, a
   falada em amarelo), `palavra-grande` (uma palavra por vez, grande), `destaque-verde` e
   `frase-inteira` (frase toda, menor, sem destaque).
