@@ -174,3 +174,11 @@ def test_teaser_emenda_o_video_e_atrasa_a_legenda():
     }
     moved = _shift_transcript(tr, 2.5)
     assert moved["segments"][0]["start"] == 3.5 and moved["segments"][0]["words"][0]["end"] == 4.0
+
+
+def test_gancho_aparece_desde_o_primeiro_frame():
+    from pipeline.config import DEFAULTS
+    from pipeline.render import build_ass
+
+    ass = build_ass(None, "OLHA ISSO", 20.0, dict(DEFAULTS["render"]))
+    assert "Dialogue: 0,0:00:00.00," in ass and ",Hook," in ass

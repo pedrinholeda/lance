@@ -120,7 +120,8 @@ def build_ass(
         if lines:
             body = "\\N".join(_ass_escape(line) for line in lines)
             out.append(
-                f"Dialogue: 0,{_ass_time(0.05)},{_ass_time(min(hook_s(cfg), clip_len))},Hook,,0,0,0,,{{\\fs{chosen}}}{body}"
+                # desde o primeiro frame: e ele que aparece parado no feed antes do play
+                f"Dialogue: 0,{_ass_time(0.0)},{_ass_time(min(hook_s(cfg), clip_len))},Hook,,0,0,0,,{{\\fs{chosen}}}{body}"
             )
 
     if transcript:

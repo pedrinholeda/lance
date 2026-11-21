@@ -101,7 +101,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] Título, gancho e texto do post no idioma da legenda (português, inglês ou espanhol)
 - [x] Frames em volta do pico para o juiz, não espaçados uniformes
 - [x] `loudnorm` no áudio em −14 LUFS, o padrão de Shorts e TikTok (artbyjazi/autoclip)
-- [ ] Gancho desde o primeiro frame
+- [x] Gancho desde o primeiro frame
 - [ ] Revisão da legenda pelo LLM só nos aprovados
 - [x] Juiz sem GTA fixo: jogo lido da Twitch e nota "sobre o canal" por live
 - [x] Gancho teaser: 2–3s do clímax no começo, depois o clipe volta ao início
