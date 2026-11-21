@@ -303,6 +303,41 @@ def test_apagar_clipe_de_outro_site_e_barrado(panel, db, stream_id, tmp_path):
     assert status == 403 and mp4.exists()
 
 
+def test_painel_novo_em_app_com_csp_e_sem_sair_da_pasta(panel, tmp_path, monkeypatch):
+    import lance.server as srv
+
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<div id=root></div>", encoding="utf-8")
+    (dist / "assets" / "index-abc.js").write_text("console.log(1)", encoding="utf-8")
+    (tmp_path / "segredo.txt").write_text("nao", encoding="utf-8")
+    monkeypatch.setattr(srv, "WEB_DIST", dist)
+
+    status, body, headers = panel["request"]("GET", "/app/")
+    assert status == 200 and b"root" in body
+    assert "script-src 'self'" in headers.get("Content-Security-Policy", "")
+    status, body, headers = panel["request"]("GET", "/app/assets/index-abc.js")
+    assert status == 200 and "immutable" in headers["Cache-Control"]
+    assert headers["Content-Type"].startswith("text/javascript")
+    # tentar sair de web/dist cai no index, nunca no arquivo de fora
+    status, body, _ = panel["request"]("GET", "/app/..%2Fsegredo.txt")
+    assert b"nao" not in body
+
+
+def test_painel_novo_nao_compilado_explica_como_compilar(panel, tmp_path, monkeypatch):
+    import lance.server as srv
+
+    monkeypatch.setattr(srv, "WEB_DIST", tmp_path / "nada")
+    status, body, _ = panel["request"]("GET", "/app")
+    assert status == 200 and b"npm run build" in body
+
+
+def test_painel_novo_exige_login_com_senha(panel):
+    panel["auth"].set_password("senha-forte-123")
+    status, _, headers = panel["request"]("GET", "/app/")
+    assert status in (302, 303) and headers.get("Location", "").endswith("/login")
+
+
 def test_rota_de_candidatos(panel, db, stream_id):
     db.add_candidate(stream_id=stream_id, slug="canal", score=7.5, keep=True, why="reacao forte")
     status, body, _ = panel["request"]("GET", "/api/candidates?limit=5")

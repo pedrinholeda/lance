@@ -139,7 +139,9 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Apagar um clipe e tirar uma live da lista pelo painel (e por `apagar` e `remover`)
 - [ ] Backend: status de revisão no clipe; editar título, layout e corte com re-render
 - [ ] Backend: chave de API só de escrita (salvar, testar, mostrar só o fim)
-- [ ] `web/` com React + Vite + TS + Tailwind + TanStack Query, servido pelo `server.py`
+- [x] `web/` com React + Vite + TS + Tailwind + TanStack Query, servido pelo `server.py` em
+      `/app` (barra lateral, Ao vivo e Clipes com dados reais; as outras telas apontam para o
+      painel atual)
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [ ] Docker com estágio Node para o build; imagem final só Python
