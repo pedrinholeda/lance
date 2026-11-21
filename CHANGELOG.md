@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.7.0](https://github.com/pedrinholeda/lance/compare/v0.6.0...v0.7.0) (2026-11-21)
+
+
+### Novidades
+
+* **chat:** cada espectador conta uma vez a cada 10s ([2b18668](https://github.com/pedrinholeda/lance/commit/2b18668a8140a03ab133a4c2daa87bb8b8337483))
+* **cli:** comandos apagar e remover ([be24a42](https://github.com/pedrinholeda/lance/commit/be24a42b13d338523a78899e0d768836afe5aecb))
+* **copy:** titulo, gancho e texto do post no idioma da legenda ([8397c7d](https://github.com/pedrinholeda/lance/commit/8397c7da50498a3cf507a7355f33c1d7ddbe2615))
+* **edit:** corrigir palavra errada da legenda ([807cd3c](https://github.com/pedrinholeda/lance/commit/807cd3c2966c224082bed3f095160068b250eed2))
+* **juiz:** frames em volta do pico, nao espalhados pela janela ([b5196a7](https://github.com/pedrinholeda/lance/commit/b5196a73c521b4e84969bbbe5afe81a1bb71ced6))
+* **legenda:** palavrao na legenda queimada vira p*** ([2845c3e](https://github.com/pedrinholeda/lance/commit/2845c3e96ea4f4d7ffc6fe1422c0a1862090f0a9))
+* **live:** apagar um clipe e tirar uma live da lista ([6d639e2](https://github.com/pedrinholeda/lance/commit/6d639e230e704702f6f557a9a2d52dc2ff4c3c3f))
+* **painel:** botoes remover live e apagar clipe, com confirmacao ([90f9ed0](https://github.com/pedrinholeda/lance/commit/90f9ed07bd35f1f6bfae270c9296776d02156d16))
+* **painel:** posicao da chamada e frase do final no editor e nas configuracoes ([307f192](https://github.com/pedrinholeda/lance/commit/307f1920fbf4171daa76737ba0f04b4ac68f9093))
+* **render:** barra de progresso embaixo do clipe ([da4ea41](https://github.com/pedrinholeda/lance/commit/da4ea4196ff7dd0ae95ce3933f64a6fc8485f27c))
+* **render:** duracao do gancho configuravel ([0dda3e3](https://github.com/pedrinholeda/lance/commit/0dda3e30d5e97c1cfcf61c962d701cd9d0359d07))
+* **render:** escolher onde fica a chamada e a frase do cartao final ([03d1370](https://github.com/pedrinholeda/lance/commit/03d13704e5d43249463339b79c595a4d3f79932f))
+* **render:** volume do clipe em -14 LUFS ([33f051a](https://github.com/pedrinholeda/lance/commit/33f051aa51015c1b1b4f288070f377fd8bf7ea13))
+
+
+### Correções
+
+* **facecam:** caixa da camera apertada nas bordas de verdade ([20b68c3](https://github.com/pedrinholeda/lance/commit/20b68c3073a329ee029981c4c856b9f20c9567df))
+* **facecam:** mesma camera, mesmo enquadramento em todos os clipes ([2ce083a](https://github.com/pedrinholeda/lance/commit/2ce083aed41ac85a918c83a5b4484c6d0f248e3f))
+* **log:** candidato abaixo da nota minima nao aparece como aprovado ([646bd64](https://github.com/pedrinholeda/lance/commit/646bd64f34460caa826d4c5280d7d5e6edf915a5))
+* **render:** legenda para quando o cartao final entra ([e16e7bf](https://github.com/pedrinholeda/lance/commit/e16e7bf9a663c3a86a984ed27ad3577c0b0235b1))
+* **render:** topo do empilhado centralizado no rosto ([f826e27](https://github.com/pedrinholeda/lance/commit/f826e275b57f41ffdb44789a9e7c339761cf5b2e))
+* **vod:** arquivo toca uma vez e o lance para no fim ([ab8a909](https://github.com/pedrinholeda/lance/commit/ab8a9096dd89359d7b60465b6b337bac729a498f))
+
+
+### Documentação
+
+* apagar clipe e remover live ([7494c62](https://github.com/pedrinholeda/lance/commit/7494c6249a8d4dca24a9dc5bfdb24c797103afd2))
+* copy no idioma da legenda ([661b3ec](https://github.com/pedrinholeda/lance/commit/661b3ecb185980c21238fe3fc5dbd9e81e8c416a))
+* posicao da chamada e frase do final ([a02bfe4](https://github.com/pedrinholeda/lance/commit/a02bfe4fe9dae1f8c848c739aa913311df634f3c))
+* rodar a partir de um VOD ([d6d21b6](https://github.com/pedrinholeda/lance/commit/d6d21b63675be6ab23c2317169555a71e30a658f))
+* topo do empilhado so com a camera ([5b24092](https://github.com/pedrinholeda/lance/commit/5b240925470f0b1d15c82b827a992e19934099ff))
+
 ## [0.6.0](https://github.com/pedrinholeda/lance/compare/v0.5.0...v0.6.0) (2026-11-20)
 
 
