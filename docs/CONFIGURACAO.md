@@ -187,6 +187,12 @@ palavras por vez, grandes, e a palavra falada acende em amarelo. Anotações de 
 (96), `karaoke_words` (3) e `karaoke_accent` controlam isso. Sem timestamp por palavra,
 cai para legenda por frase inteira.
 
+Palavrão na legenda queimada vira primeira letra e asteriscos (`p****`, `C******`): a
+plataforma não limita o alcance do clipe por isso, e o áudio continua como foi falado.
+Lista curta em português, inglês e espanhol (`pipeline/censor.py`), com plural e as
+variações de "caralhoooo" e "fucking"; palavras comuns como "cuidado", "rola" e "pica"
+não entram. `render.caption_censor: false` (ou o botão em Configurações) desliga.
+
 `asr.keyterms` enviesa o reconhecimento para nomes e gírias ("GTA", "Trevor",
 "Los Santos"). Se o provedor não aceitar, a chamada é refeita sem.
 
