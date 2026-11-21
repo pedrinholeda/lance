@@ -163,7 +163,14 @@ placa de "último sub". Nos frames que o Jev viu, o lance procura do rosto para 
 primeira linha reta que fica parada e atravessa a câmera (só nos 30% de fora da caixa,
 para não confundir com a quina da parede atrás do streamer) e corta nela; embaixo,
 também a faixa de overlay que o streamer põe por cima da própria câmera. O recorte que
-preenche a faixa de cima centraliza no rosto, não no meio da caixa. Janela: `render.pip_scale`, `pip_position` (`tr`,`tl`,`br`,`bl`) e
+preenche a faixa de cima centraliza no rosto, não no meio da caixa.
+
+A caixa fica estável: a cada 15 min o Jev é consultado de novo e devolve uma caixa um
+pouco diferente para a mesma câmera (às vezes cortando um lado, às vezes pegando coisa
+demais). O lance junta com a caixa que já tinha no mesmo lugar e aperta de novo, e só
+troca o enquadramento quando a câmera muda de lugar de verdade; diferença de poucos
+pixels é ignorada. A conferência de cada clipe também usa essa caixa, em vez de dar zoom
+só no rosto. Janela: `render.pip_scale`, `pip_position` (`tr`,`tl`,`br`,`bl`) e
 `pip_offset_y`.
 
 ```bash
