@@ -490,10 +490,72 @@ def _video_fade(cfg: dict[str, Any], clip_len: float, vin: str, vout: str) -> st
     return f"[{vin}]fade=t=out:st={clip_len - d:.3f}:d={d:.3f}[{vout}]"
 
 
-def _audio_fade(cfg: dict[str, Any], clip_len: float) -> str:
-    """Entrada curta (sem estalo) e saida suave do audio."""
+def measure_loudness(
+    source: Path, start_s: float, length_s: float, target: float
+) -> dict[str, float] | None:
+    """Primeira passada do loudnorm: mede o volume do trecho (so audio, poucos segundos)."""
+    import json
+    import subprocess
+
+    try:
+        proc = subprocess.run(
+            [
+                find_exe("ffmpeg"),
+                "-hide_banner",
+                "-nostats",
+                "-ss",
+                f"{start_s:.3f}",
+                "-t",
+                f"{length_s:.3f}",
+                "-i",
+                str(source),
+                "-vn",
+                "-af",
+                f"loudnorm=I={target:g}:TP=-1.5:LRA=11:print_format=json",
+                "-f",
+                "null",
+                "-",
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
+        )
+        raw = proc.stderr[proc.stderr.rindex("{") : proc.stderr.rindex("}") + 1]
+        data = json.loads(raw)
+        out = {k: float(data[k]) for k in ("input_i", "input_tp", "input_lra", "input_thresh")}
+        out["offset"] = float(data["target_offset"])
+        # trecho mudo: nao ha o que normalizar
+        return out if out["input_i"] > -70 else None
+    except Exception:
+        return None
+
+
+def _audio_fade(
+    cfg: dict[str, Any], clip_len: float, measured: dict[str, float] | None = None
+) -> str:
+    """Volume no padrao das plataformas, entrada curta (sem estalo) e saida suave.
+
+    render.loudness_lufs (-14, o que Shorts, TikTok e Reels usam): clipe baixo demais
+    some no feed e alto demais a plataforma abaixa e distorce. None desliga. Com a
+    medida da primeira passada, a correcao e exata (linear); sem ela, uma passada so,
+    que chega perto.
+    """
     d = min(float(cfg.get("audio_fade_out_s", 0.6)), clip_len / 4)
     parts = ["afade=t=in:d=0.1"]
+    target = cfg.get("loudness_lufs", -14)
+    if target is not None:
+        norm = f"loudnorm=I={float(target):g}:TP=-1.5:LRA=11"
+        if measured:
+            norm += (
+                f":measured_I={measured['input_i']:g}:measured_TP={measured['input_tp']:g}"
+                f":measured_LRA={measured['input_lra']:g}"
+                f":measured_thresh={measured['input_thresh']:g}"
+                f":offset={measured['offset']:g}:linear=true"
+            )
+        # loudnorm reamostra por dentro; volta para 48 kHz antes do aac
+        parts.append(norm + ",aresample=48000")
     if d > 0:
         parts.append(f"afade=t=out:st={clip_len - d:.3f}:d={d:.3f}")
     return ",".join(parts)
@@ -545,6 +607,10 @@ def render_clip(
     )
     filt += ";" + brand_filter + ";" + _video_fade(cfg, clip_len, "vb", "vout")
 
+    target = cfg.get("loudness_lufs", -14)
+    measured = (
+        measure_loudness(source, start_s, clip_len, float(target)) if target is not None else None
+    )
     log(f"[render] {out_path.name}  {start_s:.1f}s -> {end_s:.1f}s ({clip_len:.0f}s)")
     run(
         [
@@ -567,7 +633,7 @@ def render_clip(
             "-map",
             "0:a:0?",
             "-af",
-            _audio_fade(cfg, clip_len),
+            _audio_fade(cfg, clip_len, measured),
             "-c:v",
             "libx264",
             "-preset",

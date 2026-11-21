@@ -100,8 +100,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] Editor de gancho e chamada no cartão do clipe, no lugar das janelas do navegador
 - [x] Título, gancho e texto do post no idioma da legenda (português, inglês ou espanhol)
 - [ ] Frames em volta do pico para o juiz, não espaçados uniformes
-- [ ] `loudnorm` no áudio em −14 LUFS, o padrão de Shorts e TikTok (artbyjazi/autoclip);
-      gancho desde o primeiro frame
+- [x] `loudnorm` no áudio em −14 LUFS, o padrão de Shorts e TikTok (artbyjazi/autoclip)
+- [ ] Gancho desde o primeiro frame
 - [ ] Revisão da legenda pelo LLM só nos aprovados
 - [ ] Prompt por canal/jogo no template (sem GTA fixo)
 - [ ] Gancho teaser: 2–3s do clímax no começo, depois o clipe volta ao início

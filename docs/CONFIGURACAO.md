@@ -236,6 +236,7 @@ O clipe não acaba mais num corte seco:
 | `moments.tail_s` | 1.0 | respiro depois da última fala, para não cortar a reação na última sílaba |
 | `render.fade_out_s` | 0.35 | o vídeo escurece até o preto no fim (0 desliga) |
 | `render.audio_fade_out_s` | 0.6 | o áudio abaixa no fim; no começo entra em 0,1s, sem estalo |
+| `render.loudness_lufs` | -14 | volume do clipe no padrão de Shorts, TikTok e Reels; duas passadas (mede e corrige), pico até −1,5 dB. `null` desliga |
 | `branding.end_card` | true | nos últimos segundos o vídeo escurece e a chamada aparece grande no meio, com o @ embaixo |
 | `branding.end_card_s` | 1.8 | quanto tempo o cartão fica |
 
