@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import threading
 import time
@@ -60,6 +61,31 @@ def _add_asr_usage(db: Any, slug: str, pricing: dict[str, Any], raw: dict[str, A
             c,
             {"backend": backend, "s": raw.get("usage_seconds"), "tier": raw.get("tier")},
         )
+
+
+def _duplicate_of(
+    db: Any, stream_id: Any, start_ts: float, end_ts: float, score: float
+) -> tuple[str, int] | None:
+    """("skip", id) se ja ha clipe do mesmo momento com nota igual ou maior (ou publicado),
+    ("replace", id) se o novo e melhor, None se e momento novo."""
+    if db is None or not stream_id:
+        return None
+    try:
+        old_id = db.overlapping_clip(int(stream_id), start_ts, end_ts)
+        if not old_id:
+            return None
+        row = db.clip(old_id)
+    except Exception:
+        return None
+    if row is None:
+        return None
+    try:
+        state = (json.loads(row["published"]) or {}).get("state") if row["published"] else None
+    except ValueError:
+        state = None
+    if state in ("done", "uploading") or float(row["score"] or 0) >= score:
+        return ("skip", int(old_id))
+    return ("replace", int(old_id))
 
 
 def candidate_line(
@@ -456,6 +482,13 @@ def process_cycle(
         clip_start = ctx_start + bounds["start"]
         clip_end = ctx_start + bounds["end"]
         clip_len = clip_end - clip_start
+        # o mesmo momento ja virou clipe? fica o de maior nota (e o repetido nem renderiza)
+        dup = _duplicate_of(
+            db, stream_id, win_start_wall + clip_start, win_start_wall + clip_end, score
+        )
+        if dup and dup[0] == "skip":
+            _log(db, slug, "info", f"repete o clipe #{dup[1]} com nota igual ou maior -> pulando")
+            continue
         clip_transcript = _shift(transcript, ctx_start - clip_start)
         # dois niveis: a triagem barata decidiu; a legenda sai do ASR final, so neste trecho
         if asr is not None and asr.two_tier and transcript and transcript.get("tier") == "triage":
@@ -624,6 +657,14 @@ def process_cycle(
                 meta=record["meta"],
             )
             record["id"] = clip_id
+            if dup and dup[0] == "replace":
+                from .maintenance import delete_clip
+
+                try:
+                    delete_clip(db, dup[1])
+                    _log(db, slug, "info", f"clipe #{clip_id} substitui o #{dup[1]} (nota maior)")
+                except ValueError as exc:
+                    _log(db, slug, "warn", f"nao deu para tirar o repetido #{dup[1]}: {exc}")
 
             # publicacao automatica condicionada a nota
             try:

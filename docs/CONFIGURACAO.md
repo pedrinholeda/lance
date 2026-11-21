@@ -98,6 +98,9 @@ Ajuste fino para lançamento grande (o README original foi escrito pensando no G
 - `moments.peak_z`: baixe para `1.0` nos primeiros dias. Chat e áudio vão saturar; gate
   alto demais perde o pico, baixo demais gera lixo. Meça.
 - `moments.min_sep_s`: suba para `90` se sair clipe repetido do mesmo evento.
+- Clipe repetido: se um candidato divide mais da metade do tempo (do menor dos dois) com
+  um clipe que já existe, fica o de maior nota. O repetido de nota igual ou menor nem é
+  julgado de novo; o de nota maior substitui o antigo, a não ser que ele já tenha sido publicado.
 - `classify.min_score`: 7 dá ~1 clipe a cada 20–30 min de live movimentada. 8+ é seco, 6 é spam.
 
 ## Duração do corte
