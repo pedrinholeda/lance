@@ -128,6 +128,16 @@ def test_posicao_da_chamada_escolhida(monkeypatch):
     assert branding.text_positions(BRAND, "middle") == ("(h-text_h)/2-74", "(h-text_h)/2")
 
 
+def test_duracao_do_gancho_configuravel():
+    from pipeline.config import DEFAULTS
+    from pipeline.render import _brand_placement, build_ass, hook_s
+
+    cfg = {**DEFAULTS["render"], "hook_s": 3.0}
+    assert "0:00:03.00,Hook" in build_ass(None, "OLHA ISSO", 20.0, cfg)
+    assert _brand_placement(cfg, "stack", {"x": 1}, "OLHA ISSO", 20.0) == ("top", 3.2)
+    assert hook_s({}) == 6.0 and hook_s({"hook_s": 99}) == 15.0 and hook_s({"hook_s": "x"}) == 6.0
+
+
 def test_barra_de_progresso_enche_ao_longo_do_clipe():
     from pipeline.render import _progress_bar
 

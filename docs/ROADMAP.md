@@ -152,7 +152,8 @@ O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que ex
       divisão), padrão para "jogo + reação" por `render.cam_layout`
 - [ ] Webcam em círculo
 - [ ] Estilos de legenda: caixa, contorno grosso, discreta
-- [ ] Gancho em caixa ou faixa e duração configurável (hoje fixa em 6s)
+- [x] Duração do gancho configurável (`render.hook_s`, antes fixa em 6s)
+- [ ] Gancho em caixa ou faixa
 - [x] Posição da chamada (auto, em cima, meio, embaixo) e frase do cartão final separada
       da chamada, no template e no editor do clipe
 - [x] Barra de progresso; chamada só no fim já dá com `cta_position` e o cartão final
