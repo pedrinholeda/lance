@@ -43,7 +43,14 @@ def test_cartao_escurece_e_mostra_a_chamada_grande(monkeypatch):
 def test_video_e_audio_somem_suave_no_fim():
     assert _video_fade({}, 20.0, "vb", "vout") == "[vb]fade=t=out:st=19.650:d=0.350[vout]"
     assert _video_fade({"fade_out_s": 0}, 20.0, "vb", "vout") == "[vb]null[vout]"
-    assert _audio_fade({}, 20.0) == "afade=t=in:d=0.1,afade=t=out:st=19.400:d=0.600"
+    assert _audio_fade({"loudness_lufs": None}, 20.0) == (
+        "afade=t=in:d=0.1,afade=t=out:st=19.400:d=0.600"
+    )
+    # padrao: volume em -14 LUFS antes da saida suave
+    assert _audio_fade({}, 20.0) == (
+        "afade=t=in:d=0.1,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,"
+        "afade=t=out:st=19.400:d=0.600"
+    )
 
 
 def test_fim_deixa_um_respiro_depois_da_ultima_fala():
@@ -76,6 +83,18 @@ def test_legenda_some_quando_o_cartao_entra():
     assert max(ends) <= "0:00:18.70"
     # sem cartao, vai ate o fim
     assert "quatro" in build_ass(transcript, "", 20.5, cfg)
+
+
+def test_volume_com_medida_da_primeira_passada_e_exato():
+    measured = {
+        "input_i": -22.3,
+        "input_tp": -6.1,
+        "input_lra": 7.2,
+        "input_thresh": -32.9,
+        "offset": 0.4,
+    }
+    out = _audio_fade({}, 20.0, measured)
+    assert "measured_I=-22.3" in out and "linear=true" in out and "offset=0.4" in out
 
 
 def test_frase_do_final_e_separada_da_chamada(monkeypatch):
