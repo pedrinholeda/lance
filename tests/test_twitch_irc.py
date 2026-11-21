@@ -1,6 +1,8 @@
 import threading
 
-from lance.twitch_irc import TwitchIRC
+import pytest
+
+from lance.twitch_irc import GIVEAWAY_WEIGHT, TwitchIRC
 
 
 class FakeSock:
@@ -115,3 +117,53 @@ def test_normaliza_mensagens_da_onda():
 
     assert _normalize("W W W!!") == _normalize("w") == "w"
     assert _normalize("") == ""
+
+
+def test_comando_de_bot_nao_conta():
+    irc = TwitchIRC("canal", threading.Event())
+    irc._on_line(_msg("ana", "!sorteio"))
+    irc._on_line(_msg("bia", "!discord"))
+    irc._on_line(_msg("caio", "KKKKK"))
+    assert irc.total == 1 and irc.commands_dropped == 2
+
+
+def test_sorteio_no_chat_enfraquece_o_sinal(monkeypatch):
+    import lance.twitch_irc as mod
+
+    clock = [1000.0]
+    monkeypatch.setattr(mod.time, "time", lambda: clock[0])
+    irc = TwitchIRC("canal", threading.Event())
+    falas = ["quero o sorteio", "manda o pix", "participei do sorteio", "eu ganho", "bora"]
+    for i in range(10):  # mensagens variadas: nao e onda, mas metade fala de sorteio
+        irc._on_line(_msg(f"u{i}", f"{falas[i % len(falas)]} {i}"))
+        clock[0] += 1
+    assert irc.giveaway_holds == 1
+    assert irc.status()["giveaway_active"]
+    antes = _weight(irc)
+
+    # 30s depois o chat reage a outra coisa: ainda dentro da pausa, vale menos
+    clock[0] += 30
+    for i in range(10):
+        irc._on_line(_msg(f"r{i}", f"KKKKKK mano {i}"))
+    assert _weight(irc) - antes == pytest.approx(10 * GIVEAWAY_WEIGHT)
+
+    # passou a pausa: volta a contar inteiro
+    clock[0] += 120
+    depois = _weight(irc)
+    for i in range(10):
+        irc._on_line(_msg(f"s{i}", f"que isso {i}"))
+    assert _weight(irc) - depois == pytest.approx(10)
+
+
+def test_uma_mensagem_de_sorteio_solta_nao_pausa(monkeypatch):
+    import lance.twitch_irc as mod
+
+    clock = [1000.0]
+    monkeypatch.setattr(mod.time, "time", lambda: clock[0])
+    irc = TwitchIRC("canal", threading.Event())
+    irc._on_line(_msg("ana", "quando e o proximo sorteio?"))
+    for i in range(20):
+        irc._on_line(_msg(f"u{i}", f"KKKK {i}"))
+        clock[0] += 0.5
+    assert irc.giveaway_holds == 0
+    assert _weight(irc) == 21

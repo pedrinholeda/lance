@@ -35,6 +35,19 @@ WAVE_MIN = 8
 WAVE_SHARE = 0.6
 WAVE_WEIGHT = 0.3
 
+# sorteio, propaganda e codigo: o chat lota sem momento nenhum (ideia do livecut-ai, MIT).
+# Quando isso domina o chat, o sinal de chat fica fraco por GIVEAWAY_HOLD_S.
+GIVEAWAY = re.compile(
+    r"sorte(?:io|o|ar|ia|ando|ado|ados)\b|sortei|giveaway|ganhador|\bpix\b|cupo[mn]|cup[oó]n|"
+    r"\bc[oó]digo\b|\bpromo\b|link na bio|inscrev|\bresgat",
+    re.IGNORECASE,
+)
+GIVEAWAY_WINDOW_S = 20.0
+GIVEAWAY_MIN = 3
+GIVEAWAY_SHARE = 0.15
+GIVEAWAY_HOLD_S = 90.0
+GIVEAWAY_WEIGHT = 0.3
+
 
 def _normalize(message: str) -> str:
     """'W W W', 'w' e 'W!!' viram 'w': para comparar mensagens de uma onda."""
@@ -70,6 +83,11 @@ class TwitchIRC(threading.Thread):
         # onda: mensagem igual dominando o chat ("todo mundo manda W") vale menos
         self._recent: deque[tuple[float, str]] = deque()
         self.wave_messages = 0
+        # sorteio: (instante, era mensagem de sorteio) dos ultimos GIVEAWAY_WINDOW_S
+        self._chat20: deque[tuple[float, bool]] = deque()
+        self.giveaway_until = 0.0
+        self.giveaway_holds = 0
+        self.commands_dropped = 0
 
     # -- rede ----------------------------------------------------------
     def _connect(self) -> None:
@@ -133,6 +151,11 @@ class TwitchIRC(threading.Thread):
         stamp = time.time()
         now = int(stamp)
         hype = bool(HYPE.search(message))
+        if message.lstrip().startswith("!"):
+            # !comando de bot (!sorteio, !pix, !discord): nao e reacao a nada
+            with self._lock:
+                self.commands_dropped += 1
+            return
         with self._lock:
             # o mesmo espectador mandando 20 vezes "KEKW" e uma reacao, nao vinte: o sinal
             # mede quantas pessoas reagiram, nao quem digita mais rapido
@@ -145,6 +168,7 @@ class TwitchIRC(threading.Thread):
             weight = self._wave_weight(stamp, message)
             if weight < 1.0:
                 self.wave_messages += 1
+            weight *= self._giveaway_weight(stamp, message)
             bucket = self.buckets.setdefault(now, [0, 0])
             bucket[0] += weight
             if hype:
@@ -173,6 +197,24 @@ class TwitchIRC(threading.Thread):
         same = sum(1 for _t, k in self._recent if k == key)
         return WAVE_WEIGHT if same / len(self._recent) >= WAVE_SHARE else 1.0
 
+    def _giveaway_weight(self, stamp: float, message: str) -> float:
+        """GIVEAWAY_WEIGHT durante um sorteio no chat, 1 fora dele.
+
+        Sorteio: nos ultimos GIVEAWAY_WINDOW_S, pelo menos GIVEAWAY_MIN mensagens falando de
+        sorteio/pix/cupom e GIVEAWAY_SHARE do chat. Aí o chat fica fraco por GIVEAWAY_HOLD_S;
+        o audio continua valendo, entao um grito de verdade no meio ainda vira candidato.
+        """
+        is_giveaway = bool(GIVEAWAY.search(message))
+        self._chat20.append((stamp, is_giveaway))
+        while self._chat20 and self._chat20[0][0] < stamp - GIVEAWAY_WINDOW_S:
+            self._chat20.popleft()
+        hits = sum(1 for _t, g in self._chat20 if g)
+        if hits >= GIVEAWAY_MIN and hits >= GIVEAWAY_SHARE * len(self._chat20):
+            if stamp >= self.giveaway_until:
+                self.giveaway_holds += 1
+            self.giveaway_until = stamp + GIVEAWAY_HOLD_S
+        return GIVEAWAY_WEIGHT if stamp < self.giveaway_until else 1.0
+
     # -- consulta ------------------------------------------------------
     def snapshot(self, start_wall: float, seconds: int) -> dict[str, Any] | None:
         with self._lock:
@@ -199,6 +241,9 @@ class TwitchIRC(threading.Thread):
             "messages": self.total,
             "flood_dropped": self.flood_dropped,
             "wave_messages": self.wave_messages,
+            "commands_dropped": self.commands_dropped,
+            "giveaway_holds": self.giveaway_holds,
+            "giveaway_active": time.time() < self.giveaway_until,
             "seconds_with_chat": buckets,
             "last_error": self.last_error,
             "uptime_s": round(time.time() - self.connected_since) if self.connected_since else 0,
