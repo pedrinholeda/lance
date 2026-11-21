@@ -120,6 +120,7 @@ export function useLiveEvents(): boolean {
       const kinds: string[] = JSON.parse((e as MessageEvent).data || "{}").kinds || [];
       if (kinds.some((k) => k !== "candidates")) qc.invalidateQueries({ queryKey: ["state"] });
       if (kinds.includes("candidates")) qc.invalidateQueries({ queryKey: ["candidates"] });
+      if (kinds.includes("publish") || kinds.includes("clips")) qc.invalidateQueries({ queryKey: ["publish"] });
     });
     es.onerror = () => {
       liveOnline = false;
@@ -179,5 +180,45 @@ export function useConfig() {
     queryKey: ["config"],
     queryFn: () => getJson<Config>("/api/config"),
     staleTime: Infinity,
+  });
+}
+
+export type PubClip = {
+  id: number;
+  slug: string | null;
+  title: string;
+  hook: string | null;
+  score: number | null;
+  created_at: number;
+};
+
+export type PubJob = {
+  job: number;
+  clip: number;
+  slug: string | null;
+  title: string;
+  score: number | null;
+  state: "queued" | "uploading" | "failed";
+  attempts: number;
+  next_try: number;
+  publish_at: number | null;
+  privacy: string | null;
+  error: string | null;
+};
+
+export type Publish = {
+  account: { client_secret: boolean; authorized: boolean; ready: boolean };
+  auto: { on: boolean; min_score: number; privacy: string; hours: number[]; next_slot: number | null };
+  quota: { used_today: number; limit: number };
+  queue: PubJob[];
+  ready: PubClip[];
+  published: (PubClip & { url: string | null; at: number; scheduled_for: number | null })[];
+};
+
+export function usePublish() {
+  return useQuery({
+    queryKey: ["publish"],
+    queryFn: () => getJson<Publish>("/api/publish"),
+    refetchInterval: () => (liveOnline ? 60000 : 5000),
   });
 }

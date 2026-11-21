@@ -1,0 +1,224 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { postJson, usePublish } from "../api";
+import type { PubJob, Publish } from "../api";
+import { Card, Empty, Page, Score } from "../ui";
+
+const PRIVACY: Record<string, string> = { unlisted: "não listado", public: "público", private: "privado" };
+
+function when(ts: number) {
+  const d = new Date(ts * 1000);
+  const today = new Date();
+  const tomorrow = new Date(today.getTime() + 86400000);
+  const hm = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === today.toDateString()) return `hoje ${hm}`;
+  if (d.toDateString() === tomorrow.toDateString()) return `amanhã ${hm}`;
+  return `${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} ${hm}`;
+}
+
+function Stat({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: string }) {
+  return (
+    <div className="rounded-xl border border-line bg-surface p-4">
+      <div className="text-[12px] text-fg-subtle">{label}</div>
+      <div className={`mt-1 text-[18px] font-bold ${tone ?? ""}`}>{value}</div>
+      {note && <div className="text-[12px] text-fg-muted">{note}</div>}
+    </div>
+  );
+}
+
+function jobLine(j: PubJob) {
+  if (j.state === "uploading") return "enviando agora";
+  if (j.state === "failed") return "desistiu: resolva o erro e tente de novo";
+  if (j.attempts > 0) return `tentativa ${j.attempts + 1} ${when(j.next_try)}`;
+  if (j.publish_at && j.publish_at > Date.now() / 1000 + 90) return `sai ${when(j.publish_at)}`;
+  return "sai no próximo ciclo";
+}
+
+const BADGE: Record<PubJob["state"], string> = {
+  uploading: "bg-info/15 text-info",
+  queued: "bg-muted text-fg-muted",
+  failed: "bg-danger/15 text-danger",
+};
+const STATE: Record<PubJob["state"], string> = { uploading: "enviando", queued: "na fila", failed: "falhou" };
+
+function Header({ d }: { d: Publish }) {
+  const full = d.quota.used_today >= d.quota.limit;
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Stat
+        label="Conta do YouTube"
+        value={d.account.ready ? "conectada" : "não conectada"}
+        tone={d.account.ready ? "" : "text-warn"}
+        note={d.account.ready ? `envia como ${PRIVACY[d.auto.privacy] ?? d.auto.privacy}` : "veja abaixo como conectar"}
+      />
+      <Stat
+        label="Envios hoje"
+        value={`${d.quota.used_today} de ~${d.quota.limit}`}
+        tone={full ? "text-warn" : ""}
+        note={full ? "cota padrão do dia acabou" : "cota padrão do Google"}
+      />
+      <Stat
+        label="Publicar sozinho"
+        value={d.auto.on ? `nota ${d.auto.min_score} ou mais` : "desligado"}
+        note={d.auto.on ? "o resto espera você" : "tudo passa por você"}
+      />
+      <Stat
+        label="Próximo horário"
+        value={d.auto.next_slot ? when(d.auto.next_slot) : "na hora"}
+        note={d.auto.hours.length ? d.auto.hours.map((h) => `${h}h`).join(" · ") : "sem horário fixo"}
+      />
+    </div>
+  );
+}
+
+export function Publicacao() {
+  const q = usePublish();
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const d = q.data;
+
+  async function act(key: string, url: string) {
+    setBusy(key);
+    setErr(null);
+    const r = await postJson(url, {});
+    setBusy(null);
+    if (!r.ok) setErr(r.error || "não deu certo");
+    await qc.invalidateQueries({ queryKey: ["publish"] });
+    await qc.invalidateQueries({ queryKey: ["state"] });
+  }
+
+  const btn = "rounded-lg px-3 py-1.5 text-[12px] font-semibold disabled:opacity-50";
+
+  return (
+    <Page title="Publicação" sub="O que vai para o YouTube, quando, e o que já foi.">
+      {!d ? (
+        <Empty>{q.isError ? "Não deu para ler a publicação." : "Carregando…"}</Empty>
+      ) : (
+        <>
+          <Header d={d} />
+
+          {!d.account.ready && (
+            <Card title="Conectar o YouTube">
+              <ol className="list-decimal space-y-1.5 pl-5 text-fg-muted">
+                <li className={d.account.client_secret ? "line-through opacity-60" : ""}>
+                  Baixe o <code>client_secret.json</code> do Google Cloud (app do tipo desktop) e coloque na raiz do
+                  lance ou em <code>work/</code>.
+                </li>
+                <li>
+                  No computador do lance, rode <code>python lance.py youtube auth</code> e autorize no navegador que
+                  abrir.
+                </li>
+              </ol>
+              <p className="mt-3 text-[12px] text-fg-subtle">
+                A autorização é feita uma vez e só no terminal: o painel nunca recebe o token.
+              </p>
+            </Card>
+          )}
+
+          {err && <div className="rounded-xl border border-danger px-4 py-3 text-danger">{err}</div>}
+
+          <Card title="Fila" right={<span className="text-fg-subtle">{d.queue.length || "vazia"}</span>}>
+            {d.queue.length === 0 ? (
+              <Empty>Nada na fila. Publique um clipe pronto abaixo ou ligue o publicar sozinho.</Empty>
+            ) : (
+              <ul className="divide-y divide-line">
+                {d.queue.map((j) => (
+                  <li key={j.job} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                    <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${BADGE[j.state]}`}>
+                      {STATE[j.state]}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{j.title}</span>
+                    <span className="text-fg-subtle">{j.slug}</span>
+                    <span className="w-full text-[12px] text-fg-muted sm:w-auto">{jobLine(j)}</span>
+                    {j.state === "queued" && (
+                      <button
+                        className={`${btn} text-fg-muted hover:bg-muted`}
+                        disabled={busy !== null}
+                        onClick={() => act(`c${j.job}`, `/api/publish/job/${j.job}/cancel`)}
+                      >
+                        {busy === `c${j.job}` ? "Cancelando…" : "Cancelar"}
+                      </button>
+                    )}
+                    {j.state === "failed" && (
+                      <button
+                        className={`${btn} bg-muted hover:bg-line`}
+                        disabled={busy !== null}
+                        onClick={() => act(`r${j.job}`, `/api/publish/job/${j.job}/retry`)}
+                      >
+                        {busy === `r${j.job}` ? "Voltando…" : "Tentar de novo"}
+                      </button>
+                    )}
+                    {j.error && <p className="w-full text-[12px] text-danger">{j.error}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card
+            title="Prontos para publicar"
+            right={<span className="text-fg-subtle">aprovados na Revisão</span>}
+          >
+            {d.ready.length === 0 ? (
+              <Empty>
+                Nenhum clipe aprovado esperando. Aprove na <a href="#/revisao" className="underline">Revisão</a>.
+              </Empty>
+            ) : (
+              <ul className="divide-y divide-line">
+                {d.ready.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
+                    {c.score != null && <Score value={c.score} />}
+                    <span className="min-w-0 flex-1 truncate font-medium">{c.title}</span>
+                    <span className="text-fg-subtle">{c.slug}</span>
+                    <button
+                      className={`${btn} bg-accent text-[#141414]`}
+                      disabled={busy !== null || !d.account.ready}
+                      title={d.account.ready ? undefined : "conecte o YouTube primeiro"}
+                      onClick={() => act(`p${c.id}`, `/api/clip/${c.id}/publish`)}
+                    >
+                      {busy === `p${c.id}` ? "Pondo na fila…" : d.auto.next_slot ? `Agendar ${when(d.auto.next_slot)}` : "Publicar"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card title="Publicados">
+            {d.published.length === 0 ? (
+              <Empty>Nada publicado ainda.</Empty>
+            ) : (
+              <ul className="divide-y divide-line">
+                {d.published.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <span className="min-w-0 flex-1 truncate">{c.title}</span>
+                    <span className="text-fg-subtle">{c.slug}</span>
+                    <time className="text-[12px] text-fg-muted">
+                      {c.scheduled_for && c.scheduled_for * 1000 > Date.now()
+                        ? `agendado ${when(c.scheduled_for)}`
+                        : when(c.at)}
+                    </time>
+                    {c.url && /^https:\/\//.test(c.url) && (
+                      <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-[12px] underline">
+                        abrir
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <p className="text-[12px] text-fg-subtle">
+            Publicar sozinho, horários, privacidade e tentativas ficam em{" "}
+            <a href="#/configuracoes" className="underline">
+              Configurações
+            </a>
+            .
+          </p>
+        </>
+      )}
+    </Page>
+  );
+}

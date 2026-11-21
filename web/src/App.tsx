@@ -4,7 +4,7 @@ import { AoVivo } from "./pages/AoVivo";
 import { Clipes } from "./pages/Clipes";
 import { Configuracoes } from "./pages/Configuracoes";
 import { Custos } from "./pages/Custos";
-import { EmBreve } from "./pages/EmBreve";
+import { Publicacao } from "./pages/Publicacao";
 import { Revisao } from "./pages/Revisao";
 
 const NAV = [
@@ -41,7 +41,7 @@ function Screen({ route }: { route: Route }) {
     case "revisao":
       return <Revisao />;
     case "publicacao":
-      return <EmBreve title="Publicação" what="Conta e cota do YouTube, publicar sozinho, horários e a fila." />;
+      return <Publicacao />;
     case "custos":
       return <Custos />;
     case "configuracoes":
