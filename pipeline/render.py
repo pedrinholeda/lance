@@ -503,6 +503,30 @@ def end_card_start(branding: dict[str, Any] | None, clip_len: float) -> float:
     return round(clip_len - length, 2)
 
 
+def _progress_bar(
+    cfg: dict[str, Any],
+    branding: dict[str, Any] | None,
+    clip_len: float,
+    vin: str,
+    vout: str,
+) -> str:
+    """Barra fina que enche ao longo do clipe: quem esta assistindo ve quanto falta.
+
+    Uma faixa da cor de destaque entra pela esquerda (overlay avalia o tempo a cada
+    frame; drawbox nao). render.progress_bar desliga; progress_bar_h e a altura.
+    """
+    if not cfg.get("progress_bar", True) or clip_len <= 0:
+        return f"[{vin}]null[{vout}]"
+    w = int(cfg["width"])
+    h = max(2, int(cfg.get("progress_bar_h", 12)))
+    color = str((branding or {}).get("accent") or "0xFFD400")
+    fps = int(cfg.get("fps", 30))
+    return (
+        f"color=c={color}:s={w}x{h}:r={fps}[pbar];"
+        f"[{vin}][pbar]overlay=x='-w+W*t/{clip_len:.3f}':y=H-h:shortest=1[{vout}]"
+    )
+
+
 def _video_fade(cfg: dict[str, Any], clip_len: float, vin: str, vout: str) -> str:
     """Escurece os ultimos instantes: o fim deixa de ser um corte seco."""
     d = min(float(cfg.get("fade_out_s", 0.35)), clip_len / 4)
@@ -626,7 +650,8 @@ def render_clip(
         show_after=show_after,
         end_card_at=end_card_start(branding, clip_len),
     )
-    filt += ";" + brand_filter + ";" + _video_fade(cfg, clip_len, "vb", "vout")
+    filt += ";" + brand_filter + ";" + _progress_bar(cfg, branding, clip_len, "vb", "vp")
+    filt += ";" + _video_fade(cfg, clip_len, "vp", "vout")
 
     target = cfg.get("loudness_lufs", -14)
     measured = (
