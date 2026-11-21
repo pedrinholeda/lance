@@ -82,10 +82,15 @@ def build_capture_cmd(
             spec = source.split("lavfi:", 1)[-1]
             cmd += (["-re"] if realtime else []) + ["-f", "lavfi", "-i", spec]
         else:
+            # arquivo toca uma vez (VOD baixado: o fim e o fim). "loop:arquivo" repete sem
+            # parar, para simular uma live num teste; antes repetia sempre e um VOD
+            # recomecava do zero, repetindo clipes e gasto de API.
+            loop = source.startswith("loop:")
+            path = source.split("loop:", 1)[-1]
             cmd += (["-re"] if realtime else []) + [
-                *(["-stream_loop", "-1"] if realtime else []),
+                *(["-stream_loop", "-1"] if loop else []),
                 "-i",
-                source,
+                path,
             ]
     else:
         if not url:

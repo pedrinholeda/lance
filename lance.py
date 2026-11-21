@@ -680,7 +680,11 @@ def main(argv: list[str] | None = None) -> int:
 
     p_run = sub.add_parser("run", help="roda o supervisor")
     p_run.add_argument("--only", default=None)
-    p_run.add_argument("--source", default=None, help="override: arquivo/lavfi no lugar do stream")
+    p_run.add_argument(
+        "--source",
+        default=None,
+        help="override: arquivo (toca uma vez e para), loop:arquivo (repete) ou lavfi",
+    )
     p_run.add_argument("--once", action="store_true", help="roda por um ciclo e sai")
     p_run.add_argument("--minutes", type=float, default=None, help="duracao maxima")
 
