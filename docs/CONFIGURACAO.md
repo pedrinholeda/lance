@@ -71,6 +71,13 @@ Limiares, vídeo, marca e publicação valem no próximo ciclo. Modelo de ASR ou
 | `classify.jev.min_score` | 5.5 | filtro do juiz barato, antes do LLM |
 | `live.max_catchup_s` | 180 | atraso máximo que um ciclo recupera (abaixo) |
 
+Com webcam, cada candidato ganha também o **movimento na câmera**: quanto o streamer se
+mexe em volta do pico, comparado com a janela (z robusto). Microfone e jogo chegam
+misturados numa trilha só, então pelo áudio a fala de um personagem parece reação; a
+webcam separa, porque o diálogo do jogo não mexe a câmera. O juiz recebe o número e uma
+dica ("se mexeu forte", "quase não se mexeu: áudio alto pode ser só o jogo"). Local,
+~2s de CPU por candidato, sem custo de API.
+
 O sinal de chat conta pessoas, não mensagens: cada espectador conta no máximo uma vez a
 cada 10s. Quem manda o mesmo emote vinte vezes vale uma reação (numa live do Kai Cenat,
 10% das mensagens eram repetição assim). O painel mostra quantas foram descartadas.

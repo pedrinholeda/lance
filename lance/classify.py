@@ -93,6 +93,21 @@ def extract_frames(
     return frames
 
 
+def cam_note(signals: dict[str, float]) -> str:
+    """', webcam 4.20 (o streamer se mexeu no pico)' quando ha medida da cam."""
+    if "cam" not in signals:
+        return ""
+    z = float(signals["cam"])
+    tip = (
+        "o streamer se mexeu forte no pico"
+        if z >= 3
+        else "o streamer quase nao se mexeu: audio alto pode ser so o jogo"
+        if z < 1
+        else "mexeu um pouco"
+    )
+    return f", webcam {z:.2f} ({tip})"
+
+
 def _user_prompt(
     transcript: dict[str, Any] | None,
     signals: dict[str, float],
@@ -112,6 +127,7 @@ def _user_prompt(
         f"Z-scores: audio {signals.get('loudness', 0):.2f}, "
         f"onset {signals.get('flux', 0):.2f}, chat {signals.get('chat', 0):.2f}"
         + (f", pico de chat em {chat_peak:.0f}s" if chat_peak else "")
+        + cam_note(signals)
         + "\n\nA transcricao vem do audio inteiro da live, entao mistura fala do streamer "
         "com dialogo de personagem, radio do jogo e musica. Fala de personagem do jogo "
         "NAO e reacao do streamer.\n"
@@ -148,7 +164,8 @@ def _jev_state(
     head = (
         f"Trecho de {duration:.0f}s de uma live ({game}). {context_line(context)} "
         f"Z-scores: audio {signals.get('loudness', 0):.2f}, "
-        f"onset {signals.get('flux', 0):.2f}, chat {signals.get('chat', 0):.2f}. "
+        f"onset {signals.get('flux', 0):.2f}, chat {signals.get('chat', 0):.2f}"
+        f"{cam_note(signals)}. "
         "A transcricao mistura fala do streamer com dialogo do jogo.\n"
         f"Transcricao:\n{body}"
     )
