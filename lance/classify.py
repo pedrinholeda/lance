@@ -369,7 +369,23 @@ def normalize_verdict(verdict: dict[str, Any]) -> dict[str, Any]:
     for key in ("start_s", "end_s"):
         if key in verdict:
             verdict[key] = _as_number(verdict[key])
+    verdict["parts"] = normalize_parts(verdict.get("parts"))
     return verdict
+
+
+PARTS = ("gancho", "momento", "visual", "energia", "ritmo")
+
+
+def normalize_parts(raw: Any) -> dict[str, float]:
+    """Nota de cada parte (0 a 10); o que veio errado do modelo fica de fora."""
+    if not isinstance(raw, dict):
+        return {}
+    out = {}
+    for key in PARTS:
+        value = _as_number(raw.get(key))
+        if value is not None:
+            out[key] = round(max(0.0, min(10.0, value)), 1)
+    return out
 
 
 def choose_bounds(

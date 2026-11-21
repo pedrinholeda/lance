@@ -33,9 +33,17 @@ Voce tambem escolhe o enquadramento vertical:
   (jogada + reacao). E o padrao seguro.
 - "game": so gameplay, sem facecam. Use quando o rosto nao reage ou nao acrescenta.
 
+Em "parts", a nota separada de cada coisa (o score e o geral):
+- gancho: os 2 primeiros segundos seguram quem esta rolando o feed?
+- momento: o que acontece vale um corte (evento, jogada, frase)?
+- visual: da para ver na tela o que causou a reacao?
+- energia: a reacao do streamer e forte e genuina?
+- ritmo: o corte anda sem enrolacao, setup e payoff no tamanho certo?
+
 Responda SOMENTE JSON valido:
 {
   "score": 0-10,
+  "parts": {"gancho": 0-10, "momento": 0-10, "visual": 0-10, "energia": 0-10, "ritmo": 0-10},
   "keep": true|false,
   "start_s": numero relativo ao inicio da janela,
   "end_s": numero relativo ao inicio da janela,

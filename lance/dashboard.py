@@ -73,6 +73,7 @@ def _clip_row(row: Any, db: DB) -> dict[str, Any]:
         "caption": row["caption"],
         "hashtags": row["hashtags"],
         "layout": meta.get("layout") or "game",
+        "parts": meta.get("parts") or {},
         "created_at": row["created_at"],
         "when": time.strftime("%H:%M:%S", time.localtime(row["created_at"])),
         "video_url": f"/media/{row['id']}.mp4?v={rev}" if has_file else None,

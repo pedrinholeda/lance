@@ -156,3 +156,14 @@ def test_frames_nao_saem_da_janela_e_sem_pico_ficam_espalhados():
     assert max(near_end) <= 159.9 and min(near_end) >= 100.0
     spread = frame_times(0.0, 60.0, 3)
     assert spread == pytest.approx([9.0, 30.0, 51.0])
+
+
+def test_nota_por_parte_validada():
+    from lance.classify import normalize_verdict
+
+    out = normalize_verdict(
+        {"score": 8, "parts": {"gancho": "9", "momento": 7.5, "visual": 14, "energia": "x"}}
+    )
+    assert out["parts"] == {"gancho": 9.0, "momento": 7.5, "visual": 10.0}
+    assert normalize_verdict({"score": 8})["parts"] == {}
+    assert normalize_verdict({"score": 8, "parts": "lixo"})["parts"] == {}

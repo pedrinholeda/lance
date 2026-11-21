@@ -588,6 +588,8 @@ def process_cycle(
                 "provider": verdict.get("_provider") or verdict.get("provider"),
                 "model": verdict.get("_model"),
                 "peak_s": peak_s,
+                # nota por parte (gancho, momento, visual, energia, ritmo), mesma chamada
+                "parts": verdict.get("parts") or {},
                 "window_s": round(dur, 1),
                 "layout": layout,
                 "facecam": {

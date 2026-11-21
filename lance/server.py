@@ -44,6 +44,10 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)
 .stream .opt:hover{border-color:#4a515f;color:var(--fg)}
 .stream .rm{background:none;border:1px solid var(--line);color:#6b7280;border-radius:7px;padding:4px 9px;cursor:pointer;font-size:12px}
 .stream .rm:hover{border-color:rgba(255,92,92,.5);color:var(--bad)}
+.clip .parts{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.clip .parts span{font-size:10px;padding:2px 6px;border-radius:6px;background:#1b1e25;color:var(--dim)}
+.clip .parts .hi{color:var(--ok)}
+.clip .parts .lo{color:var(--bad)}
 .clip .del{display:block;width:100%;margin-top:6px;padding:6px 0;border-radius:7px;border:1px solid #2f3540;background:none;color:#6b7280;font-size:11px;cursor:pointer}
 .clip .del:hover{border-color:rgba(255,92,92,.5);color:var(--bad)}
 #opts{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--fg);width:min(92vw,380px)}
@@ -260,6 +264,12 @@ function render(d){
     return '<div><time>'+l.time+'</time><span class="'+cls+'">'+esc(l.slug||'')+' '+esc(l.msg)+'</span></div>';
   }).join('') : '<div class="empty">—</div>';
 }
+// nota por parte: mostra onde o clipe e forte e onde e fraco
+function partsLine(p){
+  const names=[['gancho','gancho'],['momento','momento'],['visual','visual'],['energia','energia'],['ritmo','ritmo']];
+  const items=names.filter(([k])=>p&&p[k]!=null).map(([k,l])=>'<span class="'+(p[k]>=7?'hi':(p[k]<5?'lo':''))+'">'+l+' '+p[k]+'</span>');
+  return items.length? '<div class="parts">'+items.join('')+'</div>' : '';
+}
 function drawClips(clips){
   document.getElementById('clips').innerHTML = clips.length? clips.map(c=>{
     const thumb=c.has_thumb? '<img loading="lazy" src="'+c.thumb_url+'" alt="">':'<div class="nocap">sem preview</div>';
@@ -270,6 +280,7 @@ function drawClips(clips){
       '<span class="badge size">'+c.size_mb+'MB</span></div></div>'+
       '<div class="body"><div class="t">'+esc(c.title||'—')+'</div>'+
       '<div class="h">'+esc(c.hook||'')+'</div>'+
+      partsLine(c.parts)+
       '<div class="c">'+esc(c.caption||'')+'</div>'+
       '<div class="tags">'+esc(c.hashtags||'')+'</div>'+
       '<div class="foot"><span>'+esc(c.when)+'</span><span>#'+c.id+'</span></div>'+

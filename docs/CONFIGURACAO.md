@@ -118,6 +118,12 @@ live precisa entender o clipe sozinho. Depois o código ancora os limites:
 Se o modelo não devolver limites (juiz Jev sozinho, ou o LLM fora do ar), o corte vai de
 `pre_roll_s` (15s) antes a `post_roll_s` (20s) depois do pico, com os mesmos três ajustes.
 
+Além da nota geral, o modelo dá uma nota para cada parte: **gancho** (os 2 primeiros
+segundos seguram?), **momento** (vale um corte?), **visual** (dá para ver a causa?),
+**energia** (a reação é forte?) e **ritmo** (sem enrolação?). Vem na mesma chamada, sem
+custo extra que se veja, e aparece no cartão do clipe (verde de 7 para cima, vermelho
+abaixo de 5): mostra por que o clipe ganhou aquela nota.
+
 A resposta do modelo é conferida antes de usar: `"keep": "false"` em texto vale como
 reprovado, nota com vírgula (`"8,5"`) é lida como número, nota fora de 0 a 10 é limitada, e
 o que não dá para ler vira reprovado em vez de derrubar o ciclo.
