@@ -803,6 +803,15 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(200, body, "application/json; charset=utf-8")
                 return
 
+            if path == "/api/publish":
+                from pipeline.config import Config
+
+                from .publish_report import report as publish_report
+
+                body = json.dumps(publish_report(Config.load(), db)).encode("utf-8")
+                self._send(200, body, "application/json; charset=utf-8")
+                return
+
             if path == "/api/events":
                 self._serve_events()
                 return
@@ -879,6 +888,24 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                         json.dumps({"error": str(exc)}).encode(),
                         "application/json; charset=utf-8",
                     )
+                return
+
+            mjob = re.match(r"^/api/publish/job/(\d+)/(cancel|retry)$", path)
+            if mjob:
+                job_id, action = int(mjob.group(1)), mjob.group(2)
+                clip = db.cancel_job(job_id) if action == "cancel" else db.retry_job(job_id)
+                out = {"ok": clip is not None, "clip": clip}
+                if clip is None:
+                    out["error"] = (
+                        "envio ja comecou ou nao existe"
+                        if action == "cancel"
+                        else "envio nao falhou"
+                    )
+                self._send(
+                    200 if clip else 409,
+                    json.dumps(out).encode(),
+                    "application/json; charset=utf-8",
+                )
                 return
 
             mtpl = re.match(r"^/api/templates/([^/]+)$", path)

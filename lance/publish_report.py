@@ -1,0 +1,131 @@
+"""O que a tela Publicacao mostra: conta, cota do dia, fila, prontos e publicados.
+
+So le o banco e o status do token; nada aqui chama a API do YouTube.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from datetime import datetime
+from typing import Any
+
+from . import publish_youtube as yt
+from .db import DB
+from .publish import _data, next_slot
+
+# cota padrao de um projeto no Google Cloud: 10.000 unidades/dia, cada envio custa 1.600
+DAILY_QUOTA_UNITS = 10_000
+UPLOAD_UNITS = 1_600
+
+
+def _start_of_day(now: float) -> float:
+    return (
+        datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    )
+
+
+def _published(raw: str | None) -> dict[str, Any] | None:
+    if not raw:
+        return None
+    try:
+        out = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+    return out if isinstance(out, dict) else None
+
+
+def _clip(row: Any) -> dict[str, Any]:
+    return {
+        "id": row["id"],
+        "slug": row["slug"],
+        "title": row["title"] or row["hook"] or f"clipe {row['id']}",
+        "hook": row["hook"],
+        "score": row["score"],
+        "created_at": row["created_at"],
+        "has_file": bool(row["path"]),
+    }
+
+
+def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
+    now = now or time.time()
+    data = _data(cfg)
+    pub = data.get("publish") or {}
+    conn = db.conn()
+    today = _start_of_day(now)
+
+    jobs = conn.execute(
+        "SELECT q.*, c.title, c.hook, c.score, c.path, c.created_at AS clip_created, s.slug"
+        " FROM publish_queue q JOIN clips c ON c.id = q.clip_id"
+        " LEFT JOIN streams s ON s.id = c.stream_id"
+        " WHERE q.state IN ('queued','uploading')"
+        " OR (q.state = 'failed' AND q.created_at >= ?)"
+        " ORDER BY CASE q.state WHEN 'uploading' THEN 0 WHEN 'queued' THEN 1 ELSE 2 END,"
+        " COALESCE(q.publish_at, q.next_try)",
+        (now - 7 * 86400,),
+    ).fetchall()
+    queue = [
+        {
+            "job": j["id"],
+            "clip": j["clip_id"],
+            "slug": j["slug"],
+            "title": j["title"] or j["hook"] or f"clipe {j['clip_id']}",
+            "score": j["score"],
+            "state": j["state"],
+            "attempts": j["attempts"],
+            "next_try": j["next_try"],
+            "publish_at": j["publish_at"],
+            "privacy": j["privacy"],
+            "error": j["error"],
+        }
+        for j in jobs
+    ]
+    # o que falhou aparece so na fila, com "tentar de novo"; nao duplica nos prontos
+    in_queue = {q["clip"] for q in queue}
+
+    rows = conn.execute(
+        "SELECT c.*, s.slug FROM clips c LEFT JOIN streams s ON s.id = c.stream_id"
+        " WHERE c.review = 'approved' AND c.path IS NOT NULL"
+        " ORDER BY c.created_at DESC LIMIT 100"
+    ).fetchall()
+    ready = []
+    for r in rows:
+        state = (_published(r["published"]) or {}).get("state")
+        if r["id"] in in_queue or state in ("done", "queued", "uploading"):
+            continue
+        ready.append(_clip(r))
+
+    done_rows = conn.execute(
+        "SELECT c.*, s.slug FROM clips c LEFT JOIN streams s ON s.id = c.stream_id"
+        " WHERE c.published IS NOT NULL AND json_extract(c.published,'$.state') = 'done'"
+        " ORDER BY json_extract(c.published,'$.at') DESC LIMIT 30"
+    ).fetchall()
+    published = []
+    used_today = 0
+    for r in done_rows:
+        p = _published(r["published"]) or {}
+        at = float(p.get("at") or 0)
+        if at >= today:
+            used_today += 1
+        published.append(
+            {**_clip(r), "url": p.get("url"), "at": at, "scheduled_for": p.get("scheduled_for")}
+        )
+
+    hours = sorted({int(h) for h in pub.get("schedule_hours") or [] if 0 <= int(h) <= 23})
+    return {
+        "account": yt.status() | {"token_path": None, "client_secret_path": None},
+        "auto": {
+            "on": bool(pub.get("auto")),
+            "min_score": float(pub.get("auto_min_score") or 0),
+            "privacy": str(pub.get("privacy") or "unlisted"),
+            "hours": hours,
+            "next_slot": next_slot(data, now),
+        },
+        "quota": {
+            "used_today": used_today,
+            "limit": DAILY_QUOTA_UNITS // UPLOAD_UNITS,
+        },
+        "queue": queue,
+        "ready": ready,
+        "published": published,
+    }
