@@ -564,8 +564,18 @@ def cmd_edit(cfg: Config, args: argparse.Namespace) -> int:
         changes["show_cta"] = True
     if args.sem_chamada:
         changes["show_cta"] = False
+    if args.posicao is not None:
+        changes["cta_position"] = args.posicao
+    if args.frase_final is not None:
+        changes["end_text"] = args.frase_final
+        changes["show_end"] = True
+    if args.sem_frase_final:
+        changes["show_end"] = False
     if not changes:
-        print("nada para mudar: use --gancho, --sem-gancho, --chamada ou --sem-chamada")
+        print(
+            "nada para mudar: use --gancho, --chamada, --posicao, --frase-final "
+            "(ou --sem-gancho, --sem-chamada, --sem-frase-final)"
+        )
         return 2
     try:
         out = rerender(db_for(cfg), args.clip, changes)
@@ -707,6 +717,14 @@ def main(argv: list[str] | None = None) -> int:
     p_edit.add_argument("--com-gancho", action="store_true", help="volta a mostrar o gancho")
     p_edit.add_argument("--chamada", default=None, help='texto da chamada, ex.: "segue ai"')
     p_edit.add_argument("--sem-chamada", action="store_true", help="tira a chamada")
+    p_edit.add_argument(
+        "--posicao",
+        choices=["auto", "top", "middle", "bottom"],
+        default=None,
+        help="onde fica a chamada: auto, top (em cima), middle (meio), bottom (embaixo)",
+    )
+    p_edit.add_argument("--frase-final", default=None, help="frase do cartao final")
+    p_edit.add_argument("--sem-frase-final", action="store_true", help="tira o cartao final")
 
     p_purge = sub.add_parser("purge", help="apaga clipes antigos e limpa o banco")
     p_purge.add_argument("--dry-run", action="store_true", help="so mostra o que sairia")
