@@ -41,3 +41,38 @@ def test_mensagem_do_chat_conta_sem_derrubar_a_conexao():
     irc.run()
     assert irc.total == 2
     assert irc.last_error == "ConnectionError: conexao fechada pelo servidor"
+
+
+def _msg(user, text):
+    return f":{user}!{user}@{user}.tmi.twitch.tv PRIVMSG #canal :{text}"
+
+
+def test_mesmo_espectador_repetindo_conta_uma_vez():
+    irc = TwitchIRC("canal", threading.Event())
+    for _ in range(20):
+        irc._on_line(_msg("spammer", "KEKW KEKW"))
+    irc._on_line(_msg("outra", "KEKW"))
+    irc._on_line(_msg("mais_uma", "kkkkk"))
+    assert irc.total == 3  # spammer conta 1, mais duas pessoas
+    assert irc.flood_dropped == 19
+
+
+def test_espectador_volta_a_contar_depois_do_intervalo(monkeypatch):
+    import lance.twitch_irc as mod
+
+    clock = [1000.0]
+    monkeypatch.setattr(mod.time, "time", lambda: clock[0])
+    irc = TwitchIRC("canal", threading.Event())
+    irc._on_line(_msg("ana", "oi"))
+    clock[0] += 5
+    irc._on_line(_msg("ana", "oi"))
+    clock[0] += 6  # 11s depois da primeira
+    irc._on_line(_msg("ana", "oi"))
+    assert irc.total == 2
+
+
+def test_usuario_com_tags_ircv3():
+    from lance.twitch_irc import _user_of
+
+    assert _user_of("@badge-info=;color=#FF0000 :Fulano!fulano@fulano.tmi.twitch.tv") == "fulano"
+    assert _user_of(":tmi.twitch.tv") is None

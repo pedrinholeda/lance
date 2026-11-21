@@ -120,6 +120,7 @@ function buildForm(){
     {p:'render.hook_caption',l:'mostrar gancho',t:'bool'},
     {p:'render.hook_s',l:'gancho: segundos na tela',t:'num',step:0.5,min:1,max:15},
     {p:'render.caption_censor',l:'censurar palavrão na legenda',t:'bool'},
+    {p:'render.progress_bar',l:'barra de progresso embaixo',t:'bool'},
     {p:'render.burn_subs',l:'queimar legenda',t:'bool'},
   ]);
   sec('Marca', [

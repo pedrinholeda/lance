@@ -71,6 +71,10 @@ Limiares, vídeo, marca e publicação valem no próximo ciclo. Modelo de ASR ou
 | `classify.jev.min_score` | 5.5 | filtro do juiz barato, antes do LLM |
 | `live.max_catchup_s` | 180 | atraso máximo que um ciclo recupera (abaixo) |
 
+O sinal de chat conta pessoas, não mensagens: cada espectador conta no máximo uma vez a
+cada 10s. Quem manda o mesmo emote vinte vezes vale uma reação (numa live do Kai Cenat,
+10% das mensagens eram repetição assim). O painel mostra quantas foram descartadas.
+
 **Ciclo lento não perde pico.** Cada ciclo procura picos a partir de onde o anterior
 parou, não numa faixa fixa. Se transcrição, LLM e render demorarem, a janela seguinte cresce
 para cobrir o buraco, até `live.max_catchup_s`. Atraso maior que isso, como uma live que
@@ -94,7 +98,8 @@ Ajuste fino para lançamento grande (o README original foi escrito pensando no G
 ## Duração do corte
 
 O corte **não é fixo**. Para cada candidato, o modelo recebe uma janela de contexto
-(`context_pre_s` 35s antes + `context_post_s` 25s depois do pico), vê a transcrição e
+(`context_pre_s` 35s antes + `context_post_s` 25s depois do pico), vê três frames em volta
+do pico (3s antes, no pico e 2,5s depois: a causa, o momento e a reação), a transcrição e
 devolve `start_s`/`end_s` do trecho que vale a pena. O prompt pede o **setup** (o que o
 streamer fazia, o que causou a reação) e o **payoff** (a reação inteira): quem não viu a
 live precisa entender o clipe sozinho. Depois o código ancora os limites:
@@ -251,6 +256,7 @@ O clipe não acaba mais num corte seco:
 | `render.audio_fade_out_s` | 0.6 | o áudio abaixa no fim; no começo entra em 0,1s, sem estalo |
 | `render.loudness_lufs` | -14 | volume do clipe no padrão de Shorts, TikTok e Reels; duas passadas (mede e corrige), pico até −1,5 dB. `null` desliga |
 | `render.hook_s` | 6 | quanto tempo o gancho fica na tela (1 a 15s); a chamada do topo entra logo depois. Também em Configurações |
+| `render.progress_bar` | true | barra fina embaixo, na cor de destaque, que enche ao longo do clipe (`progress_bar_h`: 12 px). Também em Configurações |
 | `branding.end_card` | true | nos últimos segundos o vídeo escurece e a chamada aparece grande no meio, com o @ embaixo |
 | `branding.end_card_s` | 1.8 | quanto tempo o cartão fica |
 | `branding.end_card_text` | vazio | frase do cartão; vazio usa a chamada. Trocar a chamada não muda esta |
@@ -272,12 +278,17 @@ python lance.py editar 15 --chamada "segue aí"   # liga e troca o texto
 python lance.py editar 15 --sem-chamada          # tira
 python lance.py editar 15 --sem-gancho
 python lance.py editar 15 --posicao middle --frase-final "valeu, até a próxima"
+python lance.py editar 15 --corrigir "luca=lucia"
 ```
 
 No painel, o botão **editar frases** abre no próprio cartão do clipe os campos do gancho e
 da chamada, cada um com um botão de mostrar ou esconder; **salvar e refazer** gera o vídeo de
 novo e atualiza a miniatura. No mesmo editor dá para escolher onde fica a chamada e a
-frase do final, separada da chamada. A chamada escondida continua guardada, para ligar de novo sem
+frase do final, separada da chamada.
+
+O ASR às vezes erra um nome ou uma gíria ("Luca" no lugar de "Lucia"). No campo **corrigir
+legenda** do editor, uma correção por linha (`luca = lucia`): a palavra troca em todo o
+clipe, mantendo pontuação, maiúscula e o tempo do karaokê. A chamada escondida continua guardada, para ligar de novo sem
 digitar.
 Clipe já publicado não é editado. A fonte ocupa ~1 MB por segundo de clipe e sai junto
 com ele na limpeza automática. `render.keep_source: false` desliga, e aí não há edição.

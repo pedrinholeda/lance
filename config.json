@@ -159,7 +159,9 @@
     "caption_one_language": true,
     "loudness_lufs": -14,
     "caption_censor": true,
-    "hook_s": 6.0
+    "hook_s": 6.0,
+    "progress_bar": true,
+    "progress_bar_h": 12
   },
   "publish": {
     "auto": false,

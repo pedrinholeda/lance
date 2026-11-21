@@ -85,8 +85,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [ ] Energia na faixa de voz + detector de fala local (separar reação de som do jogo)
 - [ ] Chat: pessoas únicas, reações BR/Twitch, compensação de atraso
 - [ ] Clipes criados por espectadores na Twitch como sinal forte
-- [ ] Chat com anti-flood: "todo mundo manda W" e um só espectador repetindo não contam
-      (ClipMint, HotClip)
+- [x] Chat com anti-flood: um só espectador repetindo conta uma vez a cada 10s (HotClip)
+- [ ] Chat: onda pedida pelo streamer ("todo mundo manda W") não conta como reação (ClipMint)
 - [ ] Formato "silêncio → explosão" do áudio como sinal (Clips Kitty)
 
 ## Fase 4 — clipe melhor
@@ -99,7 +99,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       chamada nos últimos segundos
 - [x] Editor de gancho e chamada no cartão do clipe, no lugar das janelas do navegador
 - [x] Título, gancho e texto do post no idioma da legenda (português, inglês ou espanhol)
-- [ ] Frames em volta do pico para o juiz, não espaçados uniformes
+- [x] Frames em volta do pico para o juiz, não espaçados uniformes
 - [x] `loudnorm` no áudio em −14 LUFS, o padrão de Shorts e TikTok (artbyjazi/autoclip)
 - [ ] Gancho desde o primeiro frame
 - [ ] Revisão da legenda pelo LLM só nos aprovados
@@ -110,7 +110,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [ ] Cortar silêncio e "é..." mantendo tiro, explosão e a pausa antes do payoff (ClipMint)
 - [x] Censurar palavrão na legenda queimada, com o áudio igual, para a plataforma não
       limitar o clipe (GTA-Auto-Clipper)
-- [ ] Corrigir uma palavra errada da legenda no editor do clipe (ClipMint)
+- [x] Corrigir uma palavra errada da legenda no editor do clipe (ClipMint)
 - [ ] Duração por live: curto, padrão, longo (HotClip)
 - [ ] Juntar clipes que se sobrepõem mais de 50% e ficar com o de maior nota
       (AI-Youtube-Shorts-Generator)
@@ -156,7 +156,7 @@ O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que ex
 - [ ] Gancho em caixa ou faixa
 - [x] Posição da chamada (auto, em cima, meio, embaixo) e frase do cartão final separada
       da chamada, no template e no editor do clipe
-- [ ] Barra de progresso e chamada só no fim do clipe
+- [x] Barra de progresso; chamada só no fim já dá com `cta_position` e o cartão final
 - [ ] Template inicial: empilhado 40%, legenda na divisão, gancho por 3s, barra de progresso
 - [ ] Compilado "melhores da live" com os clipes do dia (Clips Kitty)
 - [ ] Dublagem da fala traduzida com voz local (Clips Kitty); hoje só a legenda é traduzida

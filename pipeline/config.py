@@ -95,6 +95,9 @@ DEFAULTS: dict[str, Any] = {
         "loudness_lufs": -14,
         # quanto tempo o gancho fica na tela (s); a chamada do topo entra depois dele
         "hook_s": 6.0,
+        # barra fina embaixo que enche ao longo do clipe
+        "progress_bar": True,
+        "progress_bar_h": 12,
         "width": 1080,
         "height": 1920,
         "fps": 30,

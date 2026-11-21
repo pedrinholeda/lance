@@ -136,3 +136,13 @@ def test_duracao_do_gancho_configuravel():
     assert "0:00:03.00,Hook" in build_ass(None, "OLHA ISSO", 20.0, cfg)
     assert _brand_placement(cfg, "stack", {"x": 1}, "OLHA ISSO", 20.0) == ("top", 3.2)
     assert hook_s({}) == 6.0 and hook_s({"hook_s": 99}) == 15.0 and hook_s({"hook_s": "x"}) == 6.0
+
+
+def test_barra_de_progresso_enche_ao_longo_do_clipe():
+    from pipeline.render import _progress_bar
+
+    cfg = {"width": 1080, "fps": 30}
+    out = _progress_bar(cfg, {"accent": "0x00FF00"}, 20.0, "vb", "vp")
+    assert "color=c=0x00FF00:s=1080x12:r=30" in out
+    assert "overlay=x='-w+W*t/20.000':y=H-h" in out
+    assert _progress_bar({**cfg, "progress_bar": False}, None, 20.0, "vb", "vp") == "[vb]null[vp]"

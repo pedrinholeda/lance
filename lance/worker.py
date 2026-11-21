@@ -380,6 +380,7 @@ def process_cycle(
                 ctx_len,
                 work_dir / "frames",
                 count=int(cls_cfg.get("frames", 3)),
+                peak_s=peak_s,
             )
 
         signals = {k: float(series[k][int(peak_s)]) for k in ("loudness", "flux", "chat")}
