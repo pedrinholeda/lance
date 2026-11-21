@@ -30,7 +30,7 @@ from .capture import (
 )
 from .chatlive import LiveChat
 from .db import DB
-from .facecam import FacecamCache, detect_in_range
+from .facecam import FacecamCache, detect_in_range, keep_box
 from .facecam import confirm as confirm_face
 from .llm import LLMRouter
 from .ring import RingBuffer
@@ -455,6 +455,8 @@ def process_cycle(
                 if clip_face is None:
                     fresh = detect_in_range(window, clip_start, clip_len)
                     if fresh:
+                        # so o rosto: no mesmo lugar, fica a caixa da camera que ja tinhamos
+                        fresh = keep_box(fresh, face)
                         _log(db, slug, "info", "facecam mudou de lugar -> usando a nova posicao")
                         clip_face = fresh
                         if face_cache is not None:
