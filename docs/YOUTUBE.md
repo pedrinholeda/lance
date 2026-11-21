@@ -85,6 +85,12 @@ python lance.py queue            # o que está na fila
 python lance.py queue --drain    # processa os vencidos agora
 ```
 
+No painel novo, a tela **Publicação** (`/app/#/publicacao`) mostra a fila: dá para
+cancelar um envio que ainda não começou e devolver para a fila um que desistiu (as
+tentativas zeram). Ela também lista os aprovados na Revisão que ainda não foram
+publicados e conta os envios do dia contra a cota padrão do Google (10.000 unidades,
+1.600 por envio: uns 6 por dia).
+
 ## Numa VPS / Docker
 
 O token fica em `work/`, que é volume do container. **Autorizar na sua máquina basta**:

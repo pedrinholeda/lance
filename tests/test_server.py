@@ -417,3 +417,21 @@ def test_rota_de_custos(panel, db):
     status, body, _ = panel["request"]("GET", "/api/costs?days=3")
     out = json.loads(body)
     assert status == 200 and out["days"] == 3 and out["today_usd"] == 0.02
+
+
+def test_rota_de_publicacao_e_cancelar(panel, db, stream_id):
+    clip = db.add_clip(stream_id, score=8.0, path="a.mp4", review="approved")
+    job = db.enqueue_publish(clip)
+    status, body, _ = panel["request"]("GET", "/api/publish")
+    out = json.loads(body)
+    assert status == 200 and out["queue"][0]["job"] == job
+
+    status, body, _ = panel["request"]("POST", f"/api/publish/job/{job}/cancel", {}, JSON)
+    assert status == 200 and json.loads(body)["clip"] == clip
+    status, body, _ = panel["request"]("POST", f"/api/publish/job/{job}/cancel", {}, JSON)
+    assert status == 409
+    # de outro site, nao
+    status, _, _ = panel["request"](
+        "POST", f"/api/publish/job/{job}/retry", {}, {**JSON, "Origin": "https://mal.example"}
+    )
+    assert status == 403

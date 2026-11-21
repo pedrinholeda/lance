@@ -295,6 +295,43 @@ class DB:
                 (state, error, next_try, job_id),
             )
 
+    def cancel_job(self, job_id: int) -> int | None:
+        """Tira da fila um envio que ainda nao comecou. Devolve o clipe, ou None.
+
+        So 'queued': o supervisor marca 'uploading' com o mesmo guarda, entao um envio ja
+        comecado nunca e cancelado pela metade.
+        """
+        c = self.conn()
+        row = c.execute(
+            "SELECT clip_id FROM publish_queue WHERE id=? AND state='queued'", (job_id,)
+        ).fetchone()
+        if not row:
+            return None
+        cur = c.execute(
+            "UPDATE publish_queue SET state='canceled' WHERE id=? AND state='queued'", (job_id,)
+        )
+        if cur.rowcount == 0:
+            return None
+        c.execute("UPDATE clips SET published=NULL WHERE id=?", (row["clip_id"],))
+        return int(row["clip_id"])
+
+    def retry_job(self, job_id: int) -> int | None:
+        """Devolve para a fila um envio que desistiu, com as tentativas zeradas."""
+        c = self.conn()
+        row = c.execute(
+            "SELECT clip_id FROM publish_queue WHERE id=? AND state='failed'", (job_id,)
+        ).fetchone()
+        if not row:
+            return None
+        c.execute(
+            "UPDATE publish_queue SET state='queued', attempts=0, next_try=?, error=NULL"
+            " WHERE id=? AND state='failed'",
+            (time.time(), job_id),
+        )
+        state = {"state": "queued", "job": job_id, "at": time.time()}
+        c.execute("UPDATE clips SET published=? WHERE id=?", (json.dumps(state), row["clip_id"]))
+        return int(row["clip_id"])
+
     def pending_publishes(self) -> int:
         row = (
             self.conn()
@@ -409,7 +446,11 @@ class DB:
             "SELECT slug, status, spoken_lang, caption_lang, template FROM streams ORDER BY id"
         ).fetchall()
         log = c.execute("SELECT COALESCE(MAX(id), 0) m FROM log").fetchone()["m"]
+        jobs = c.execute(
+            "SELECT id, state, attempts FROM publish_queue ORDER BY id DESC LIMIT 60"
+        ).fetchall()
         return {
+            "publish": str(hash(tuple(map(tuple, jobs)))),
             "candidates": str(cand),
             "clips": f"{clips['n']}:{clips['m']}:{clips['p']}:{hash(tuple(map(tuple, recent)))}",
             "streams": str(hash(tuple(map(tuple, streams)))),
