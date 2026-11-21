@@ -571,9 +571,15 @@ def cmd_edit(cfg: Config, args: argparse.Namespace) -> int:
         changes["show_end"] = True
     if args.sem_frase_final:
         changes["show_end"] = False
+    if args.corrigir:
+        pairs = [item.split("=", 1) for item in args.corrigir]
+        if any(len(pair) != 2 for pair in pairs):
+            print('erro: use --corrigir "errada=certa"')
+            return 2
+        changes["fixes"] = pairs
     if not changes:
         print(
-            "nada para mudar: use --gancho, --chamada, --posicao, --frase-final "
+            "nada para mudar: use --gancho, --chamada, --posicao, --frase-final, --corrigir "
             "(ou --sem-gancho, --sem-chamada, --sem-frase-final)"
         )
         return 2
@@ -729,6 +735,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_edit.add_argument("--frase-final", default=None, help="frase do cartao final")
     p_edit.add_argument("--sem-frase-final", action="store_true", help="tira o cartao final")
+    p_edit.add_argument(
+        "--corrigir",
+        action="append",
+        default=[],
+        help='corrige palavra da legenda: --corrigir "luca=lucia" (pode repetir)',
+    )
 
     p_purge = sub.add_parser("purge", help="apaga clipes antigos e limpa o banco")
     p_purge.add_argument("--dry-run", action="store_true", help="so mostra o que sairia")

@@ -110,7 +110,7 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [ ] Cortar silêncio e "é..." mantendo tiro, explosão e a pausa antes do payoff (ClipMint)
 - [x] Censurar palavrão na legenda queimada, com o áudio igual, para a plataforma não
       limitar o clipe (GTA-Auto-Clipper)
-- [ ] Corrigir uma palavra errada da legenda no editor do clipe (ClipMint)
+- [x] Corrigir uma palavra errada da legenda no editor do clipe (ClipMint)
 - [ ] Duração por live: curto, padrão, longo (HotClip)
 - [ ] Juntar clipes que se sobrepõem mais de 50% e ficar com o de maior nota
       (AI-Youtube-Shorts-Generator)
