@@ -1,4 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+
+// com o tempo real ligado, recarregar por tempo vira so reserva
+let liveOnline = false;
+const every = () => (liveOnline ? 30000 : 3000);
 
 export type Stream = {
   slug: string;
@@ -97,15 +102,41 @@ export async function postJson(url: string, body: unknown): Promise<{ ok: boolea
   }
 }
 
-// tempo real por SSE vem depois (roadmap); por enquanto, um estado a cada 3s
+// tempo real: /api/events avisa o que mudou e so aquilo e recarregado
+export function useLiveEvents(): boolean {
+  const qc = useQueryClient();
+  const [online, setOnline] = useState(false);
+  useEffect(() => {
+    const es = new EventSource("/api/events");
+    es.addEventListener("hello", () => {
+      liveOnline = true;
+      setOnline(true);
+    });
+    es.addEventListener("change", (e) => {
+      const kinds: string[] = JSON.parse((e as MessageEvent).data || "{}").kinds || [];
+      if (kinds.some((k) => k !== "candidates")) qc.invalidateQueries({ queryKey: ["state"] });
+      if (kinds.includes("candidates")) qc.invalidateQueries({ queryKey: ["candidates"] });
+    });
+    es.onerror = () => {
+      liveOnline = false;
+      setOnline(false);
+    };
+    return () => {
+      liveOnline = false;
+      es.close();
+    };
+  }, [qc]);
+  return online;
+}
+
 export function useLanceState() {
-  return useQuery({ queryKey: ["state"], queryFn: () => getJson<State>("/api/state"), refetchInterval: 3000 });
+  return useQuery({ queryKey: ["state"], queryFn: () => getJson<State>("/api/state"), refetchInterval: every });
 }
 
 export function useCandidates(limit = 60) {
   return useQuery({
     queryKey: ["candidates", limit],
     queryFn: () => getJson<{ candidates: Candidate[] }>(`/api/candidates?limit=${limit}`),
-    refetchInterval: 3000,
+    refetchInterval: every,
   });
 }

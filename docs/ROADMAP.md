@@ -133,7 +133,8 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 
 - [x] Protótipo navegável das 8 telas e `docs/DESIGN.md`
 - [x] Backend: candidatos em tabela própria (hoje o painel lê do texto do log)
-- [ ] Backend: série do sinal por live e eventos por SSE
+- [x] Backend: eventos por SSE (`/api/events`), o painel novo atualiza na hora
+- [ ] Backend: série do sinal por live (o medidor do Ao vivo)
 - [x] Editar gancho e chamada de um clipe pronto com re-render (`lance.py editar`, botão no
       painel atual), a partir da fonte limpa guardada ao lado do clipe
 - [x] Apagar um clipe e tirar uma live da lista pelo painel (e por `apagar` e `remover`)

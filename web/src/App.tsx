@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLanceState } from "./api";
+import { useLanceState, useLiveEvents } from "./api";
 import { AoVivo } from "./pages/AoVivo";
 import { Clipes } from "./pages/Clipes";
 import { EmBreve } from "./pages/EmBreve";
@@ -50,6 +50,7 @@ function Screen({ route }: { route: Route }) {
 export function App() {
   const route = useRoute();
   const state = useLanceState();
+  const realtime = useLiveEvents();
   const live = state.data?.streams.filter((s) => s.live).length ?? 0;
   const pending = state.data?.review_pending ?? 0;
 
@@ -80,7 +81,8 @@ export function App() {
           ))}
         </ul>
         <div className="mt-auto hidden border-t border-line px-4 py-3 text-[12px] text-fg-subtle md:block">
-          {state.isError ? "servidor fora" : `${live} no ar`} ·{" "}
+          <span className={`mr-1 inline-block size-1.5 rounded-full ${realtime ? "bg-live" : "bg-warn"}`} />
+          {state.isError ? "servidor fora" : `${live} no ar · ${realtime ? "tempo real" : "reconectando"}`} ·{" "}
           <a href="/" className="underline underline-offset-2">
             painel atual
           </a>
