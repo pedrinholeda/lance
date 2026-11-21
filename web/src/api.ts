@@ -137,6 +137,32 @@ export function useLanceState() {
   return useQuery({ queryKey: ["state"], queryFn: () => getJson<State>("/api/state"), refetchInterval: every });
 }
 
+export type Costs = {
+  days: number;
+  brl_per_usd: number;
+  today_usd: number;
+  week_usd: number;
+  total_usd: number;
+  period_usd: number;
+  clips: number;
+  approved: number;
+  per_clip_usd: number;
+  per_clip_basis: "aprovado" | "gerado";
+  by_kind: { kind: string; label: string; usd: number }[];
+  by_slug: { slug: string; usd: number }[];
+  by_day: { day: string; usd: number; clips: number }[];
+  alert_usd: number;
+  alert: boolean;
+};
+
+export function useCosts(days: number) {
+  return useQuery({
+    queryKey: ["costs", days],
+    queryFn: () => getJson<Costs>(`/api/costs?days=${days}`),
+    refetchInterval: 60000,
+  });
+}
+
 export function useCandidates(limit = 60) {
   return useQuery({
     queryKey: ["candidates", limit],
