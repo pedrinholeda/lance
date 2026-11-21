@@ -29,6 +29,26 @@ FALLBACK = {
 }
 
 
+# onde olhar em volta do pico (s): a causa um pouco antes, o momento, a reacao depois
+PEAK_OFFSETS = {1: [0.0], 2: [-2.0, 1.5], 3: [-3.0, 0.0, 2.5], 4: [-5.0, -2.0, 0.5, 3.0]}
+
+
+def frame_times(
+    start_s: float, dur_s: float, count: int, peak_s: float | None = None
+) -> list[float]:
+    """Instantes dos frames que o juiz ve.
+
+    Com o pico: em volta dele (causa, momento, reacao). Antes eram espalhados pela janela
+    inteira, e com 35s de contexto o juiz via 26s antes, 5s antes e 16s depois do pico,
+    nunca o momento. Sem pico, espalhados como antes.
+    """
+    end = start_s + dur_s
+    if peak_s is None or count < 1:
+        return [start_s + dur_s * (0.15 + 0.7 * i / max(1, count - 1)) for i in range(count)]
+    offsets = PEAK_OFFSETS.get(count) or [-4.0 + 7.0 * i / max(1, count - 1) for i in range(count)]
+    return [round(min(end - 0.1, max(start_s, peak_s + o)), 3) for o in offsets]
+
+
 def extract_frames(
     video: Path,
     start_s: float,
@@ -36,12 +56,12 @@ def extract_frames(
     out_dir: Path,
     count: int = 3,
     width: int = 640,
+    peak_s: float | None = None,
 ) -> list[str]:
-    """3 frames em base64 (jpeg) para o LLM multimodal 'ver' o momento."""
+    """Frames em base64 (jpeg) para o LLM multimodal 'ver' o momento (em volta do pico)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     frames: list[str] = []
-    for i in range(count):
-        at = start_s + dur_s * (0.15 + 0.7 * i / max(1, count - 1))
+    for i, at in enumerate(frame_times(start_s, dur_s, count, peak_s)):
         dest = out_dir / f"f{i}.jpg"
         try:
             subprocess.run(

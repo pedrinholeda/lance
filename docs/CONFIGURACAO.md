@@ -94,7 +94,8 @@ Ajuste fino para lançamento grande (o README original foi escrito pensando no G
 ## Duração do corte
 
 O corte **não é fixo**. Para cada candidato, o modelo recebe uma janela de contexto
-(`context_pre_s` 35s antes + `context_post_s` 25s depois do pico), vê a transcrição e
+(`context_pre_s` 35s antes + `context_post_s` 25s depois do pico), vê três frames em volta
+do pico (3s antes, no pico e 2,5s depois: a causa, o momento e a reação), a transcrição e
 devolve `start_s`/`end_s` do trecho que vale a pena. O prompt pede o **setup** (o que o
 streamer fazia, o que causou a reação) e o **payoff** (a reação inteira): quem não viu a
 live precisa entender o clipe sozinho. Depois o código ancora os limites:

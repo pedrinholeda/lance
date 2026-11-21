@@ -140,3 +140,19 @@ def test_copy_sai_no_idioma_da_legenda(lang, expected):
 
     classify(Router(), None, {"loudness": 1.0}, 10.0, 37.0, gate_cfg={"mode": "llm"}, language=lang)
     assert f"Idioma do clipe: {expected}" in seen["user"]
+
+
+def test_juiz_ve_a_causa_o_momento_e_a_reacao():
+    from lance.classify import frame_times
+
+    # janela de 60s comecando em 100s, pico em 135s
+    assert frame_times(100.0, 60.0, 3, 135.0) == [132.0, 135.0, 137.5]
+
+
+def test_frames_nao_saem_da_janela_e_sem_pico_ficam_espalhados():
+    from lance.classify import frame_times
+
+    near_end = frame_times(100.0, 60.0, 3, 159.0)
+    assert max(near_end) <= 159.9 and min(near_end) >= 100.0
+    spread = frame_times(0.0, 60.0, 3)
+    assert spread == pytest.approx([9.0, 30.0, 51.0])
