@@ -263,7 +263,12 @@ class DB:
 
     # -- dedupe por tempo ----------------------------------------------
     def overlapping_clip(self, stream_id: int, start_ts: float, end_ts: float) -> int | None:
-        """Id de um clipe existente que cobre boa parte deste intervalo."""
+        """Id de um clipe existente que divide mais da metade do tempo com este intervalo.
+
+        A metade e do MENOR dos dois: um clipe de 25s inteiro dentro da janela de 60s de
+        um candidato e o mesmo momento. Antes a conta usava so a janela, e um clipe curto
+        nunca cobria metade dela: o mesmo momento virava clipe de novo.
+        """
         rows = (
             self.conn()
             .execute(
@@ -277,7 +282,8 @@ class DB:
         span = max(1.0, end_ts - start_ts)
         for row in rows:
             overlap = min(row["end_ts"], end_ts) - max(row["start_ts"], start_ts)
-            if overlap >= 0.5 * span:
+            shorter = min(span, max(1.0, row["end_ts"] - row["start_ts"]))
+            if overlap >= 0.5 * shorter:
                 return int(row["id"])
         return None
 
