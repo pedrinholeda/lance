@@ -818,6 +818,13 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._serve_events()
                 return
 
+            mreq = re.match(r"^/api/cut/(\d+)$", path)
+            if mreq:
+                req = db.cut_request(int(mreq.group(1)))
+                code = 200 if req else 404
+                self._send(code, json.dumps(req or {}).encode(), "application/json; charset=utf-8")
+                return
+
             if path == "/api/candidates":
                 from urllib.parse import parse_qs, urlparse
 
@@ -913,6 +920,17 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             mtpl = re.match(r"^/api/templates/([^/]+)$", path)
             if mtpl:
                 self._handle_save_template(unquote(mtpl.group(1)), body)
+                return
+
+            mcut = re.match(r"^/api/streams/([^/]+)/cut$", path)
+            if mcut:
+                slug = unquote(mcut.group(1))
+                active = {r["slug"] for r in db.streams("active")}
+                if slug not in active:
+                    out, code = {"ok": False, "error": "live nao esta ativa"}, 404
+                else:
+                    out, code = {"ok": True, "request": db.request_cut(slug)}, 202
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
                 return
 
             mopt = re.match(r"^/api/streams/([^/]+)/options$", path)

@@ -138,6 +138,8 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Protótipo navegável das 8 telas e `docs/DESIGN.md`
 - [x] Backend: candidatos em tabela própria (hoje o painel lê do texto do log)
 - [x] Backend: eventos por SSE (`/api/events`), o painel novo atualiza na hora
+- [x] Cortar agora no Ao vivo: o worker da live corta o fim do buffer no próximo ciclo,
+      sem esperar pico (pedido expira em 5 min; livecut-ai)
 - [x] Série do sinal por live: medidor no Ao vivo com a linha do gate e os candidatos
 - [x] Editar gancho e chamada de um clipe pronto com re-render (`lance.py editar`, botão no
       painel atual), a partir da fonte limpa guardada ao lado do clipe
