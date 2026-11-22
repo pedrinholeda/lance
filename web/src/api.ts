@@ -227,6 +227,8 @@ export type Publish = {
   accounts: {
     id: string;
     name: string;
+    handle: string;
+    has_avatar: boolean;
     connected: boolean;
     connecting: boolean;
     error: string | null;

@@ -534,3 +534,30 @@ def test_contas_pelo_painel(panel, db, stream_id):
         "POST", "/api/accounts/cortes-dois/connect", {}, {**JSON, "Origin": "https://mal.example"}
     )
     assert status == 403
+
+
+def test_identidade_pelo_painel(panel):
+    import base64
+
+    import cv2
+    import numpy as np
+
+    req = panel["request"]
+    status, _, _ = req(
+        "POST", "/api/accounts", {"id": "cortes", "name": "Cortes", "handle": "cortes"}, JSON
+    )
+    saved = json.loads((panel["root"] / "config.json").read_text(encoding="utf-8"))
+    assert status == 200 and saved["accounts"]["cortes"]["handle"] == "@cortes"
+    ok, buf = cv2.imencode(".png", np.zeros((50, 50, 3), np.uint8))
+    data = "data:image/png;base64," + base64.b64encode(buf.tobytes()).decode()
+    status, _, _ = req("POST", "/api/accounts/cortes/avatar", {"data": data}, JSON)
+    assert status == 200
+    status, body, headers = req("GET", "/api/accounts/cortes/avatar.png")
+    assert status == 200 and body[:4] == b"\x89PNG"
+    status, _, _ = req("POST", "/api/accounts/cortes/avatar", {"data": "bm90IGFuIGltYWdl"}, JSON)
+    assert status == 400
+    # corpo gigante e recusado sem ler
+    status, _, _ = req(
+        "POST", "/api/accounts", b"x", {**JSON, "Content-Length": str(9 * 1024 * 1024)}
+    )
+    assert status == 413

@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { postJson, useLanceState, usePublish } from "../api";
 import type { PubJob, Publish } from "../api";
+import { Identity } from "../Identity";
 import { Card, Empty, Page, Score } from "../ui";
 
 const PRIVACY: Record<string, string> = { unlisted: "não listado", public: "público", private: "privado" };
@@ -75,6 +76,7 @@ function Header({ d }: { d: Publish }) {
 function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
   const state = useLanceState();
   const [newId, setNewId] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [err, setErr] = useState("");
   const streams = (state.data?.streams || []).filter((s) => s.status === "active");
@@ -101,7 +103,14 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
             <span className="text-[12px] text-fg-muted">
               {a.lives.length ? `publica ${a.lives.join(", ")}` : "nenhuma live"}
             </span>
+            {a.handle && <span className="text-[12px] text-fg-subtle">{a.handle}</span>}
             <span className="ml-auto flex gap-2">
+              <button
+                onClick={() => setEditing(editing === a.id ? null : a.id)}
+                className="rounded-lg px-2.5 py-1 text-[12px] text-fg-muted hover:bg-muted"
+              >
+                {editing === a.id ? "fechar" : "identidade"}
+              </button>
               {a.connected ? (
                 <button
                   onClick={() => {
@@ -123,6 +132,7 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
               )}
             </span>
             {a.error && <p className="w-full text-[12px] text-danger">{a.error}</p>}
+            {editing === a.id && <Identity acc={a} onSaved={onChange} />}
           </li>
         ))}
       </ul>

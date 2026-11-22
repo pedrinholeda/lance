@@ -106,6 +106,25 @@ def build(
             filters.append(f"[{current}][lg]overlay={x}:{y}:format=auto[lgd]")
             current = "lgd"
 
+    # foto da conta na tela final (redonda), entra junto com a frase do fim
+    avatar = branding.get("end_avatar")
+    avatar_label = None
+    if avatar and end_card_at > 0 and Path(avatar).exists():
+        idx = next_input_index + len(extra_inputs)
+        extra_inputs.append(["-loop", "1", "-i", str(avatar)])
+        # foto redonda sobre um disco branco um pouco maior: o aro destaca do fundo escuro
+        filters.append(f"[{idx}:v]split[avs][avr]")
+        filters.append(
+            "[avs]scale=280:280,format=rgba,"
+            "geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lte(hypot(X-W/2,Y-H/2),W/2-2),255,0)'[avc]"
+        )
+        filters.append(
+            "[avr]scale=296:296,format=rgba,"
+            "geq=r=255:g=255:b=255:a='if(lte(hypot(X-W/2,Y-H/2),W/2-1),255,0)'[avw]"
+        )
+        filters.append("[avw][avc]overlay=8:8[av]")
+        avatar_label = "av"
+
     font = _font(branding)
     if font:
         font_arg = f"fontfile='{_esc_path(font)}'"
@@ -145,8 +164,23 @@ def build(
         if end_card_at > 0 and final:
             on = f":enable='gte(t,{end_card_at:.2f})'"
             filters.append(f"[{current}]drawbox=x=0:y=0:w=iw:h=ih:color=black@0.55:t=fill{on}[ecb]")
+            current = "ecb"
+            if avatar_label:
+                filters.append(
+                    f"[{current}][{avatar_label}]overlay=(W-w)/2:(H/2)-508:shortest=1"
+                    f":enable='gte(t,{end_card_at:.2f})'[eca]"
+                )
+                current = "eca"
+            name = (branding.get("end_name") or "").strip()
+            if name:
+                filters.append(
+                    f"[{current}]drawtext={font_arg}:text='{_esc_text(name)}'"
+                    f":fontsize=60:fontcolor=white:borderw=4:bordercolor=black@0.9"
+                    f":x=(w-text_w)/2:y=(h/2)-190{on}[ecn]"
+                )
+                current = "ecn"
             filters.append(
-                f"[ecb]drawtext={font_arg}:text='{_esc_text(final.upper())}'"
+                f"[{current}]drawtext={font_arg}:text='{_esc_text(final.upper())}'"
                 f":fontsize=84:fontcolor={branding.get('accent', '0xFFD400')}"
                 f":borderw=5:bordercolor=black@0.9"
                 f":x=(w-text_w)/2:y=(h-text_h)/2-40{on}[ecc]"

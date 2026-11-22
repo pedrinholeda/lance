@@ -108,6 +108,14 @@ O envio usa a conta da live, e as views de cada clipe são lidas pela conta que 
 **Desconectar** apaga o token local; para revogar o acesso no Google, use
 myaccount.google.com → Segurança → Apps com acesso.
 
+### Identidade de cada conta
+
+Em "Contas do YouTube", **identidade** abre o editor da conta: foto de perfil, nome e @.
+Eles aparecem na tela final dos clipes das lives daquela conta (foto redonda com aro
+branco, nome, a frase do fim e o @), então cada canal fica com a sua cara. A foto é
+recortada em quadrado e regravada em PNG (`work/avatars/<conta>.png`; JPG, PNG ou WebP até
+3 MB). O @ vazio usa o de Configurações → Marca. Vale para os próximos clipes.
+
 ## Views voltam para a nota
 
 A cada 6 horas o supervisor lê as views dos clipes publicados nos últimos 30 dias (1
