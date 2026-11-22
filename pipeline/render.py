@@ -58,11 +58,11 @@ def _wrap(text: str, max_chars: int, max_lines: int = 2) -> list[str]:
 
 
 def hook_s(cfg: dict[str, Any]) -> float:
-    """Quanto tempo o gancho fica na tela (render.hook_s; antes fixo em 6s)."""
+    """Quanto tempo o gancho fica na tela (render.hook_s, padrao 3s; antes fixo em 6s)."""
     try:
-        return min(15.0, max(1.0, float(cfg.get("hook_s", 6.0))))
+        return min(15.0, max(1.0, float(cfg.get("hook_s", 3.0))))
     except (TypeError, ValueError):
-        return 6.0
+        return 3.0
 
 
 def build_ass(

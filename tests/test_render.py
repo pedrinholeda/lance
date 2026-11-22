@@ -93,7 +93,7 @@ def test_sem_caixa_usa_o_quadrado_do_rosto():
 
 
 def test_marca_no_empilhado_vai_para_o_topo_depois_do_gancho():
-    assert _brand_placement(CFG, "stack", FACE, "gancho", 30.0) == ("top", 6.2)
+    assert _brand_placement(CFG, "stack", FACE, "gancho", 30.0) == ("top", 3.2)
     assert _brand_placement(CFG, "stack", FACE, "", 30.0) == ("top", 0.0)
     assert _brand_placement(CFG, "game", FACE, "gancho", 30.0) == ("bottom", 0.0)
     off = {**CFG, "stack_brand_top": False}

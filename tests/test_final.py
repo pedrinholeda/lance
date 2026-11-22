@@ -135,7 +135,7 @@ def test_duracao_do_gancho_configuravel():
     cfg = {**DEFAULTS["render"], "hook_s": 3.0}
     assert "0:00:03.00,Hook" in build_ass(None, "OLHA ISSO", 20.0, cfg)
     assert _brand_placement(cfg, "stack", {"x": 1}, "OLHA ISSO", 20.0) == ("top", 3.2)
-    assert hook_s({}) == 6.0 and hook_s({"hook_s": 99}) == 15.0 and hook_s({"hook_s": "x"}) == 6.0
+    assert hook_s({}) == 3.0 and hook_s({"hook_s": 99}) == 15.0 and hook_s({"hook_s": "x"}) == 3.0
 
 
 def test_barra_de_progresso_enche_ao_longo_do_clipe():
@@ -182,3 +182,13 @@ def test_gancho_aparece_desde_o_primeiro_frame():
 
     ass = build_ass(None, "OLHA ISSO", 20.0, dict(DEFAULTS["render"]))
     assert "Dialogue: 0,0:00:00.00," in ass and ",Hook," in ass
+
+
+def test_template_inicial_e_o_padrao():
+    # empilhado 40%, legenda na divisao, gancho por 3s e barra de progresso, sem configurar
+    from pipeline.config import DEFAULTS
+
+    r = DEFAULTS["render"]
+    assert r["cam_layout"] == "stack" and r["stack_split"] == 0.4
+    assert r["stack_caption_at_seam"] is True and r["progress_bar"] is True
+    assert r["hook_s"] == 3.0

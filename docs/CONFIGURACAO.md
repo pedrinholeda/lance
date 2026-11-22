@@ -314,7 +314,7 @@ O clipe não acaba mais num corte seco:
 | `render.fade_out_s` | 0.35 | o vídeo escurece até o preto no fim (0 desliga) |
 | `render.audio_fade_out_s` | 0.6 | o áudio abaixa no fim; no começo entra em 0,1s, sem estalo |
 | `render.loudness_lufs` | -14 | volume do clipe no padrão de Shorts, TikTok e Reels; duas passadas (mede e corrige), pico até −1,5 dB. `null` desliga |
-| `render.hook_s` | 6 | quanto tempo o gancho fica na tela (1 a 15s); a chamada do topo entra logo depois. Também em Configurações |
+| `render.hook_s` | 3 | quanto tempo o gancho fica na tela (1 a 15s); a chamada do topo entra logo depois. Também em Configurações |
 | `render.cut_silence` | false | corta as pausas de silêncio entre falas: dentro de uma pausa de 0,8s ou mais (`silence_min_gap`), só sai o trecho em que o áudio da live inteira fica baixo por 0,6s; tiro, porta ou música no meio ficam. Cada corte deixa 0,25s. Muleta solta ("é", "hã") conta como pausa. Funciona junto com o teaser. Também em Configurações |
 | `render.teaser` | false | gancho teaser: `teaser_s` (2,5s) do clímax abrem o clipe, e depois ele volta ao começo com o contexto. O gancho fica na tela durante o teaser e a legenda começa depois. Só em clipe de 12s ou mais. Também em Configurações |
 | `render.progress_bar` | true | barra fina embaixo, na cor de destaque, que enche ao longo do clipe (`progress_bar_h`: 12 px). Também em Configurações |
