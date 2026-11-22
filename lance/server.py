@@ -847,6 +847,17 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._serve_media(path)
                 return
 
+            mcomp = re.match(r"^/compilado/([a-z0-9_-]{1,64})/(\d{4}-\d{2}-\d{2})\.mp4$", path)
+            if mcomp:
+                from .compilation import output_path
+
+                target = output_path(out_dir, mcomp.group(1), mcomp.group(2))
+                if target.exists() and target.resolve().is_relative_to(out_dir):
+                    self._send_file(target, "video/mp4", cache=False)
+                else:
+                    self._send(404, b"file missing", "text/plain")
+                return
+
             if path.startswith("/preview/"):
                 self._serve_preview(path)
                 return
@@ -915,6 +926,27 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     json.dumps(out).encode(),
                     "application/json; charset=utf-8",
                 )
+                return
+
+            if path == "/api/compilation":
+                from .compilation import build as build_compilation
+
+                try:
+                    payload = json.loads(body or b"{}")
+                    out = build_compilation(
+                        db,
+                        cfg,
+                        str(payload.get("slug") or ""),
+                        payload.get("day") or None,
+                        top=max(2, min(10, int(payload.get("top") or 5))),
+                    )
+                    out["url"] = f"/compilado/{out['slug']}/{out['day']}.mp4"
+                    code, out = 200, {"ok": True, **out}
+                except (ValueError, TypeError) as exc:
+                    code, out = 400, {"ok": False, "error": str(exc)}
+                except Exception as exc:
+                    code, out = 500, {"ok": False, "error": str(exc)}
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
                 return
 
             mtpl = re.match(r"^/api/templates/([^/]+)$", path)

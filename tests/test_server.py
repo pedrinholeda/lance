@@ -476,3 +476,15 @@ def test_titulo_do_post_pelo_painel(panel, db, stream_id):
         "POST", f"/api/clip/{cid}/post", {"title": "x"}, {**JSON, "Origin": "https://mal.example"}
     )
     assert status == 403
+
+
+def test_compilado_pelo_painel_valida(panel):
+    status, body, _ = panel["request"]("POST", "/api/compilation", {"slug": "canal"}, JSON)
+    assert status == 400 and "2 clipes" in json.loads(body)["error"]
+    status, _, _ = panel["request"](
+        "POST", "/api/compilation", {"slug": "canal", "day": "ontem"}, JSON
+    )
+    assert status == 400
+    # so nomes simples e data: nada de sair da pasta
+    status, _, _ = panel["request"]("GET", "/compilado/..%2F..%2Fx/2026-01-01.mp4")
+    assert status == 404
