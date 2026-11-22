@@ -7,8 +7,10 @@ navegador deste computador: so com o painel local.
 
 from __future__ import annotations
 
+import re
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
 from . import publish_youtube as yt
@@ -42,6 +44,8 @@ def summary(cfg: Any, db: Any) -> list[dict[str, Any]]:
             {
                 "id": acc,
                 "name": info.get("name") or acc,
+                "handle": info.get("handle") or "",
+                "has_avatar": bool(identity(cfg, acc).get("end_avatar")),
                 "connected": yt.authorized(acc),
                 "connecting": conn.get("state") == "waiting",
                 "error": conn.get("error"),
@@ -51,16 +55,80 @@ def summary(cfg: Any, db: Any) -> list[dict[str, Any]]:
     return out
 
 
-def add(cfg_path: Any, current: dict[str, Any], account: str, name: str = "") -> str:
+def clean_handle(raw: str) -> str:
+    """'@Canal' ou 'canal' -> '@canal'; vazio continua vazio."""
+    text = re.sub(r"[^\w.]", "", (raw or "").strip().lstrip("@"))[:30]
+    return f"@{text}" if text else ""
+
+
+def add(
+    cfg_path: Any,
+    current: dict[str, Any],
+    account: str,
+    name: str | None = None,
+    handle: str | None = None,
+) -> str:
+    """Cria a conta ou muda o nome e o @ (o que vier; None nao mexe)."""
     from pipeline.config import save_config
 
     acc = yt.account_id(account)
     accounts = current.setdefault("accounts", {})
-    accounts.setdefault(acc, {})
-    if name:
-        accounts[acc]["name"] = " ".join(str(name).split())[:60]
+    info = accounts.setdefault(acc, {})
+    if name is not None:
+        info["name"] = " ".join(str(name).split())[:60]
+    if handle is not None:
+        info["handle"] = clean_handle(str(handle))
     save_config(current, cfg_path)
     return acc
+
+
+def avatar_path(work_dir: Path, account: str) -> Path:
+    return Path(work_dir) / "avatars" / f"{yt.account_id(account)}.png"
+
+
+MAX_AVATAR_BYTES = 3 * 1024 * 1024
+
+
+def save_avatar(work_dir: Path, account: str, data: bytes) -> Path:
+    """Foto de perfil: so imagem de verdade, recortada em quadrado e regravada em PNG."""
+    import cv2
+    import numpy as np
+
+    if len(data) > MAX_AVATAR_BYTES:
+        raise ValueError("foto grande demais (ate 3 MB)")
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        raise ValueError("arquivo nao e uma imagem (use JPG, PNG ou WebP)")
+    h, w = img.shape[:2]
+    side = min(h, w)
+    y0, x0 = (h - side) // 2, (w - side) // 2
+    square = cv2.resize(
+        img[y0 : y0 + side, x0 : x0 + side], (512, 512), interpolation=cv2.INTER_AREA
+    )
+    ok, png = cv2.imencode(".png", square)
+    if not ok:
+        raise ValueError("nao deu para gravar a foto")
+    out = avatar_path(work_dir, account)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(png.tobytes())
+    return out
+
+
+def identity(cfg: Any, account: str | None) -> dict[str, Any]:
+    """O que a conta poe no clipe: @, nome e foto. Vazio = o branding do template vale."""
+    acc = yt.account_id(account)
+    info = (_data(cfg).get("accounts") or {}).get(acc) or {}
+    out: dict[str, Any] = {}
+    if info.get("handle"):
+        out["handle"] = info["handle"]
+    if info.get("name"):
+        out["end_name"] = info["name"]
+    work_dir = getattr(cfg, "work_dir", None) or _data(cfg).get("work_dir")
+    if work_dir:
+        pic = avatar_path(Path(work_dir), acc)
+        if pic.exists():
+            out["end_avatar"] = str(pic)
+    return out
 
 
 def start_connect(account: str) -> str:

@@ -329,6 +329,7 @@ def process_cycle(
     force_keep: bool = False,
     manual: bool = False,
     manual_at: float | None = None,
+    account: str | None = None,
     transcript_stub: dict[str, Any] | None = None,
     face: dict[str, Any] | None = None,
     face_cache: Any | None = None,
@@ -346,6 +347,10 @@ def process_cycle(
     from .templates import resolve as resolve_template
 
     render_cfg, brand_cfg = resolve_template(cfg, template)
+    # identidade da conta que publica a live: @, nome e foto na tela final
+    from .accounts import identity
+
+    brand_cfg = {**brand_cfg, **identity(cfg, account)}
     cls_cfg = cfg["classify"]
 
     if peak_z is not None:
@@ -873,6 +878,7 @@ class StreamWorker(threading.Thread):
         self.spoken_lang = opts.get("spoken_lang")
         self.caption_lang = opts.get("caption_lang")
         self.clip_length = opts.get("clip_length")
+        self.account = opts.get("account")
         self.note = opts.get("note")
         self.chat: LiveChat | None = None
         self.clip_watch: Any = None
@@ -955,7 +961,8 @@ class StreamWorker(threading.Thread):
             row = (
                 self.db.conn()
                 .execute(
-                    "SELECT template, spoken_lang, caption_lang, clip_length, note FROM streams"
+                    "SELECT template, spoken_lang, caption_lang, clip_length, note, account"
+                    " FROM streams"
                     " WHERE slug=?",
                     (self.slug,),
                 )
@@ -967,7 +974,7 @@ class StreamWorker(threading.Thread):
             return {}
         return {
             k: (row[k] or None)
-            for k in ("template", "spoken_lang", "caption_lang", "clip_length", "note")
+            for k in ("template", "spoken_lang", "caption_lang", "clip_length", "note", "account")
         }
 
     def _refresh(self) -> None:
@@ -981,6 +988,7 @@ class StreamWorker(threading.Thread):
             self.spoken_lang = opts.get("spoken_lang")
             self.caption_lang = opts.get("caption_lang")
             self.clip_length = opts.get("clip_length")
+            self.account = opts.get("account")
             self.note = opts.get("note")
         except Exception as exc:
             log(f"[{self.slug}] recarga de config falhou: {exc}")
@@ -1052,6 +1060,7 @@ class StreamWorker(threading.Thread):
                 spoken_lang=self.spoken_lang,
                 caption_lang=self.caption_lang,
                 clip_length=self.clip_length,
+                account=self.account,
                 context=context,
                 # pedido do painel sai sempre; o da Twitch passa pelo juiz (e pelas travas)
                 force_keep=source == "painel",
@@ -1129,6 +1138,7 @@ class StreamWorker(threading.Thread):
                     spoken_lang=self.spoken_lang,
                     caption_lang=self.caption_lang,
                     clip_length=self.clip_length,
+                    account=self.account,
                     context=self._context(),
                 )
             except Exception as exc:

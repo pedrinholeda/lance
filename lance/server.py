@@ -591,6 +591,9 @@ def _sanitize_config(data: dict) -> dict:
 # Mudar estes caminhos pelo painel deixaria quem chega no painel desviar a chave de API
 # (endpoint de LLM/ASR com key_env) ou apontar a limpeza de orfaos para qualquer pasta.
 # Ficam so no config.json, editado a mao.
+# maior corpo aceito num POST (a foto de perfil vai em base64, ate 3 MB)
+MAX_BODY = 8 * 1024 * 1024
+
 PROTECTED_CONFIG = ("llm", "asr.base_urls", "work_dir", "out_dir")
 
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -852,6 +855,17 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(200, body, "application/json; charset=utf-8")
                 return
 
+            mavg = re.match(r"^/api/accounts/([a-z0-9][a-z0-9-]{0,31})/avatar\.png$", path)
+            if mavg:
+                from .accounts import avatar_path
+
+                pic = avatar_path(cfg.work_dir, mavg.group(1))
+                if pic.exists():
+                    self._send_file(pic, "image/png", cache=False)
+                else:
+                    self._send(404, b"sem foto", "text/plain")
+                return
+
             if path.startswith("/media/"):
                 self._serve_media(path)
                 return
@@ -880,6 +894,11 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 length = 0
+            if length > MAX_BODY:
+                # nao le: um corpo gigante encheria a memoria. Fecha a conexao.
+                self.close_connection = True
+                self._send(413, b'{"ok":false,"error":"envio grande demais"}', "application/json")
+                return
             body = self.rfile.read(length) if length > 0 else b""
             if not self._guard(path):
                 return
@@ -1310,10 +1329,26 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     cfg_path = config_path()
                     current = load_json(cfg_path, {}) or {}
                     acc = accounts.add(
-                        cfg_path, current, str(payload.get("id") or ""), payload.get("name") or ""
+                        cfg_path,
+                        current,
+                        str(payload.get("id") or ""),
+                        payload.get("name"),
+                        payload.get("handle"),
                     )
                     cfg.data = Config.load(cfg_path).data
                     return reply(200, {"ok": True, "id": acc})
+                mav = re.match(r"^/api/accounts/([^/]+)/avatar$", path)
+                if mav:
+                    import base64
+
+                    raw = str(payload.get("data") or "")
+                    raw = raw.split(",", 1)[1] if raw.startswith("data:") else raw
+                    try:
+                        data = base64.b64decode(raw, validate=True)
+                    except ValueError as exc:
+                        raise ValueError("foto invalida") from exc
+                    accounts.save_avatar(cfg.work_dir, unquote(mav.group(1)), data)
+                    return reply(200, {"ok": True})
                 m = re.match(r"^/api/accounts/([^/]+)/(connect|disconnect)$", path)
                 if not m:
                     return reply(404, {"ok": False, "error": "nao existe"})
