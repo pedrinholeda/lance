@@ -143,7 +143,7 @@ trocar o gancho e a chamada depois.
 |---|---|
 | `add --url URL` · `rm` · `list` | cadastra, para e lista lives |
 | `iniciar` | painel e supervisor juntos (o que o `iniciar.bat` roda) |
-| `run [--only live] [--minutes N]` | roda o supervisor |
+| `run [--only live] [--minutes N] [--esperar]` | roda o supervisor (`--esperar`: sem live, espera uma entrar pelo painel) |
 | `serve [--host 0.0.0.0]` | painel web |
 | `clips` | lista o que saiu |
 | `compilado --live X [--dia AAAA-MM-DD] [--top 5]` | junta os melhores clipes do dia num vídeo só |

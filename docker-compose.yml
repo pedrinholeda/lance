@@ -8,7 +8,8 @@ services:
   cortes:
     build: .
     image: lance:latest
-    command: python lance.py run
+    # espera a live entrar pelo painel em vez de sair (e reiniciar em loop)
+    command: python lance.py run --esperar
     env_file: .env
     environment:
       TZ: America/Sao_Paulo

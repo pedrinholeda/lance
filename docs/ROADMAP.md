@@ -167,7 +167,7 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
       template guarda só o que difere do config
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
-- [ ] Docker com estágio Node para o build; imagem final só Python
+- [x] Docker com estágio Node para o build; imagem final só Python (o CI monta a imagem)
 - [ ] Remover o painel antigo quando o novo fizer tudo o que ele faz
 
 ## Fase 7 — render: montagem do corte

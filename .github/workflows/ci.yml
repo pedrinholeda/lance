@@ -56,3 +56,12 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
+
+  docker:
+    # a imagem inteira: o estagio Node compila o painel e o Python sobe com ele
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t lance:ci .
+      - run: docker run --rm lance:ci test -f /app/web/dist/index.html
+      - run: docker run --rm lance:ci sh -c "! command -v node"
