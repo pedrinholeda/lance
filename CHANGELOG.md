@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.13.0](https://github.com/pedrinholeda/lance/compare/v0.12.0...v0.13.0) (2026-11-22)
+
+
+### Novidades
+
+* compilado melhores da live ([f78e04c](https://github.com/pedrinholeda/lance/commit/f78e04c89edacb69055c23b3e4d81781a0126b92))
+* **render:** template inicial com o gancho por 3s ([a6b8d58](https://github.com/pedrinholeda/lance/commit/a6b8d58bc76d9307b7a22db45eb679614c336299))
+* **sinais:** clipes dos espectadores da Twitch pedem o corte do momento ([c387701](https://github.com/pedrinholeda/lance/commit/c387701ae5273f6e92d6c81fdd5558b143d32e90))
+* **sinais:** silencio seguido de explosao pesa no score ([183fe64](https://github.com/pedrinholeda/lance/commit/183fe649310f1c8913066a5cc0113beb5b47edee))
+* **views:** views do YouTube viram voto na calibracao da nota ([8bc2735](https://github.com/pedrinholeda/lance/commit/8bc273557a457916ca42b7fdf99b19db8ddca58e))
+* **web:** primeiros passos e cadastrar live no painel novo ([977fa4c](https://github.com/pedrinholeda/lance/commit/977fa4c9aa485edb11a3cddc86cb68d1ad06c53d))
+* **web:** tela Montagem com templates e previa ([91c87ff](https://github.com/pedrinholeda/lance/commit/91c87ffe66f563188913dc27b511e467f4ef9bf5))
+
+
+### Correções
+
+* **templates:** nome valido, faixa nos valores e gravar o template inteiro ([05a7c4d](https://github.com/pedrinholeda/lance/commit/05a7c4d386c6a3360a53d9010e967481a3e6bc66))
+
 ## [0.12.0](https://github.com/pedrinholeda/lance/compare/v0.11.0...v0.12.0) (2026-11-22)
 
 
