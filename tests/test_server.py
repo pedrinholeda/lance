@@ -448,3 +448,17 @@ def test_camera_errada_pelo_painel_valida_e_barra_outro_site(panel, db, stream_i
     # GET nao tira frame (efeito colateral so por POST)
     status, _, _ = panel["request"]("GET", f"/api/clip/{cid}/faces")
     assert status == 404
+
+
+def test_cortar_agora_pelo_painel(panel, db, stream_id):
+    status, body, _ = panel["request"]("POST", "/api/streams/canal/cut", {}, JSON)
+    req = json.loads(body)["request"]
+    assert status == 202
+    status, body, _ = panel["request"]("GET", f"/api/cut/{req}")
+    assert status == 200 and json.loads(body)["state"] == "pending"
+    status, _, _ = panel["request"]("POST", "/api/streams/nao-existe/cut", {}, JSON)
+    assert status == 404
+    status, _, _ = panel["request"](
+        "POST", "/api/streams/canal/cut", {}, {**JSON, "Origin": "https://mal.example"}
+    )
+    assert status == 403

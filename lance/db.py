@@ -96,6 +96,17 @@ CREATE TABLE IF NOT EXISTS publish_queue (
 );
 
 CREATE INDEX IF NOT EXISTS idx_queue_due ON publish_queue (state, next_try);
+
+-- "cortar agora" no painel: o painel pede, o worker da live (outro processo) corta
+CREATE TABLE IF NOT EXISTS cut_requests (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug        TEXT NOT NULL,
+    requested_at REAL NOT NULL,
+    state       TEXT NOT NULL DEFAULT 'pending',
+    clip_id     INTEGER,
+    error       TEXT,
+    done_at     REAL
+);
 """
 
 
@@ -331,6 +342,53 @@ class DB:
         state = {"state": "queued", "job": job_id, "at": time.time()}
         c.execute("UPDATE clips SET published=? WHERE id=?", (json.dumps(state), row["clip_id"]))
         return int(row["clip_id"])
+
+    # -- cortar agora ---------------------------------------------------
+    CUT_TTL_S = 300.0
+
+    def request_cut(self, slug: str) -> int:
+        """Pede um corte agora. Se ja ha um pedido esperando para a live, devolve ele."""
+        c = self.conn()
+        row = c.execute(
+            "SELECT id FROM cut_requests WHERE slug=? AND state='pending' AND requested_at >= ?",
+            (slug, time.time() - self.CUT_TTL_S),
+        ).fetchone()
+        if row:
+            return int(row["id"])
+        cur = c.execute(
+            "INSERT INTO cut_requests (slug, requested_at) VALUES (?, ?)", (slug, time.time())
+        )
+        return int(cur.lastrowid)
+
+    def take_cut(self, slug: str) -> int | None:
+        """O worker pega o pedido da live (o mais antigo). Pedido velho demais expira."""
+        c = self.conn()
+        c.execute(
+            "UPDATE cut_requests SET state='expired', done_at=? WHERE state='pending'"
+            " AND requested_at < ?",
+            (time.time(), time.time() - self.CUT_TTL_S),
+        )
+        row = c.execute(
+            "SELECT id FROM cut_requests WHERE slug=? AND state='pending' ORDER BY id LIMIT 1",
+            (slug,),
+        ).fetchone()
+        if not row:
+            return None
+        cur = c.execute(
+            "UPDATE cut_requests SET state='cutting' WHERE id=? AND state='pending'", (row["id"],)
+        )
+        return int(row["id"]) if cur.rowcount else None
+
+    def finish_cut(self, req_id: int, clip_id: int | None, error: str | None = None) -> None:
+        state = "done" if clip_id else "failed"
+        self.conn().execute(
+            "UPDATE cut_requests SET state=?, clip_id=?, error=?, done_at=? WHERE id=?",
+            (state, clip_id, error, time.time(), req_id),
+        )
+
+    def cut_request(self, req_id: int) -> dict[str, Any] | None:
+        row = self.conn().execute("SELECT * FROM cut_requests WHERE id=?", (req_id,)).fetchone()
+        return dict(row) if row else None
 
     def pending_publishes(self) -> int:
         row = (

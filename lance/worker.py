@@ -327,6 +327,7 @@ def process_cycle(
     recent: list[float] | None = None,
     baseline: moments_mod.Baseline | None = None,
     force_keep: bool = False,
+    manual: bool = False,
     transcript_stub: dict[str, Any] | None = None,
     face: dict[str, Any] | None = None,
     face_cache: Any | None = None,
@@ -437,6 +438,9 @@ def process_cycle(
     elif hi - lo > cycle + 10:
         _log(db, slug, "info", f"recuperando atraso: analisando {hi - lo:.0f}s")
     ready = [p for p in peaks if lo <= p["peak_s"] <= hi]
+    if manual:
+        # "cortar agora": um candidato so, terminando no fim do buffer, sem esperar pico
+        ready = [{"peak_s": max(min(ctx_pre, float(secs)), float(secs) - ctx_post)}]
 
     recent = recent if recent is not None else []
     min_sep = float(moments_cfg["min_sep_s"])
@@ -447,14 +451,14 @@ def process_cycle(
         peak_wall = win_start_wall + peak_s
 
         # dedupe por tempo de parede: o mesmo evento aparece em janelas vizinhas
-        if any(abs(peak_wall - t) < min_sep for t in recent):
+        if not manual and any(abs(peak_wall - t) < min_sep for t in recent):
             continue
         recent.append(peak_wall)
         if len(recent) > 60:
             del recent[: len(recent) - 60]
 
         # dedupe contra clipes JA gravados (sobrevive a restart)
-        if db is not None and stream_id:
+        if db is not None and stream_id and not manual:
             try:
                 ja = db.overlapping_clip(int(stream_id), peak_wall - ctx_pre, peak_wall + ctx_post)
                 if ja:
@@ -583,7 +587,7 @@ def process_cycle(
         dup = _duplicate_of(
             db, stream_id, win_start_wall + clip_start, win_start_wall + clip_end, score
         )
-        if dup and dup[0] == "skip":
+        if dup and dup[0] == "skip" and not manual:
             _log(db, slug, "info", f"repete o clipe #{dup[1]} com nota igual ou maior -> pulando")
             continue
         clip_transcript = _shift(transcript, ctx_start - clip_start)
@@ -806,7 +810,7 @@ def process_cycle(
         results.append(record)
 
     # so no fim: se o ciclo cair no meio, o proximo varre de novo (o dedupe evita repetir)
-    if scan is not None:
+    if scan is not None and not manual:
         scan["until"] = max(scanned_until or 0.0, win_start_wall + hi)
     return results
 
@@ -963,6 +967,42 @@ class StreamWorker(threading.Thread):
         except Exception as exc:
             log(f"[{self.slug}] recarga de config falhou: {exc}")
 
+    def _manual_cut(self) -> None:
+        """Atende o "cortar agora" do painel: corta o fim do buffer, sem esperar pico."""
+        try:
+            req = self.db.take_cut(self.slug)
+        except Exception:
+            return
+        if req is None:
+            return
+        _log(self.db, self.slug, "info", "cortar agora pedido no painel")
+        try:
+            clips = process_cycle(
+                ring=self.ring,
+                work_dir=self.work,
+                cfg=self.cfg,
+                router=self.router,
+                asr=self.asr,
+                chat=self.chat,
+                db=self.db,
+                stream_id=int(self.row["id"]),
+                slug=self.slug,
+                baseline=self.baseline,
+                face_cache=self.face_cache,
+                template=self.template,
+                spoken_lang=self.spoken_lang,
+                caption_lang=self.caption_lang,
+                clip_length=self.clip_length,
+                context=self._context(),
+                force_keep=True,
+                manual=True,
+            )
+            clip_id = next((c.get("id") for c in clips if c.get("id")), None)
+            self.db.finish_cut(req, clip_id, None if clip_id else "nao saiu clipe")
+        except Exception as exc:
+            self.db.finish_cut(req, None, str(exc))
+            _log(self.db, self.slug, "error", f"cortar agora falhou: {exc}")
+
     def run(self) -> None:
         min_buffer = float(self.cfg["live"]["min_buffer_s"])
         cycle = float(self.cfg["live"]["cycle_s"])
@@ -1008,6 +1048,7 @@ class StreamWorker(threading.Thread):
                     continue
                 self._idle_logged = False
                 self._backoff = 5.0
+                self._manual_cut()
                 process_cycle(
                     ring=self.ring,
                     work_dir=self.work,
