@@ -3,9 +3,19 @@
 from __future__ import annotations
 
 import copy
+import re
 from typing import Any
 
 DEFAULT_TEMPLATE = "default"
+NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
+
+
+def valid_name(name: str) -> str:
+    """Nome de template: minusculas, numeros e hifen, ate 32 (vira chave do config.json)."""
+    name = (name or "").strip().lower()
+    if not NAME.match(name):
+        raise ValueError("nome do template: letras minusculas, numeros e hifen (ate 32)")
+    return name
 
 
 def _merge(base: dict[str, Any], override: dict[str, Any] | None) -> dict[str, Any]:
@@ -40,11 +50,18 @@ def save(cfg_path, cfg: dict[str, Any], template: str, body: dict[str, Any]) -> 
     """Grava/atualiza um template dentro do config.json (escrita atomica)."""
     from pipeline.config import save_config
 
+    template = valid_name(template)
     templates = cfg.setdefault("templates", {})
-    current = templates.get(template) or {}
+    current = {} if body.get("replace") else (templates.get(template) or {})
     for section in ("render", "branding"):
         if section in body and isinstance(body[section], dict):
-            current[section] = _merge(current.get(section) or {}, body[section])
+            # replace: o template passa a ser exatamente o que veio (a tela Montagem manda
+            # so o que difere do config; um ajuste desfeito sai do template)
+            current[section] = (
+                dict(body[section])
+                if body.get("replace")
+                else _merge(current.get(section) or {}, body[section])
+            )
     templates[template] = current
     save_config(cfg, cfg_path)
 

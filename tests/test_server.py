@@ -496,3 +496,21 @@ def test_rota_de_primeiros_passos(panel):
     assert (
         status == 200 and out["total"] >= 5 and {s["id"] for s in out["steps"]} >= {"live", "llm"}
     )
+
+
+def test_template_pela_montagem_valida_nome_faixa_e_substitui(panel):
+    req = panel["request"]
+    status, _, _ = req("POST", "/api/templates/Nome%20Ruim", {"render": {}}, JSON)
+    assert status == 400
+    body = {"render": {"hook_s": 99, "karaoke_words": 2}, "branding": {"cta_position": "lado"}}
+    status, _, _ = req("POST", "/api/templates/meu-estilo", body, JSON)
+    assert status == 200
+    saved = json.loads((panel["root"] / "config.json").read_text(encoding="utf-8"))
+    tpl = saved["templates"]["meu-estilo"]
+    assert tpl["render"]["hook_s"] == 15 and tpl["render"]["karaoke_words"] == 2
+    assert tpl["branding"]["cta_position"] != "lado"
+    # replace: o ajuste desfeito sai do template
+    body = {"render": {"karaoke_words": 2}, "branding": {}, "replace": True}
+    status, _, _ = req("POST", "/api/templates/meu-estilo", body, JSON)
+    saved = json.loads((panel["root"] / "config.json").read_text(encoding="utf-8"))
+    assert saved["templates"]["meu-estilo"] == {"render": {"karaoke_words": 2}, "branding": {}}
