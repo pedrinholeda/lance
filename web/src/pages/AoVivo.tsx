@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { postData, useCandidates, useLanceState } from "../api";
+import { AddLive } from "../AddLive";
 import { Meter } from "../Meter";
 import { Card, Empty, Page, Score } from "../ui";
 
@@ -89,7 +90,16 @@ export function AoVivo() {
     <Page title="Ao vivo" sub="Cada live é um canal: o sinal, os candidatos e o que o juiz decidiu.">
       <Card title="Canais">
         {streams.length === 0 ? (
-          <Empty>Nenhuma live sendo acompanhada. Adicione uma no painel atual.</Empty>
+          <div className="space-y-3">
+            <p className="text-fg-subtle">
+              Nenhuma live sendo acompanhada. Cole o link abaixo, ou veja os{" "}
+              <a href="#/inicio" className="underline">
+                primeiros passos
+              </a>
+              .
+            </p>
+            <AddLive />
+          </div>
         ) : (
           <ul className="divide-y divide-line">
             {streams.map((s) => (

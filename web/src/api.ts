@@ -78,7 +78,20 @@ export type State = {
   feedback: { good: number; bad: number; rated: number; precision: number | null };
   review_pending: number;
   cost: { hoje: { usd?: number }; brl: number };
+  options?: {
+    lengths: Record<string, string>;
+    langs: Record<string, string>;
+    default_lang: string;
+    templates: string[];
+  };
 };
+
+export type SetupStep = { id: string; label: string; done: boolean; optional?: boolean; how: string };
+export type Setup = { steps: SetupStep[]; done: number; total: number; ready: boolean };
+
+export function useSetup() {
+  return useQuery({ queryKey: ["setup"], queryFn: () => getJson<Setup>("/api/setup"), refetchInterval: 15000 });
+}
 
 async function getJson<T>(url: string): Promise<T> {
   const r = await fetch(url, { credentials: "same-origin", cache: "no-store" });

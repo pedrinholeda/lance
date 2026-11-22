@@ -160,6 +160,9 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
       limpeza e transcrição; salva só o que mudou (templates e prévia seguem no painel atual)
 - [x] Tela Publicação: conta, envios do dia contra a cota, publicar sozinho e próximo
       horário; fila com cancelar e tentar de novo; prontos (aprovados) e publicados
+- [x] Primeiros passos (onboarding): checklist do que falta (ffmpeg, chave de IA, transcrição,
+      primeira live, orçamento; YouTube, Twitch e fotos como opcionais) e cadastrar live no
+      painel novo, também no Ao vivo vazio
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [ ] Docker com estágio Node para o build; imagem final só Python

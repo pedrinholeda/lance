@@ -4,10 +4,12 @@ import { AoVivo } from "./pages/AoVivo";
 import { Clipes } from "./pages/Clipes";
 import { Configuracoes } from "./pages/Configuracoes";
 import { Custos } from "./pages/Custos";
+import { Inicio } from "./pages/Inicio";
 import { Publicacao } from "./pages/Publicacao";
 import { Revisao } from "./pages/Revisao";
 
 const NAV = [
+  { id: "inicio", label: "Primeiros passos" },
   { id: "ao-vivo", label: "Ao vivo" },
   { id: "revisao", label: "Revisão" },
   { id: "clipes", label: "Clipes" },
@@ -34,6 +36,8 @@ function useRoute(): Route {
 
 function Screen({ route }: { route: Route }) {
   switch (route) {
+    case "inicio":
+      return <Inicio />;
     case "ao-vivo":
       return <AoVivo />;
     case "clipes":
