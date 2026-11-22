@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { postData, useCandidates, useLanceState } from "../api";
+import { useQueryClient } from "@tanstack/react-query";
+import { postData, postJson, useCandidates, useLanceState } from "../api";
 import { AddLive } from "../AddLive";
 import { Meter } from "../Meter";
 import { Card, Empty, Page, Score } from "../ui";
@@ -80,15 +81,56 @@ function CutNow({ slug, live }: { slug: string; live: boolean }) {
   );
 }
 
+// tira a live da lista; os clipes dela ficam
+function RemoveLive({ slug }: { slug: string }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  async function remove() {
+    if (!window.confirm(`Parar de acompanhar ${slug}? Os clipes dela continuam guardados.`)) return;
+    setBusy(true);
+    await postJson(`/api/streams/${encodeURIComponent(slug)}/remove`, {});
+    setBusy(false);
+    await qc.invalidateQueries({ queryKey: ["state"] });
+  }
+  return (
+    <button
+      onClick={remove}
+      disabled={busy}
+      aria-label={`remover ${slug}`}
+      className="rounded-lg px-2 py-1 text-[12px] text-fg-subtle hover:bg-muted hover:text-danger disabled:opacity-40"
+    >
+      remover
+    </button>
+  );
+}
+
 export function AoVivo() {
   const state = useLanceState();
+  const [adding, setAdding] = useState(false);
   const cands = useCandidates(40);
   const streams = (state.data?.streams || []).filter((s) => s.status === "active");
   const list = cands.data?.candidates || [];
 
   return (
     <Page title="Ao vivo" sub="Cada live é um canal: o sinal, os candidatos e o que o juiz decidiu.">
-      <Card title="Canais">
+      <Card
+        title="Canais"
+        right={
+          streams.length > 0 && (
+            <button
+              onClick={() => setAdding((v) => !v)}
+              className="rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold hover:bg-muted"
+            >
+              {adding ? "fechar" : "+ adicionar live"}
+            </button>
+          )
+        }
+      >
+        {adding && streams.length > 0 && (
+          <div className="mb-4 border-b border-line pb-4">
+            <AddLive />
+          </div>
+        )}
         {streams.length === 0 ? (
           <div className="space-y-3">
             <p className="text-fg-subtle">
@@ -116,6 +158,7 @@ export function AoVivo() {
                 </span>
                 <span className="ml-auto text-fg-muted">{s.clips} clipes</span>
                 <CutNow slug={s.slug} live={s.live} />
+                <RemoveLive slug={s.slug} />
                 <div className="flex w-full items-center gap-3">
                   <Meter signal={s.signal} candidates={list.filter((c) => c.slug === s.slug)} />
                 </div>
