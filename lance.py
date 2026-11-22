@@ -129,6 +129,7 @@ def cmd_run(cfg: Config, args: argparse.Namespace) -> int:
         source=args.source,
         once=args.once,
         minutes=args.minutes,
+        wait=args.esperar,
     )
 
 
@@ -861,6 +862,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_run.add_argument("--once", action="store_true", help="roda por um ciclo e sai")
     p_run.add_argument("--minutes", type=float, default=None, help="duracao maxima")
+    p_run.add_argument(
+        "--esperar", action="store_true", help="sem live ativa, espera uma entrar pelo painel"
+    )
 
     p_clips = sub.add_parser("clips", help="lista clipes gerados")
     p_clips.add_argument("--limit", type=int, default=20)

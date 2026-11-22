@@ -10,3 +10,5 @@ models
 client_secret.json
 work_*.log
 playwright-report
+web/node_modules
+web/dist
