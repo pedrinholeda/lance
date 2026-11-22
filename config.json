@@ -23,7 +23,8 @@
     "weights": {
       "loudness": 1.0,
       "flux": 0.7,
-      "chat": 1.3
+      "chat": 1.3,
+      "contrast": 0.4
     },
     "tail_s": 1.0
   },

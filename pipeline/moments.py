@@ -78,6 +78,26 @@ def _smooth(x: np.ndarray, k: int = 3) -> np.ndarray:
     return np.convolve(x, kernel, mode="same")
 
 
+def contrast_series(
+    loud_z: np.ndarray, before: tuple[int, int] = (2, 8), quiet: float = 0.3
+) -> np.ndarray:
+    """Silencio -> explosao: o quanto cada segundo sobe acima dos segundos de antes.
+
+    Para cada t, o volume (z) menos a media de t-8 a t-2, e so quando esse trecho de antes
+    estava calmo (media abaixo de `quiet`). Um grito depois de uma pausa vale mais que o
+    mesmo volume no meio de uma falacao continua (Clips Kitty).
+    """
+    loud_z = np.asarray(loud_z, dtype=np.float64)
+    out = np.zeros_like(loud_z)
+    lo, hi = before
+    for t in range(hi, loud_z.size):
+        prev = loud_z[t - hi : t - lo + 1]
+        mean = float(prev.mean()) if prev.size else 0.0
+        if mean < quiet:
+            out[t] = max(0.0, loud_z[t] - max(mean, 0.0) - 1.0)
+    return out
+
+
 def score_series(
     audio: dict[str, Any],
     chat: dict[str, Any] | None,
@@ -94,7 +114,9 @@ def score_series(
     flux = _robust_z(audio["flux"], flux_ref, flux_floor)
 
     total = weights.get("loudness", 1.0) * loud + weights.get("flux", 0.7) * flux
-    parts = {"loudness": loud, "flux": flux}
+    contrast = contrast_series(loud)
+    total = total + weights.get("contrast", 0.4) * contrast
+    parts = {"loudness": loud, "flux": flux, "contrast": contrast}
 
     if chat:
         rate = _smooth(_robust_z(chat["rate"]), 3)
@@ -155,7 +177,9 @@ def pick_peaks(
                 "end_s": end,
                 "energy_score": round(c["peak_score"], 3),
                 "signals": {
-                    k: round(float(series[k][int(p)]), 3) for k in ("loudness", "flux", "chat")
+                    k: round(float(series[k][int(p)]), 3)
+                    for k in ("loudness", "flux", "chat", "contrast")
+                    if k in series
                 },
             }
         )

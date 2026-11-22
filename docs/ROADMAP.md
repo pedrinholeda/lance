@@ -92,7 +92,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] Chat: onda de mensagem igual ("todo mundo manda W") vale 30% (ClipMint)
 - [x] Chat: sorteio, pix e cupom dominando o chat derrubam o sinal de chat por 90s;
       `!comandos` não contam (livecut-ai)
-- [ ] Formato "silêncio → explosão" do áudio como sinal (Clips Kitty)
+- [x] Formato "silêncio → explosão" do áudio como sinal (`moments.weights.contrast`, Clips Kitty);
+      em 10 fontes reais, aparece em 4% dos segundos
 
 ## Fase 4 — clipe melhor
 
