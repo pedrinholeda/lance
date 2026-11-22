@@ -176,7 +176,8 @@ O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que ex
 - [x] Posição da chamada (auto, em cima, meio, embaixo) e frase do cartão final separada
       da chamada, no template e no editor do clipe
 - [x] Barra de progresso; chamada só no fim já dá com `cta_position` e o cartão final
-- [ ] Template inicial: empilhado 40%, legenda na divisão, gancho por 3s, barra de progresso
+- [x] Template inicial: empilhado 40%, legenda na divisão, gancho por 3s, barra de progresso
+      (o padrão; só o gancho mudou, de 6s para 3s)
 - [ ] Compilado "melhores da live" com os clipes do dia (Clips Kitty)
 - [ ] Dublagem da fala traduzida com voz local (Clips Kitty); hoje só a legenda é traduzida
 - [x] Topo do empilhado só com a câmera: caixa apertada nas bordas de verdade (sem chat,

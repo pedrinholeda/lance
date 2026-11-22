@@ -106,7 +106,8 @@ DEFAULTS: dict[str, Any] = {
         "teaser": False,
         "teaser_s": 2.5,
         # quanto tempo o gancho fica na tela (s); a chamada do topo entra depois dele
-        "hook_s": 6.0,
+        # gancho por 3s: le-se rapido e libera a tela para o lance (template inicial)
+        "hook_s": 3.0,
         # barra fina embaixo que enche ao longo do clipe
         "progress_bar": True,
         "progress_bar_h": 12,
