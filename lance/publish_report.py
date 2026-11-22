@@ -108,7 +108,13 @@ def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
         if at >= today:
             used_today += 1
         published.append(
-            {**_clip(r), "url": p.get("url"), "at": at, "scheduled_for": p.get("scheduled_for")}
+            {
+                **_clip(r),
+                "url": p.get("url"),
+                "at": at,
+                "scheduled_for": p.get("scheduled_for"),
+                "views": r["views"] if "views" in r.keys() else None,
+            }
         )
 
     hours = sorted({int(h) for h in pub.get("schedule_hours") or [] if 0 <= int(h) <= 23})

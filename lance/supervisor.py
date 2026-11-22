@@ -69,6 +69,7 @@ def run(
     last_report = 0.0
     last_purge = 0.0
     last_queue = 0.0
+    last_views = 0.0
 
     try:
         while not stop.is_set():
@@ -97,6 +98,18 @@ def run(
                     run_queue(db, live_cfg)
                 except Exception as exc:
                     log(f"[supervisor] fila de publicacao falhou: {exc}")
+
+            # views do YouTube a cada 6h (so com o token autorizado)
+            if time.time() - last_views >= 6 * 3600:
+                last_views = time.time()
+                try:
+                    from . import publish_youtube as yt
+                    from .views import refresh as refresh_views
+
+                    if yt.authorized():
+                        refresh_views(db)
+                except Exception as exc:
+                    log(f"[supervisor] views do YouTube: {exc}")
 
             # limpeza automatica
             try:

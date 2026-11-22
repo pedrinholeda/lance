@@ -61,7 +61,15 @@ def suggest(votes: list[tuple[float, int]], current: float) -> dict[str, Any]:
 
 
 def votes_from_db(db: Any) -> list[tuple[float, int]]:
+    """Votos da Revisao e, nos clipes sem voto a mao, os das views do YouTube."""
+    from .views import votes as view_votes
+
     rows = db.conn().execute(
-        "SELECT score, feedback FROM clips WHERE feedback IS NOT NULL AND score IS NOT NULL"
+        "SELECT score, feedback FROM clips WHERE feedback IS NOT NULL AND feedback != 0"
+        " AND score IS NOT NULL"
     )
-    return [(float(r["score"]), int(r["feedback"])) for r in rows]
+    manual = [(float(r["score"]), int(r["feedback"])) for r in rows]
+    try:
+        return manual + view_votes(db)
+    except Exception:
+        return manual

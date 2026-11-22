@@ -123,6 +123,10 @@ class DB:
             cols = {r[1] for r in c.execute("PRAGMA table_info(clips)")}
             if "feedback" not in cols:
                 c.execute("ALTER TABLE clips ADD COLUMN feedback INTEGER")
+            for col, kind in (("views", "INTEGER"), ("views_at", "REAL")):
+                # views do YouTube (lance/views.py): o que performa ensina a nota
+                if col not in cols:
+                    c.execute(f"ALTER TABLE clips ADD COLUMN {col} {kind}")
             if "review" not in cols:
                 # revisao humana (painel novo): vazio = pendente. Voto antigo vira decisao
                 c.execute("ALTER TABLE clips ADD COLUMN review TEXT")

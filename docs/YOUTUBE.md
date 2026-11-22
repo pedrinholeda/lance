@@ -91,6 +91,21 @@ tentativas zeram). Ela também lista os aprovados na Revisão que ainda não for
 publicados e conta os envios do dia contra a cota padrão do Google (10.000 unidades,
 1.600 por envio: uns 6 por dia).
 
+## Views voltam para a nota
+
+A cada 6 horas o supervisor lê as views dos clipes publicados nos últimos 30 dias (1
+unidade de cota a cada 50 vídeos) e mostra na tela Publicação. Clipe publicado há mais de
+48 horas entra na calibração da nota mínima (`lance.py calibrar`, e a sugestão do painel):
+o terço com mais views conta como 👍 e o terço com menos como 👎. Voto feito à mão na
+Revisão sempre vence. Precisa de pelo menos 6 clipes maduros.
+
+Ler views pede a permissão `youtube.readonly`. Token autorizado antes desta versão só tem
+`youtube.upload`: o envio continua funcionando, mas para as views rode de novo:
+
+```bash
+python lance.py youtube auth
+```
+
 ## Numa VPS / Docker
 
 O token fica em `work/`, que é volume do container. **Autorizar na sua máquina basta**:

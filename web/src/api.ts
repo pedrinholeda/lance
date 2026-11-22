@@ -214,7 +214,7 @@ export type Publish = {
   quota: { used_today: number; limit: number };
   queue: PubJob[];
   ready: PubClip[];
-  published: (PubClip & { url: string | null; at: number; scheduled_for: number | null })[];
+  published: (PubClip & { url: string | null; at: number; scheduled_for: number | null; views: number | null })[];
 };
 
 export function usePublish() {
