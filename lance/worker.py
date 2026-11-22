@@ -328,6 +328,7 @@ def process_cycle(
     baseline: moments_mod.Baseline | None = None,
     force_keep: bool = False,
     manual: bool = False,
+    manual_at: float | None = None,
     transcript_stub: dict[str, Any] | None = None,
     face: dict[str, Any] | None = None,
     face_cache: Any | None = None,
@@ -375,6 +376,10 @@ def process_cycle(
         max_catchup,
         ring.buffer_seconds(),
     )
+    if manual and manual_at is not None:
+        # corte num instante do passado: a janela vai ate ele, dentro do que o buffer guarda
+        back = time.time() - float(manual_at) + ctx_pre + ctx_post + 4
+        span = max(span, min(back, ring.buffer_seconds()))
     work_dir.mkdir(parents=True, exist_ok=True)
     # nome por processo: duas instancias no mesmo work_dir nao podem se atropelar
     pid = os.getpid()
@@ -439,8 +444,16 @@ def process_cycle(
         _log(db, slug, "info", f"recuperando atraso: analisando {hi - lo:.0f}s")
     ready = [p for p in peaks if lo <= p["peak_s"] <= hi]
     if manual:
-        # "cortar agora": um candidato so, terminando no fim do buffer, sem esperar pico
-        ready = [{"peak_s": max(min(ctx_pre, float(secs)), float(secs) - ctx_post)}]
+        # "cortar agora": um candidato so, terminando no fim do buffer, sem esperar pico;
+        # com manual_at, centrado naquele instante (chuva de clipes da Twitch)
+        if manual_at is not None:
+            at_s = float(manual_at) - win_start_wall
+            if at_s < 0:
+                _log(db, slug, "warn", "o momento ja saiu do buffer -> sem corte")
+                return []
+            ready = [{"peak_s": min(at_s, float(secs) - 1)}]
+        else:
+            ready = [{"peak_s": max(min(ctx_pre, float(secs)), float(secs) - ctx_post)}]
 
     recent = recent if recent is not None else []
     min_sep = float(moments_cfg["min_sep_s"])
@@ -862,6 +875,7 @@ class StreamWorker(threading.Thread):
         self.clip_length = opts.get("clip_length")
         self.note = opts.get("note")
         self.chat: LiveChat | None = None
+        self.clip_watch: Any = None
         self._proc = None
         self._backoff = 5.0
         self._idle_logged = False
@@ -971,6 +985,33 @@ class StreamWorker(threading.Thread):
         except Exception as exc:
             log(f"[{self.slug}] recarga de config falhou: {exc}")
 
+    def _start_clip_watch(self) -> None:
+        """Clipes dos espectadores da Twitch (lance/twitch_clips.py), se houver chaves."""
+        from . import twitch_clips
+
+        tc = self.cfg.data.get("twitch_clips") or {}
+        channel = channel_from_url(self.row["url"])
+        if self.source_override or not channel or not tc.get("enabled", True):
+            return
+        if not twitch_clips.configured():
+            return
+        self.clip_watch = twitch_clips.ClipWatch(channel, self.stop, self._on_clip_rain, tc)
+        self.clip_watch.start()
+
+    def _on_clip_rain(self, hit: dict[str, Any]) -> None:
+        """Muita gente clipou um trecho: pede o corte dele, se ainda nao virou clipe."""
+        at = float(hit["at"])
+        ctx_pre = float(self.cfg["moments"].get("context_pre_s", 12))
+        ctx_post = float(self.cfg["moments"].get("context_post_s", 25))
+        try:
+            ja = self.db.overlapping_clip(int(self.row["id"]), at - ctx_pre, at + ctx_post)
+        except Exception:
+            ja = None
+        if ja:
+            _log(self.db, self.slug, "info", f"chuva de clipes no clipe #{ja}: ja estava cortado")
+            return
+        self.db.request_cut(self.slug, at=at, source="twitch", note=hit)
+
     def _manual_cut(self) -> None:
         """Atende o "cortar agora" do painel: corta o fim do buffer, sem esperar pico."""
         try:
@@ -979,7 +1020,21 @@ class StreamWorker(threading.Thread):
             return
         if req is None:
             return
-        _log(self.db, self.slug, "info", "cortar agora pedido no painel")
+        info = self.db.cut_request(req) or {}
+        source = info.get("source") or "painel"
+        note = info.get("note") or {}
+        context = self._context()
+        if source == "twitch":
+            context["viewer_clips"] = str(note.get("count") or "")
+            context["viewer_titles"] = " | ".join(note.get("titles") or [])
+            _log(
+                self.db,
+                self.slug,
+                "info",
+                f"chuva de clipes da Twitch ({note.get('count')} clipes) -> julgando o momento",
+            )
+        else:
+            _log(self.db, self.slug, "info", "cortar agora pedido no painel")
         try:
             clips = process_cycle(
                 ring=self.ring,
@@ -997,9 +1052,11 @@ class StreamWorker(threading.Thread):
                 spoken_lang=self.spoken_lang,
                 caption_lang=self.caption_lang,
                 clip_length=self.clip_length,
-                context=self._context(),
-                force_keep=True,
+                context=context,
+                # pedido do painel sai sempre; o da Twitch passa pelo juiz (e pelas travas)
+                force_keep=source == "painel",
                 manual=True,
+                manual_at=info.get("at"),
             )
             clip_id = next((c.get("id") for c in clips if c.get("id")), None)
             self.db.finish_cut(req, clip_id, None if clip_id else "nao saiu clipe")
@@ -1020,6 +1077,7 @@ class StreamWorker(threading.Thread):
                 self.chat = LiveChat(self.row["url"], self.stop)
             self.chat.start()
             log(f"[{self.slug}] chat: {'irc' if channel else 'chat-downloader'}")
+        self._start_clip_watch()
 
         while not self.stop.is_set():
             try:

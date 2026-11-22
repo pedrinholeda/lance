@@ -87,7 +87,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] Separar reação de som do jogo pelo movimento na webcam (o áudio vem misturado numa
       trilha só; detector de voz não separa streamer de personagem)
 - [ ] Chat: pessoas únicas, reações BR/Twitch, compensação de atraso
-- [ ] Clipes criados por espectadores na Twitch como sinal forte
+- [x] Clipes criados por espectadores na Twitch como sinal: chuva de clipes pede o corte
+      daquele instante e os títulos vão ao juiz (`twitch_clips`; livecut-ai)
 - [x] Chat com anti-flood: um só espectador repetindo conta uma vez a cada 10s (HotClip)
 - [x] Chat: onda de mensagem igual ("todo mundo manda W") vale 30% (ClipMint)
 - [x] Chat: sorteio, pix e cupom dominando o chat derrubam o sinal de chat por 90s;
