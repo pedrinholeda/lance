@@ -9,6 +9,7 @@ Como usar:
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,32 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 SCOPES_AUTH = [*SCOPES, "https://www.googleapis.com/auth/youtube.readonly"]
 CLIENT_SECRET = ROOT / "client_secret.json"
 TOKEN_PATH = ROOT / "work" / "youtube_token.json"
+# varias contas: a "principal" fica no arquivo de sempre; as outras, uma por arquivo aqui
+TOKEN_DIR = ROOT / "work" / "youtube"
+DEFAULT_ACCOUNT = "principal"
+ACCOUNT = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
+
+
+def account_id(account: str | None) -> str:
+    """Nome de conta valido (vira nome de arquivo): minusculas, numeros e hifen."""
+    acc = (account or DEFAULT_ACCOUNT).strip().lower()
+    if not ACCOUNT.match(acc):
+        raise ValueError("nome da conta: letras minusculas, numeros e hifen (ate 32)")
+    return acc
+
+
+def token_path(account: str | None = None) -> Path:
+    acc = account_id(account)
+    return TOKEN_PATH if acc == DEFAULT_ACCOUNT else TOKEN_DIR / f"{acc}.json"
+
+
+def connected_accounts() -> list[str]:
+    """Contas com token salvo."""
+    out = [DEFAULT_ACCOUNT] if TOKEN_PATH.exists() else []
+    if TOKEN_DIR.is_dir():
+        out += sorted(p.stem for p in TOKEN_DIR.glob("*.json") if ACCOUNT.match(p.stem))
+    return out
+
 
 # aceita o arquivo na raiz (uso local) ou em work/ (que e volume no Docker)
 CLIENT_SECRET_CANDIDATES = [ROOT / "client_secret.json", ROOT / "work" / "client_secret.json"]
@@ -47,17 +74,18 @@ def client_secret_ok() -> bool:
     return "installed" in data or "web" in data
 
 
-def authorized() -> bool:
-    if not TOKEN_PATH.exists():
+def authorized(account: str | None = None) -> bool:
+    path = token_path(account)
+    if not path.exists():
         return False
     try:
-        data = json.loads(TOKEN_PATH.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return False
     return bool(data.get("refresh_token") or data.get("token"))
 
 
-def status() -> dict[str, Any]:
+def status(account: str | None = None) -> dict[str, Any]:
     path = client_secret_path()
     # para PUBLICAR basta o token: ele carrega client_id/secret para o refresh.
     # o client_secret.json so e necessario para autorizar uma vez.
@@ -65,28 +93,29 @@ def status() -> dict[str, Any]:
         "client_secret": client_secret_ok(),
         "client_secret_path": str(path) if path else None,
         "can_authorize": client_secret_ok(),
-        "authorized": authorized(),
-        "ready": authorized(),
-        "token_path": str(TOKEN_PATH),
+        "authorized": authorized(account),
+        "ready": authorized(account),
+        "token_path": str(token_path(account)),
     }
 
 
-def _credentials():
+def _credentials(account: str | None = None):
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
 
-    if not TOKEN_PATH.exists():
-        raise YouTubeError("sem token: rode 'python lance.py youtube auth'")
-    creds = Credentials.from_authorized_user_file(str(TOKEN_PATH), SCOPES)
+    path = token_path(account)
+    if not path.exists():
+        raise YouTubeError(f"conta {account_id(account)} sem token: conecte em Publicacao")
+    creds = Credentials.from_authorized_user_file(str(path), SCOPES)
     if not creds.valid:
         if not creds.refresh_token:
-            raise YouTubeError("token sem refresh: rode 'python lance.py youtube auth' de novo")
+            raise YouTubeError("token sem refresh: conecte a conta de novo")
         creds.refresh(Request())
-        TOKEN_PATH.write_text(creds.to_json(), encoding="utf-8")
+        path.write_text(creds.to_json(), encoding="utf-8")
     return creds
 
 
-def authorize(port: int = 0) -> dict[str, Any]:
+def authorize(port: int = 0, account: str | None = None) -> dict[str, Any]:
     """Abre o navegador, autoriza e salva o token. Precisa rodar uma vez."""
     if not client_secret_ok():
         raise YouTubeError(
@@ -103,13 +132,23 @@ def authorize(port: int = 0) -> dict[str, Any]:
         authorization_prompt_message="Autorize no navegador que abrir...",
         success_message="Autorizado. Pode fechar esta aba.",
     )
-    TOKEN_PATH.parent.mkdir(parents=True, exist_ok=True)
-    TOKEN_PATH.write_text(creds.to_json(), encoding="utf-8")
-    log(f"[youtube] token salvo em {TOKEN_PATH}")
-    return {"ok": True, "token_path": str(TOKEN_PATH)}
+    path = token_path(account)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(creds.to_json(), encoding="utf-8")
+    log(f"[youtube] conta {account_id(account)} conectada")
+    return {"ok": True, "account": account_id(account)}
 
 
-def video_stats(ids: list[str]) -> dict[str, dict[str, int]]:
+def disconnect(account: str | None = None) -> bool:
+    """Apaga o token da conta (no Google, o acesso se revoga em myaccount.google.com)."""
+    path = token_path(account)
+    if not path.exists():
+        return False
+    path.unlink()
+    return True
+
+
+def video_stats(ids: list[str], account: str | None = None) -> dict[str, dict[str, int]]:
     """Views e likes dos videos (ate 50 por chamada, 1 unidade de cota)."""
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
@@ -118,13 +157,14 @@ def video_stats(ids: list[str]) -> dict[str, dict[str, int]]:
 
     if not ids:
         return {}
-    if not TOKEN_PATH.exists():
-        raise YouTubeError("sem token: rode 'python lance.py youtube auth'")
+    path = token_path(account)
+    if not path.exists():
+        raise YouTubeError(f"conta {account_id(account)} sem token")
     # sem forcar escopo: o token pode ter so upload (autorizado antes desta versao)
-    creds = Credentials.from_authorized_user_file(str(TOKEN_PATH))
+    creds = Credentials.from_authorized_user_file(str(path))
     if not creds.valid and creds.refresh_token:
         creds.refresh(Request())
-        TOKEN_PATH.write_text(creds.to_json(), encoding="utf-8")
+        path.write_text(creds.to_json(), encoding="utf-8")
     youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
     try:
         resp = youtube.videos().list(part="statistics", id=",".join(ids[:50])).execute()
@@ -153,6 +193,7 @@ def upload(
     category_id: str = "20",
     publish_at: str | None = None,
     progress: Callable[[float], None] | None = None,
+    account: str | None = None,
 ) -> dict[str, Any]:
     """Envia o arquivo e devolve {'id', 'url'}. publish_at = ISO8601 agendado."""
     from googleapiclient.discovery import build
@@ -162,7 +203,7 @@ def upload(
     if not video.exists():
         raise YouTubeError(f"arquivo nao existe: {video}")
 
-    creds = _credentials()
+    creds = _credentials(account)
     youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
 
     body = {
@@ -212,4 +253,9 @@ def upload(
             progress(float(chunk.progress() or 0.0))
 
     vid = response.get("id")
-    return {"id": vid, "url": f"https://youtu.be/{vid}", "title": title}
+    return {
+        "id": vid,
+        "url": f"https://youtu.be/{vid}",
+        "title": title,
+        "account": account_id(account),
+    }

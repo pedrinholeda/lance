@@ -514,3 +514,23 @@ def test_template_pela_montagem_valida_nome_faixa_e_substitui(panel):
     status, _, _ = req("POST", "/api/templates/meu-estilo", body, JSON)
     saved = json.loads((panel["root"] / "config.json").read_text(encoding="utf-8"))
     assert saved["templates"]["meu-estilo"] == {"render": {"karaoke_words": 2}, "branding": {}}
+
+
+def test_contas_pelo_painel(panel, db, stream_id):
+    req = panel["request"]
+    status, body, _ = req("POST", "/api/accounts", {"id": "cortes-dois", "name": "Cortes 2"}, JSON)
+    assert status == 200 and json.loads(body)["id"] == "cortes-dois"
+    saved = json.loads((panel["root"] / "config.json").read_text(encoding="utf-8"))
+    assert saved["accounts"]["cortes-dois"]["name"] == "Cortes 2"
+    status, _, _ = req("POST", "/api/accounts", {"id": "Nome Ruim"}, JSON)
+    assert status == 400
+    status, _, _ = req("POST", "/api/streams/canal/account", {"account": "cortes-dois"}, JSON)
+    assert status == 200
+    assert (
+        db.conn().execute("SELECT account FROM streams WHERE slug='canal'").fetchone()[0]
+        == "cortes-dois"
+    )
+    status, _, _ = req(
+        "POST", "/api/accounts/cortes-dois/connect", {}, {**JSON, "Origin": "https://mal.example"}
+    )
+    assert status == 403

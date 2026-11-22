@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any
 
 from . import publish_youtube as yt
+from .accounts import summary as accounts_summary
 from .db import DB
 from .publish import _data, next_slot
 
@@ -120,6 +121,7 @@ def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
     hours = sorted({int(h) for h in pub.get("schedule_hours") or [] if 0 <= int(h) <= 23})
     return {
         "account": yt.status() | {"token_path": None, "client_secret_path": None},
+        "accounts": accounts_summary(cfg, db),
         "auto": {
             "on": bool(pub.get("auto")),
             "min_score": float(pub.get("auto_min_score") or 0),

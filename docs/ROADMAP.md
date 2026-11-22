@@ -165,6 +165,7 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
       painel novo, também no Ao vivo vazio
 - [x] Tela Montagem: templates com prévia ao vivo, criar, apagar e aplicar a uma live; o
       template guarda só o que difere do config
+- [x] Várias contas do YouTube: cada live publica pela sua; Conectar pelo painel (local)
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [x] Docker com estágio Node para o build; imagem final só Python (o CI monta a imagem)

@@ -136,7 +136,7 @@ class DB:
             if "template" not in scols:
                 c.execute("ALTER TABLE streams ADD COLUMN template TEXT")
             # idioma falado na live e idioma da legenda; vazio = o do config
-            for col in ("spoken_lang", "caption_lang", "clip_length", "note"):
+            for col in ("spoken_lang", "caption_lang", "clip_length", "note", "account"):
                 if col not in scols:
                     c.execute(f"ALTER TABLE streams ADD COLUMN {col} TEXT")
             # cortar num instante do passado (chuva de clipes da Twitch) e de onde veio o pedido
@@ -168,6 +168,24 @@ class DB:
         )
         row = c.execute("SELECT id FROM streams WHERE slug=?", (slug,)).fetchone()
         return int(row["id"])
+
+    def set_account(self, slug: str, account: str | None) -> bool:
+        """Conta do YouTube que publica os clipes da live; vazio = a principal."""
+        cur = self.conn().execute(
+            "UPDATE streams SET account=? WHERE slug=?", ((account or None), slug)
+        )
+        return cur.rowcount > 0
+
+    def clip_account(self, clip_id: int) -> str | None:
+        row = (
+            self.conn()
+            .execute(
+                "SELECT s.account FROM clips c JOIN streams s ON s.id = c.stream_id WHERE c.id=?",
+                (clip_id,),
+            )
+            .fetchone()
+        )
+        return row["account"] if row else None
 
     def set_stream_options(self, slug: str, **opts: str | None) -> None:
         """Idioma falado, idioma da legenda e template de uma live. Vazio volta ao padrao."""
