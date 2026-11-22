@@ -488,3 +488,11 @@ def test_compilado_pelo_painel_valida(panel):
     # so nomes simples e data: nada de sair da pasta
     status, _, _ = panel["request"]("GET", "/compilado/..%2F..%2Fx/2026-01-01.mp4")
     assert status == 404
+
+
+def test_rota_de_primeiros_passos(panel):
+    status, body, _ = panel["request"]("GET", "/api/setup")
+    out = json.loads(body)
+    assert (
+        status == 200 and out["total"] >= 5 and {s["id"] for s in out["steps"]} >= {"live", "llm"}
+    )

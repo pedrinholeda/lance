@@ -814,6 +814,15 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(200, body, "application/json; charset=utf-8")
                 return
 
+            if path == "/api/setup":
+                from pipeline.config import Config
+
+                from .setup_status import status as setup_status
+
+                body = json.dumps(setup_status(Config.load(), db)).encode("utf-8")
+                self._send(200, body, "application/json; charset=utf-8")
+                return
+
             if path == "/api/events":
                 self._serve_events()
                 return
