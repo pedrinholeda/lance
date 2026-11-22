@@ -1276,9 +1276,19 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
 
             try:
                 payload = json.loads(body or b"{}")
+                if not isinstance(payload, dict):
+                    raise ValueError("corpo precisa ser um objeto")
+                # mesmas faixas e opcoes do config: template nao quebra o render
+                clean = _sanitize_config(
+                    {
+                        "render": dict(payload.get("render") or {}),
+                        "branding": dict(payload.get("branding") or {}),
+                    }
+                )
+                payload = {**payload, **clean}
                 path = config_path()
                 current = load_json(path, {}) or {}
-                save_template(path, current, name, payload or {})
+                save_template(path, current, name, payload)
                 cfg.data = Config.load(path).data
             except Exception as exc:
                 self._send(

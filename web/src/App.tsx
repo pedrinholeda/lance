@@ -5,6 +5,7 @@ import { Clipes } from "./pages/Clipes";
 import { Configuracoes } from "./pages/Configuracoes";
 import { Custos } from "./pages/Custos";
 import { Inicio } from "./pages/Inicio";
+import { Montagem } from "./pages/Montagem";
 import { Publicacao } from "./pages/Publicacao";
 import { Revisao } from "./pages/Revisao";
 
@@ -13,6 +14,7 @@ const NAV = [
   { id: "ao-vivo", label: "Ao vivo" },
   { id: "revisao", label: "Revisão" },
   { id: "clipes", label: "Clipes" },
+  { id: "montagem", label: "Montagem" },
   { id: "publicacao", label: "Publicação" },
   { id: "custos", label: "Custos" },
   { id: "configuracoes", label: "Configurações" },
@@ -42,6 +44,8 @@ function Screen({ route }: { route: Route }) {
       return <AoVivo />;
     case "clipes":
       return <Clipes />;
+    case "montagem":
+      return <Montagem />;
     case "revisao":
       return <Revisao />;
     case "publicacao":
