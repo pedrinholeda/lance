@@ -510,7 +510,11 @@ def process_cycle(
                 peak_s=peak_s,
             )
 
-        signals = {k: float(series[k][int(peak_s)]) for k in ("loudness", "flux", "chat")}
+        signals = {
+            k: float(series[k][int(peak_s)])
+            for k in ("loudness", "flux", "chat", "contrast")
+            if k in series
+        }
         if face is not None:
             # o streamer se mexeu na cam no pico? separa reacao de fala do jogo (local)
             from pipeline.motion import cam_motion_z

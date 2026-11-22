@@ -125,7 +125,8 @@ def _user_prompt(
     return (
         f"Janela de {duration:.0f}s. Pico de energia do audio em {peak_rel:.0f}s.\n"
         f"Z-scores: audio {signals.get('loudness', 0):.2f}, "
-        f"onset {signals.get('flux', 0):.2f}, chat {signals.get('chat', 0):.2f}"
+        f"onset {signals.get('flux', 0):.2f}, chat {signals.get('chat', 0):.2f}, "
+        f"silencio->explosao {signals.get('contrast', 0):.2f}"
         + (f", pico de chat em {chat_peak:.0f}s" if chat_peak else "")
         + cam_note(signals)
         + "\n\nA transcricao vem do audio inteiro da live, entao mistura fala do streamer "
@@ -164,7 +165,8 @@ def _jev_state(
     head = (
         f"Trecho de {duration:.0f}s de uma live ({game}). {context_line(context)} "
         f"Z-scores: audio {signals.get('loudness', 0):.2f}, "
-        f"onset {signals.get('flux', 0):.2f}, chat {signals.get('chat', 0):.2f}"
+        f"onset {signals.get('flux', 0):.2f}, chat {signals.get('chat', 0):.2f}, "
+        f"silencio->explosao {signals.get('contrast', 0):.2f}"
         f"{cam_note(signals)}. "
         "A transcricao mistura fala do streamer com dialogo do jogo.\n"
         f"Transcricao:\n{body}"

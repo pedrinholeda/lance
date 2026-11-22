@@ -68,7 +68,7 @@ Limiares, vídeo, marca e publicação valem no próximo ciclo. Modelo de ASR ou
 | `moments.baseline_s` | 1200 | quanto da live serve de referência para o z dos picos (20 min) |
 | `moments.baseline_min_s` | 180 | antes disso, a referência é só a janela de 90s |
 | `moments.loud_min_scale_db` | 1.5 | variação de volume menor que isso conta como ruído |
-| `moments.weights` | loudness 1.0, flux 0.7, chat 1.3 | peso de cada sinal no score |
+| `moments.weights` | loudness 1.0, flux 0.7, chat 1.3, contrast 0.4 | peso de cada sinal no score; `contrast` é o silêncio → explosão: o volume acima da média dos 2 a 8s anteriores, só quando esse trecho estava calmo |
 | `live.window_s` | 90 | janela de análise. Não desça de `context_pre + context_post + cycle` |
 | `live.cycle_s` | 20 | intervalo entre análises |
 | `classify.min_score` | 7.0 | filtro final do LLM (0–10) |

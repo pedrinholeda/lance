@@ -42,7 +42,8 @@ DEFAULTS: dict[str, Any] = {
         "max_clip_s": 45,
         # respiro depois da ultima fala, para o fim nao cortar a reacao na ultima silaba
         "tail_s": 1.0,
-        "weights": {"loudness": 1.0, "flux": 0.7, "chat": 1.3},
+        # contrast: silencio -> explosao (moments.contrast_series)
+        "weights": {"loudness": 1.0, "flux": 0.7, "chat": 1.3, "contrast": 0.4},
     },
     "asr": {
         "language": "pt",
