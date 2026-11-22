@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.12.0](https://github.com/pedrinholeda/lance/compare/v0.11.0...v0.12.0) (2026-11-22)
+
+
+### Novidades
+
+* cortar agora pelo Ao vivo ([15e50f2](https://github.com/pedrinholeda/lance/commit/15e50f2c41143577518d685bb73e2aa0e92b5136))
+* lance.py iniciar e iniciar.bat abrem o painel com o supervisor junto ([81bf537](https://github.com/pedrinholeda/lance/commit/81bf537949069ecc52be9f9dbbb2c90f659991ed))
+* **revisao:** editar titulo, legenda e hashtags do post ([dee6ed9](https://github.com/pedrinholeda/lance/commit/dee6ed9a5a018b015a92d8910016e2d16ba7b5fa))
+
 ## [0.11.0](https://github.com/pedrinholeda/lance/compare/v0.10.0...v0.11.0) (2026-11-21)
 
 
