@@ -112,7 +112,7 @@ def test_posicao_da_chamada_escolhida(monkeypatch):
 
     cfg = {"hook_caption": True, "stack_brand_top": True}
     face = {"x": 1}
-    assert _brand_placement(cfg, "stack", face, "GANCHO", 20.0) == ("top", 6.2)
+    assert _brand_placement(cfg, "stack", face, "GANCHO", 20.0) == ("top", 3.2)
     assert _brand_placement(cfg, "stack", face, "GANCHO", 20.0, {"cta_position": "bottom"}) == (
         "bottom",
         0.0,
@@ -123,7 +123,7 @@ def test_posicao_da_chamada_escolhida(monkeypatch):
     )
     assert _brand_placement(cfg, "game", None, "GANCHO", 20.0, {"cta_position": "top"}) == (
         "top",
-        6.2,
+        3.2,
     )
     assert branding.text_positions(BRAND, "middle") == ("(h-text_h)/2-74", "(h-text_h)/2")
 
