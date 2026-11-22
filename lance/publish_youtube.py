@@ -16,6 +16,8 @@ from typing import Any
 from pipeline.util import ROOT, log
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+# a autorizacao pede tambem leitura: as views dos clipes voltam para a nota (lance/views.py)
+SCOPES_AUTH = [*SCOPES, "https://www.googleapis.com/auth/youtube.readonly"]
 CLIENT_SECRET = ROOT / "client_secret.json"
 TOKEN_PATH = ROOT / "work" / "youtube_token.json"
 
@@ -94,7 +96,7 @@ def authorize(port: int = 0) -> dict[str, Any]:
     from google_auth_oauthlib.flow import InstalledAppFlow
 
     secret_file = client_secret_path()
-    flow = InstalledAppFlow.from_client_secrets_file(str(secret_file), SCOPES)
+    flow = InstalledAppFlow.from_client_secrets_file(str(secret_file), SCOPES_AUTH)
     creds = flow.run_local_server(
         port=port,
         open_browser=True,
@@ -105,6 +107,41 @@ def authorize(port: int = 0) -> dict[str, Any]:
     TOKEN_PATH.write_text(creds.to_json(), encoding="utf-8")
     log(f"[youtube] token salvo em {TOKEN_PATH}")
     return {"ok": True, "token_path": str(TOKEN_PATH)}
+
+
+def video_stats(ids: list[str]) -> dict[str, dict[str, int]]:
+    """Views e likes dos videos (ate 50 por chamada, 1 unidade de cota)."""
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+    from googleapiclient.errors import HttpError
+
+    if not ids:
+        return {}
+    if not TOKEN_PATH.exists():
+        raise YouTubeError("sem token: rode 'python lance.py youtube auth'")
+    # sem forcar escopo: o token pode ter so upload (autorizado antes desta versao)
+    creds = Credentials.from_authorized_user_file(str(TOKEN_PATH))
+    if not creds.valid and creds.refresh_token:
+        creds.refresh(Request())
+        TOKEN_PATH.write_text(creds.to_json(), encoding="utf-8")
+    youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    try:
+        resp = youtube.videos().list(part="statistics", id=",".join(ids[:50])).execute()
+    except HttpError as exc:
+        if exc.status_code in (401, 403):
+            raise YouTubeError(
+                "token sem permissao de leitura: rode 'python lance.py youtube auth' de novo"
+            ) from exc
+        raise YouTubeError(f"erro do YouTube ({exc.status_code})") from exc
+    out = {}
+    for item in resp.get("items") or []:
+        st = item.get("statistics") or {}
+        out[item["id"]] = {
+            "views": int(st.get("viewCount") or 0),
+            "likes": int(st.get("likeCount") or 0),
+        }
+    return out
 
 
 def upload(

@@ -194,6 +194,11 @@ export function Publicacao() {
                   <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
                     <span className="min-w-0 flex-1 truncate">{c.title}</span>
                     <span className="text-fg-subtle">{c.slug}</span>
+                    {c.views != null && (
+                      <span className="text-[12px] tabular-nums text-fg-muted">
+                        {c.views.toLocaleString("pt-BR")} views
+                      </span>
+                    )}
                     <time className="text-[12px] text-fg-muted">
                       {c.scheduled_for && c.scheduled_for * 1000 > Date.now()
                         ? `agendado ${when(c.scheduled_for)}`
@@ -211,6 +216,8 @@ export function Publicacao() {
           </Card>
 
           <p className="text-[12px] text-fg-subtle">
+            As views são lidas a cada 6h e, depois de 48h, ensinam a nota mínima (o terço com mais views conta como
+            👍). Token autorizado antes desta versão precisa de <code>python lance.py youtube auth</code> de novo.
             Publicar sozinho, horários, privacidade e tentativas ficam em{" "}
             <a href="#/configuracoes" className="underline">
               Configurações
