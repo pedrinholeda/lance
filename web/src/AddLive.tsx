@@ -39,7 +39,7 @@ export function AddLive() {
           onKeyDown={(e) => {
             if (e.key === "Enter" && url.trim()) add();
           }}
-          placeholder="https://www.twitch.tv/canal"
+          placeholder="link da live ou nome do canal da Twitch"
           aria-label="link da live"
           className={`${field} min-w-0 flex-1`}
         />
@@ -67,7 +67,14 @@ export function AddLive() {
           {busy ? "Cadastrando…" : "Adicionar live"}
         </button>
       </div>
-      {msg && <p className={`text-[12px] ${msg.ok ? "text-fg-muted" : "text-danger"}`}>{msg.text}</p>}
+      {msg && (
+        <p
+          role={msg.ok ? "status" : "alert"}
+          className={`rounded-lg px-3 py-2 ${msg.ok ? "bg-muted text-fg-muted" : "border border-danger text-danger"}`}
+        >
+          {msg.text}
+        </p>
+      )}
     </div>
   );
 }
