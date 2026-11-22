@@ -987,6 +987,19 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
                 return
 
+            mpost = re.match(r"^/api/clip/(\d+)/post$", path)
+            if mpost:
+                from .post_text import update_post
+
+                try:
+                    payload = json.loads(body or b"{}")
+                    out = {"ok": True, **update_post(db, int(mpost.group(1)), payload)}
+                    code = 200
+                except (ValueError, AttributeError) as exc:
+                    code, out = 400, {"ok": False, "error": str(exc)}
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
+                return
+
             mrev = re.match(r"^/api/clip/(\d+)/review$", path)
             if mrev:
                 try:

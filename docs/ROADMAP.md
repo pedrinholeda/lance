@@ -146,7 +146,7 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Apagar um clipe e tirar uma live da lista pelo painel (e por `apagar` e `remover`)
 - [x] Backend: status de revisão no clipe (aprovar/rejeitar vira o voto que calibra a nota)
 - [x] Editar layout e corte pela Revisão, com re-render sem custo (margem de 4s na fonte)
-- [ ] Editar o título do post pela Revisão
+- [x] Editar título, legenda e hashtags do post pela Revisão (sem refazer o vídeo)
 - [ ] Backend: chave de API só de escrita (salvar, testar, mostrar só o fim)
 - [x] `web/` com React + Vite + TS + Tailwind + TanStack Query, servido pelo `server.py` em
       `/app` (barra lateral, Ao vivo e Clipes com dados reais; as outras telas apontam para o

@@ -462,3 +462,17 @@ def test_cortar_agora_pelo_painel(panel, db, stream_id):
         "POST", "/api/streams/canal/cut", {}, {**JSON, "Origin": "https://mal.example"}
     )
     assert status == 403
+
+
+def test_titulo_do_post_pelo_painel(panel, db, stream_id):
+    mp4 = panel["root"] / "c.mp4"
+    mp4.write_bytes(b"x")
+    cid = db.add_clip(stream_id, score=8.0, path=str(mp4), title="velho")
+    status, body, _ = panel["request"]("POST", f"/api/clip/{cid}/post", {"title": "novo"}, JSON)
+    assert status == 200 and db.clip(cid)["title"] == "novo"
+    status, _, _ = panel["request"]("POST", f"/api/clip/{cid}/post", {"title": ""}, JSON)
+    assert status == 400
+    status, _, _ = panel["request"](
+        "POST", f"/api/clip/{cid}/post", {"title": "x"}, {**JSON, "Origin": "https://mal.example"}
+    )
+    assert status == 403

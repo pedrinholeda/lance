@@ -162,6 +162,76 @@ function CameraPicker({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
   );
 }
 
+// titulo, legenda e hashtags do que vai para o YouTube: muda o texto, nao o video
+function PostEditor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
+  const [title, setTitle] = useState(clip.title || "");
+  const [caption, setCaption] = useState(clip.caption || "");
+  const [tags, setTags] = useState(clip.hashtags || "");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    setTitle(clip.title || "");
+    setCaption(clip.caption || "");
+    setTags(clip.hashtags || "");
+    setMsg("");
+  }, [clip.id, clip.title, clip.caption, clip.hashtags]);
+
+  const changed = title !== (clip.title || "") || caption !== (clip.caption || "") || tags !== (clip.hashtags || "");
+
+  async function save() {
+    setBusy(true);
+    const r = await postJson(`/api/clip/${clip.id}/post`, { title, caption, hashtags: tags });
+    setBusy(false);
+    setMsg(r.ok ? "salvo" : r.error || "falhou");
+    if (r.ok) onSaved();
+  }
+
+  const field = "mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2";
+  return (
+    <div className="space-y-3">
+      <label className="block">
+        <span className="flex justify-between text-[12px] text-fg-muted">
+          Título <span className="text-fg-subtle">{title.length}/100</span>
+        </span>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} className={field} />
+      </label>
+      <label className="block">
+        <span className="text-[12px] text-fg-muted">Legenda</span>
+        <textarea
+          value={caption}
+          onChange={(e) => setCaption(e.target.value)}
+          maxLength={2000}
+          rows={3}
+          className={`${field} resize-y`}
+        />
+      </label>
+      <label className="block">
+        <span className="text-[12px] text-fg-muted">Hashtags</span>
+        <input
+          value={tags}
+          onChange={(e) => setTags(e.target.value)}
+          placeholder="#gta6 #cortes"
+          className={`${field} text-info`}
+        />
+      </label>
+      {(changed || msg) && (
+        <div className="flex items-center gap-3">
+          {changed && (
+            <button
+              onClick={save}
+              disabled={busy || !title.trim()}
+              className="rounded-lg border border-line px-3 py-1.5 font-semibold disabled:opacity-50"
+            >
+              salvar texto
+            </button>
+          )}
+          <span className="text-[12px] text-fg-subtle">{msg}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
   const [hook, setHook] = useState(clip.hook || "");
   const [cta, setCta] = useState(clip.cta || "");
@@ -444,13 +514,10 @@ export function Revisao() {
               <h3 className="text-[12px] font-semibold text-fg-subtle">Ajustes</h3>
               <Editor clip={sel} onSaved={() => qc.invalidateQueries({ queryKey: ["state"] })} />
             </section>
-            {sel.caption && (
-              <section className="space-y-1 rounded-xl border border-line bg-surface p-4">
-                <h3 className="text-[12px] font-semibold text-fg-subtle">Legenda do post</h3>
-                <p>{sel.caption}</p>
-                {sel.hashtags && <p className="text-[12px] text-info">{sel.hashtags}</p>}
-              </section>
-            )}
+            <section className="space-y-2 rounded-xl border border-line bg-surface p-4">
+              <h3 className="text-[12px] font-semibold text-fg-subtle">Post no YouTube</h3>
+              <PostEditor clip={sel} onSaved={() => qc.invalidateQueries({ queryKey: ["state"] })} />
+            </section>
             <p className="text-[12px] text-fg-subtle">
               Aprovar ou rejeitar conta como voto e ensina a nota mínima (lance.py calibrar). Nenhum dos dois gasta
               API.
