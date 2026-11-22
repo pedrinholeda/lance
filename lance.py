@@ -442,6 +442,29 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
         return 1
     print(f"OK cortar agora: clipe #{manual[0]['id']} no fim do buffer")
 
+    # chuva de clipes da Twitch: corte centrado num instante do passado, dentro do buffer
+    at = time.time() - 22
+    past = process_cycle(
+        ring=ring,
+        work_dir=base / "cycle_past",
+        cfg=test_cfg,
+        router=None,
+        asr=fake_asr,  # type: ignore[arg-type]
+        db=manual_db,
+        stream_id=sid,
+        out_dir=base / "out_past",
+        slug="selftest",
+        force_keep=True,
+        manual=True,
+        manual_at=at,
+        transcript_stub=stub,
+        scan=None,
+    )
+    if len(past) != 1 or not past[0]["start_ts"] - 1 <= at <= past[0]["end_ts"] + 1:
+        print(f"FAIL: corte no instante pedido nao cobriu o momento ({past})")
+        return 1
+    print("OK corte no passado: o clipe cobre o instante pedido")
+
     # editar as frases de um clipe pronto: refaz a partir da fonte limpa
     from lance.edit import rerender_file, source_path
 

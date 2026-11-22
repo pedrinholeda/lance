@@ -105,7 +105,10 @@ CREATE TABLE IF NOT EXISTS cut_requests (
     state       TEXT NOT NULL DEFAULT 'pending',
     clip_id     INTEGER,
     error       TEXT,
-    done_at     REAL
+    done_at     REAL,
+    at          REAL,
+    source      TEXT,
+    note        TEXT
 );
 """
 
@@ -132,6 +135,11 @@ class DB:
             for col in ("spoken_lang", "caption_lang", "clip_length", "note"):
                 if col not in scols:
                     c.execute(f"ALTER TABLE streams ADD COLUMN {col} TEXT")
+            # cortar num instante do passado (chuva de clipes da Twitch) e de onde veio o pedido
+            ccols = {r[1] for r in c.execute("PRAGMA table_info(cut_requests)")}
+            for col, kind in (("at", "REAL"), ("source", "TEXT"), ("note", "TEXT")):
+                if col not in ccols:
+                    c.execute(f"ALTER TABLE cut_requests ADD COLUMN {col} {kind}")
 
     def conn(self) -> sqlite3.Connection:
         c = getattr(self._local, "conn", None)
@@ -346,17 +354,29 @@ class DB:
     # -- cortar agora ---------------------------------------------------
     CUT_TTL_S = 300.0
 
-    def request_cut(self, slug: str) -> int:
-        """Pede um corte agora. Se ja ha um pedido esperando para a live, devolve ele."""
+    def request_cut(
+        self,
+        slug: str,
+        at: float | None = None,
+        source: str = "painel",
+        note: dict[str, Any] | None = None,
+    ) -> int:
+        """Pede um corte. Sem `at`, do agora; com `at`, naquele instante do buffer.
+
+        Do painel: se ja ha um pedido esperando para a live, devolve ele.
+        """
         c = self.conn()
-        row = c.execute(
-            "SELECT id FROM cut_requests WHERE slug=? AND state='pending' AND requested_at >= ?",
-            (slug, time.time() - self.CUT_TTL_S),
-        ).fetchone()
-        if row:
-            return int(row["id"])
+        if source == "painel":
+            row = c.execute(
+                "SELECT id FROM cut_requests WHERE slug=? AND state='pending'"
+                " AND COALESCE(source, 'painel')='painel' AND requested_at >= ?",
+                (slug, time.time() - self.CUT_TTL_S),
+            ).fetchone()
+            if row:
+                return int(row["id"])
         cur = c.execute(
-            "INSERT INTO cut_requests (slug, requested_at) VALUES (?, ?)", (slug, time.time())
+            "INSERT INTO cut_requests (slug, requested_at, at, source, note) VALUES (?,?,?,?,?)",
+            (slug, time.time(), at, source, json.dumps(note, ensure_ascii=False) if note else None),
         )
         return int(cur.lastrowid)
 
@@ -388,7 +408,14 @@ class DB:
 
     def cut_request(self, req_id: int) -> dict[str, Any] | None:
         row = self.conn().execute("SELECT * FROM cut_requests WHERE id=?", (req_id,)).fetchone()
-        return dict(row) if row else None
+        if not row:
+            return None
+        out = dict(row)
+        try:
+            out["note"] = json.loads(out["note"]) if out.get("note") else None
+        except ValueError:
+            out["note"] = None
+        return out
 
     def pending_publishes(self) -> int:
         row = (

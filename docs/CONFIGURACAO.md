@@ -97,6 +97,16 @@ O áudio continua valendo inteiro, então um grito de verdade no meio ainda vira
 `!comandos` de bot não contam. Ideia do [livecut-ai](https://github.com/Teodorox/livecut-ai)
 (MIT).
 
+**Clipes dos espectadores (Twitch).** Com `TWITCH_CLIENT_ID` e `TWITCH_CLIENT_SECRET` no
+`.env` (app grátis em dev.twitch.tv/console), cada live da Twitch consulta a API oficial de
+clipes a cada 30s. Quando muita gente clipa o mesmo trecho (`twitch_clips.minimum` clipes,
+6, em `window_s` 90s e `mult` 3 vezes o normal do canal), o worker pede o corte daquele
+instante. A Twitch mostra os clipes com atraso, então a janela olhada é a que terminou
+`age_s` (180s) atrás; o buffer de 10 min ainda guarda o momento. Os títulos dos clipes vão
+ao juiz como contexto (texto de terceiros, limpo e curto), e o juiz decide como sempre: as
+travas de gasto valem. Trecho que já virou clipe não é cortado de novo. Desliga com
+`twitch_clips.enabled: false`.
+
 **Ciclo lento não perde pico.** Cada ciclo procura picos a partir de onde o anterior
 parou, não numa faixa fixa. Se transcrição, LLM e render demorarem, a janela seguinte cresce
 para cobrir o buraco, até `live.max_catchup_s`. Atraso maior que isso, como uma live que

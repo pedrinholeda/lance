@@ -82,6 +82,10 @@ DEFAULTS: dict[str, Any] = {
         "daily_budget_usd": 0,
         "max_candidates_per_hour": 0,
     },
+    # clipes dos espectadores na Twitch (lance/twitch_clips.py); precisa de TWITCH_CLIENT_ID
+    # e TWITCH_CLIENT_SECRET no .env. Dispara com minimum+ clipes em window_s e mult x o
+    # normal do canal, olhando a janela que terminou age_s atras (a API mostra com atraso)
+    "twitch_clips": {"enabled": True, "window_s": 90, "minimum": 6, "mult": 3.0, "age_s": 180},
     "facecam": {
         "enabled": True,
         "provider": "jev",

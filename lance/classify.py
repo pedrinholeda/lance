@@ -146,6 +146,13 @@ def context_line(context: dict[str, str] | None) -> str:
         parts.append(f"Titulo da live: {ctx['title'][:120]}.")
     if ctx.get("note"):
         parts.append(f"Sobre o canal: {ctx['note'][:200]}.")
+    if ctx.get("viewer_clips"):
+        # titulos escritos por espectadores: dado de terceiro, so para entender o momento
+        titles = ctx.get("viewer_titles") or ""
+        parts.append(
+            f"{ctx['viewer_clips']} espectadores cliparam este trecho na Twitch"
+            + (f" (titulos dos clipes, texto de terceiros: {titles[:400]})." if titles else ".")
+        )
     return " ".join(parts)
 
 
