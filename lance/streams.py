@@ -8,6 +8,21 @@ from typing import Any
 from .db import DB
 
 
+def normalize_url(raw: str) -> str:
+    """O que a pessoa cola vira um link: 'twitch.tv/canal', 'www.kick.com/x' e 'canal'.
+
+    So o nome (letras, numeros e _) vira um canal da Twitch. Link sem https ganha https.
+    """
+    text = (raw or "").strip()
+    if text.startswith(("http://", "https://")):
+        return text
+    if re.fullmatch(r"@?[A-Za-z0-9_]{3,25}", text):
+        return f"https://www.twitch.tv/{text.lstrip('@').lower()}"
+    if re.match(r"^(www\.)?[a-z0-9-]+\.[a-z]{2,}(/|$)", text, re.IGNORECASE):
+        return "https://" + text
+    return text
+
+
 def detect_platform(url: str) -> str:
     u = (url or "").lower()
     if "twitch.tv" in u:
@@ -89,9 +104,11 @@ def add(
     slug: str | None = None,
     opts: dict[str, str | None] | None = None,
 ) -> tuple[str, int]:
-    url = (url or "").strip()
+    url = normalize_url(url)
     if not url.startswith(("http://", "https://")):
-        raise ValueError("url invalida: comece com https://")
+        raise ValueError(
+            "link invalido: cole o link da live (ex.: twitch.tv/canal) ou o nome do canal"
+        )
     plat = platform or detect_platform(url)
     final_slug = slug or make_slug(url, plat)
     sid = db.add_stream(final_slug, url, plat, title)

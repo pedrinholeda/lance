@@ -21,9 +21,12 @@ def test_slug_vem_da_url():
     assert make_slug("https://www.youtube.com/watch?v=abcdef123", "youtube") == "yt-abcdef123"
 
 
-def test_cadastro_recusa_url_sem_http(db):
+def test_cadastro_aceita_link_sem_http_e_recusa_texto(db):
+    # antes recusava "twitch.tv/canal": a pessoa colava sem https e nao conseguia cadastrar
+    slug, _ = add(db, "twitch.tv/canal")
+    assert slug == "canal"
     try:
-        add(db, "twitch.tv/canal")
+        add(db, "nao e link nenhum")
     except ValueError:
         return
     raise AssertionError("deveria recusar")
