@@ -28,13 +28,14 @@ def _published(raw: str | None) -> dict[str, Any]:
     return out if isinstance(out, dict) else {}
 
 
-def due(db: Any, now: float | None = None) -> list[tuple[int, str]]:
+def due(db: Any, now: float | None = None) -> list[tuple[int, str, str | None]]:
     """(clipe, id do video) publicados nos ultimos 30 dias com views velhas ou sem views."""
     now = now or time.time()
     rows = (
         db.conn()
         .execute(
-            "SELECT id, published, views_at FROM clips WHERE published IS NOT NULL"
+            "SELECT c.id, c.published, c.views_at, s.account FROM clips c"
+            " LEFT JOIN streams s ON s.id = c.stream_id WHERE c.published IS NOT NULL"
             " AND json_extract(published,'$.state')='done'"
         )
         .fetchall()
@@ -47,7 +48,8 @@ def due(db: Any, now: float | None = None) -> list[tuple[int, str]]:
             continue
         if r["views_at"] and now - float(r["views_at"]) < REFRESH_S:
             continue
-        out.append((int(r["id"]), str(vid)))
+        # a conta que publicou (gravada no envio) ou, em clipe antigo, a da live
+        out.append((int(r["id"]), str(vid), pub.get("account") or r["account"]))
     return out
 
 
@@ -57,11 +59,21 @@ def refresh(db: Any, fetch: Any = None, now: float | None = None) -> int:
 
     fetch = fetch or yt.video_stats
     now = now or time.time()
-    todo = due(db, now)
+    by_account: dict[str | None, list[tuple[int, str]]] = {}
+    for cid, vid, account in due(db, now):
+        by_account.setdefault(account, []).append((cid, vid))
     changed = 0
-    for i in range(0, len(todo), 50):
-        batch = todo[i : i + 50]
-        stats = fetch([vid for _cid, vid in batch])
+    batches = [
+        (account, items[i : i + 50])
+        for account, items in by_account.items()
+        for i in range(0, len(items), 50)
+    ]
+    for account, batch in batches:
+        try:
+            stats = fetch([vid for _cid, vid in batch], account)
+        except Exception as exc:
+            log(f"[views] conta {account or 'principal'}: {exc}")
+            continue
         for cid, vid in batch:
             st = stats.get(vid)
             if st is None:

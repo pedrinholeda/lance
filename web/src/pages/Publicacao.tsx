@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { postJson, usePublish } from "../api";
+import { postJson, useLanceState, usePublish } from "../api";
 import type { PubJob, Publish } from "../api";
 import { Card, Empty, Page, Score } from "../ui";
 
@@ -71,6 +71,123 @@ function Header({ d }: { d: Publish }) {
   );
 }
 
+// contas do YouTube: cada live publica pela sua; conectar abre o Google neste computador
+function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
+  const state = useLanceState();
+  const [newId, setNewId] = useState("");
+  const [newName, setNewName] = useState("");
+  const [err, setErr] = useState("");
+  const streams = (state.data?.streams || []).filter((s) => s.status === "active");
+  const okId = /^[a-z0-9][a-z0-9-]{0,31}$/.test(newId) && !d.accounts.some((a) => a.id === newId);
+
+  async function call(url: string, body: unknown = {}) {
+    setErr("");
+    const r = await postJson(url, body);
+    if (!r.ok) setErr(r.error || "não deu certo");
+    onChange();
+  }
+
+  return (
+    <div className="space-y-4">
+      <ul className="divide-y divide-line">
+        {d.accounts.map((a) => (
+          <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
+            <span
+              className={`size-2 rounded-full ${a.connected ? "bg-live" : "bg-fg-subtle"}`}
+              aria-label={a.connected ? "conectada" : "não conectada"}
+            />
+            <span className="font-semibold">{a.name}</span>
+            {a.name !== a.id && <span className="text-[12px] text-fg-subtle">{a.id}</span>}
+            <span className="text-[12px] text-fg-muted">
+              {a.lives.length ? `publica ${a.lives.join(", ")}` : "nenhuma live"}
+            </span>
+            <span className="ml-auto flex gap-2">
+              {a.connected ? (
+                <button
+                  onClick={() => {
+                    if (window.confirm(`Desconectar ${a.name}? Os envios dessa conta param até conectar de novo.`))
+                      call(`/api/accounts/${a.id}/disconnect`);
+                  }}
+                  className="rounded-lg px-2.5 py-1 text-[12px] text-fg-subtle hover:bg-muted hover:text-danger"
+                >
+                  desconectar
+                </button>
+              ) : (
+                <button
+                  onClick={() => call(`/api/accounts/${a.id}/connect`)}
+                  disabled={a.connecting}
+                  className="rounded-lg bg-accent px-3 py-1 text-[12px] font-semibold text-[#141414] disabled:opacity-60"
+                >
+                  {a.connecting ? "autorize no navegador…" : "Conectar"}
+                </button>
+              )}
+            </span>
+            {a.error && <p className="w-full text-[12px] text-danger">{a.error}</p>}
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={newId}
+          onChange={(e) => setNewId(e.target.value.toLowerCase())}
+          placeholder="nome-da-conta"
+          aria-label="nome da nova conta"
+          className="w-40 rounded-lg border border-line bg-bg px-3 py-1.5 text-[12px]"
+        />
+        <input
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          placeholder="como aparece (opcional)"
+          aria-label="nome que aparece"
+          className="w-48 rounded-lg border border-line bg-bg px-3 py-1.5 text-[12px]"
+        />
+        <button
+          onClick={() => {
+            call("/api/accounts", { id: newId, name: newName });
+            setNewId("");
+            setNewName("");
+          }}
+          disabled={!okId}
+          className="rounded-lg border border-line px-3 py-1.5 text-[12px] disabled:opacity-40"
+        >
+          + nova conta
+        </button>
+      </div>
+
+      {streams.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-[12px] text-fg-muted">Por qual conta cada live publica</p>
+          <ul className="space-y-2">
+            {streams.map((s) => (
+              <li key={s.slug} className="flex items-center justify-between gap-2">
+                <span>{s.slug}</span>
+                <select
+                  value={s.account || "principal"}
+                  onChange={(e) => call(`/api/streams/${encodeURIComponent(s.slug)}/account`, { account: e.target.value })}
+                  aria-label={`conta da live ${s.slug}`}
+                  className="rounded-lg border border-line bg-bg px-2 py-1 text-[12px]"
+                >
+                  {d.accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {err && <p className="text-[12px] text-danger">{err}</p>}
+      <p className="text-[12px] text-fg-subtle">
+        Conectar abre a autorização do Google no navegador deste computador: escolha o canal certo lá. Precisa do
+        client_secret.json do Google Cloud na pasta do lance (docs/YOUTUBE.md). O token fica só neste computador.
+      </p>
+    </div>
+  );
+}
+
 export function Publicacao() {
   const q = usePublish();
   const qc = useQueryClient();
@@ -106,15 +223,24 @@ export function Publicacao() {
                   lance ou em <code>work/</code>.
                 </li>
                 <li>
-                  No computador do lance, rode <code>python lance.py youtube auth</code> e autorize no navegador que
-                  abrir.
+                  Em "Contas do YouTube", logo abaixo, clique em Conectar e escolha o canal no navegador que abrir.
                 </li>
               </ol>
               <p className="mt-3 text-[12px] text-fg-subtle">
-                A autorização é feita uma vez e só no terminal: o painel nunca recebe o token.
+                A autorização é feita uma vez por conta. O token fica só neste computador, em work/.
               </p>
             </Card>
           )}
+
+          <Card title="Contas do YouTube">
+            <Accounts
+              d={d}
+              onChange={() => {
+                qc.invalidateQueries({ queryKey: ["publish"] });
+                qc.invalidateQueries({ queryKey: ["state"] });
+              }}
+            />
+          </Card>
 
           {err && <div className="rounded-xl border border-danger px-4 py-3 text-danger">{err}</div>}
 

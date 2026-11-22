@@ -30,7 +30,7 @@ def test_atualiza_so_o_que_precisa(db, stream_id):
     _pub(db, stream_id, "velho", 7.0, 24 * 40)  # publicado ha 40 dias: fora
     asked = []
 
-    def fetch(ids):
+    def fetch(ids, account=None):
         asked.extend(ids)
         return {"v1": {"views": 1234, "likes": 9}}
 

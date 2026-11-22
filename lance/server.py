@@ -958,6 +958,29 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
                 return
 
+            if path == "/api/accounts" or path.startswith("/api/accounts/"):
+                self._handle_accounts(path, body)
+                return
+
+            macc = re.match(r"^/api/streams/([^/]+)/account$", path)
+            if macc:
+                from . import publish_youtube as yt
+
+                try:
+                    payload = json.loads(body or b"{}")
+                    raw = payload.get("account")
+                    acc = None if not raw or raw == yt.DEFAULT_ACCOUNT else yt.account_id(raw)
+                    ok = db.set_account(unquote(macc.group(1)), acc)
+                    code, out = (
+                        (200, {"ok": True})
+                        if ok
+                        else (404, {"ok": False, "error": "live nao existe"})
+                    )
+                except (ValueError, AttributeError) as exc:
+                    code, out = 400, {"ok": False, "error": str(exc)}
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
+                return
+
             mtpl = re.match(r"^/api/templates/([^/]+)$", path)
             if mtpl:
                 self._handle_save_template(unquote(mtpl.group(1)), body)
@@ -1267,6 +1290,49 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(500, b"preview failed", "text/plain")
                 return
             self._send(200, png, "image/png")
+
+        def _handle_accounts(self, path: str, body: bytes) -> None:
+            """Contas do YouTube: criar, conectar (local) e desconectar."""
+            from pipeline.config import Config, config_path
+            from pipeline.util import load_json
+
+            from . import accounts
+            from . import publish_youtube as yt
+
+            def reply(code: int, out: dict[str, Any]) -> None:
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
+
+            try:
+                payload = json.loads(body or b"{}")
+                if not isinstance(payload, dict):
+                    raise ValueError("corpo precisa ser um objeto")
+                if path == "/api/accounts":
+                    cfg_path = config_path()
+                    current = load_json(cfg_path, {}) or {}
+                    acc = accounts.add(
+                        cfg_path, current, str(payload.get("id") or ""), payload.get("name") or ""
+                    )
+                    cfg.data = Config.load(cfg_path).data
+                    return reply(200, {"ok": True, "id": acc})
+                m = re.match(r"^/api/accounts/([^/]+)/(connect|disconnect)$", path)
+                if not m:
+                    return reply(404, {"ok": False, "error": "nao existe"})
+                acc = yt.account_id(unquote(m.group(1)))
+                if m.group(2) == "disconnect":
+                    return reply(200, {"ok": yt.disconnect(acc)})
+                # a autorizacao abre o navegador desta maquina: painel na rede usa o terminal
+                if self.server.server_address[0] not in LOOPBACK_HOSTS:
+                    return reply(
+                        400,
+                        {
+                            "ok": False,
+                            "error": f"painel na rede: no servidor, rode python lance.py youtube auth --conta {acc}",
+                        },
+                    )
+                accounts.start_connect(acc)
+                return reply(202, {"ok": True, "id": acc})
+            except ValueError as exc:
+                return reply(400, {"ok": False, "error": str(exc)})
 
         def _handle_save_template(self, name: str, body: bytes) -> None:
             from pipeline.config import Config, config_path

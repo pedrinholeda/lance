@@ -168,6 +168,7 @@ def run_queue(db: DB, cfg: dict[str, Any], limit: int = 3) -> list[dict[str, Any
                 category_id=meta["category_id"],
                 publish_at=publish_at,
                 progress=progress,
+                account=db.clip_account(row["id"]),
             )
         except Exception as exc:
             attempts = int(job["attempts"]) + 1

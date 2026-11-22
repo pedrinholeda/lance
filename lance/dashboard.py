@@ -184,6 +184,7 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
                 "template": row["template"],
                 "clip_length": row["clip_length"],
                 "note": row["note"],
+                "account": row["account"] if "account" in row.keys() else None,
                 **info,
                 "buffer_pct": round(
                     min(100.0, info["buffer_s"] / max(1, cfg["live"]["buffer_seconds"]) * 100),

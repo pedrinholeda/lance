@@ -91,6 +91,23 @@ tentativas zeram). Ela também lista os aprovados na Revisão que ainda não for
 publicados e conta os envios do dia contra a cota padrão do Google (10.000 unidades,
 1.600 por envio: uns 6 por dia).
 
+## Várias contas
+
+Cada live pode publicar por uma conta (canal) diferente. Na tela **Publicação**, em "Contas
+do YouTube":
+
+1. **+ nova conta** cria a conta no lance (nome em minúsculas, números e hífen; o nome que
+   aparece é opcional). A conta `principal` usa o token de sempre, `work/youtube_token.json`.
+2. **Conectar** abre a autorização do Google no navegador deste computador. Escolha o canal
+   certo lá. O token fica em `work/youtube/<conta>.json`. Só com o painel local: aberto na
+   rede, rode no servidor `python lance.py youtube auth --conta <conta>`.
+3. Em "Por qual conta cada live publica", escolha a conta de cada live. Sem escolha, vale a
+   principal.
+
+O envio usa a conta da live, e as views de cada clipe são lidas pela conta que o publicou.
+**Desconectar** apaga o token local; para revogar o acesso no Google, use
+myaccount.google.com → Segurança → Apps com acesso.
+
 ## Views voltam para a nota
 
 A cada 6 horas o supervisor lê as views dos clipes publicados nos últimos 30 dias (1

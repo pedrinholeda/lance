@@ -20,6 +20,7 @@ export type Stream = {
   caption_lang: string | null;
   clip_length: string | null;
   template: string | null;
+  account?: string | null;
   preview_url: string;
   preview_at: number | null;
   signal: Signal | null;
@@ -223,6 +224,14 @@ export type PubJob = {
 
 export type Publish = {
   account: { client_secret: boolean; authorized: boolean; ready: boolean };
+  accounts: {
+    id: string;
+    name: string;
+    connected: boolean;
+    connecting: boolean;
+    error: string | null;
+    lives: string[];
+  }[];
   auto: { on: boolean; min_score: number; privacy: string; hours: number[]; next_slot: number | null };
   quota: { used_today: number; limit: number };
   queue: PubJob[];

@@ -615,14 +615,14 @@ def cmd_youtube(cfg: Config, args: argparse.Namespace) -> int:
     from lance import publish_youtube as yt
 
     if args.action == "status":
-        print(_json.dumps(yt.status(), indent=2, ensure_ascii=False))
+        print(_json.dumps(yt.status(args.conta), indent=2, ensure_ascii=False))
         return 0
     try:
-        result = yt.authorize(port=args.port)
+        result = yt.authorize(port=args.port, account=args.conta)
     except Exception as exc:
         print(f"erro: {exc}")
         return 1
-    print(f"autorizado. token salvo em {result['token_path']}")
+    print(f"conta {result['account']} autorizada")
     print("para usar no servidor, copie esse arquivo para o mesmo caminho la.")
     return 0
 
@@ -899,6 +899,7 @@ def main(argv: list[str] | None = None) -> int:
     p_yt = sub.add_parser("youtube", help="configura publicacao no YouTube")
     p_yt.add_argument("action", choices=["auth", "status"])
     p_yt.add_argument("--port", type=int, default=0, help="porta do retorno do OAuth")
+    p_yt.add_argument("--conta", default=None, help="nome da conta (padrao: principal)")
 
     p_pub = sub.add_parser("publish", help="envia um clipe para o YouTube")
     p_pub.add_argument("--clip", type=int, required=True)
