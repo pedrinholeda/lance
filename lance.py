@@ -513,6 +513,38 @@ def cmd_serve(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_iniciar(cfg: Config, args: argparse.Namespace) -> int:
+    """Painel e supervisor num comando so: abre o painel e espera as lives.
+
+    E o que o iniciar.bat roda. Live cadastrada no painel comeca sozinha; ctrl+c fecha
+    os dois. So local (127.0.0.1): para expor na rede, use serve --host e run separados.
+    """
+    import threading
+
+    from lance.server import WEB_DIST, serve
+    from lance.supervisor import run
+
+    db = db_for(cfg)
+    built = (WEB_DIST / "index.html").exists()
+    if not built:
+        print("painel novo nao compilado: abrindo o painel atual.")
+        print("  para o novo: cd web && npm ci && npm run build")
+    panel = threading.Thread(
+        target=serve,
+        kwargs={
+            "cfg": cfg,
+            "db": db,
+            "port": args.port,
+            "open_browser": not args.no_browser,
+            "open_path": "/app/" if built else "/",
+        },
+        daemon=True,
+        name="painel",
+    )
+    panel.start()
+    return run(cfg, db, wait=True)
+
+
 def cmd_youtube(cfg: Config, args: argparse.Namespace) -> int:
     """Configura a publicacao no YouTube (OAuth2)."""
     import json as _json
@@ -784,6 +816,10 @@ def main(argv: list[str] | None = None) -> int:
     p_serve.add_argument("--secure-cookie", action="store_true", help="use atras de HTTPS")
     p_serve.add_argument("--no-browser", action="store_true")
 
+    p_ini = sub.add_parser("iniciar", help="abre o painel e roda o supervisor junto")
+    p_ini.add_argument("--port", type=int, default=8787)
+    p_ini.add_argument("--no-browser", action="store_true")
+
     sub.add_parser("passwd", help="define a senha do painel")
 
     p_cal = sub.add_parser("calibrar", help="acerto por nota minima com os votos 👍/👎")
@@ -844,6 +880,7 @@ def main(argv: list[str] | None = None) -> int:
         "selftest": cmd_selftest,
         "facecam": cmd_facecam,
         "serve": cmd_serve,
+        "iniciar": cmd_iniciar,
         "calibrar": cmd_calibrar,
         "passwd": cmd_passwd,
         "youtube": cmd_youtube,
