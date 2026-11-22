@@ -20,17 +20,45 @@ const GROUPS: { title: string; fields: Field[] }[] = [
     ],
   },
   {
-    title: "Legenda e gancho",
+    title: "Fonte",
+    fields: [
+      {
+        p: "render.font",
+        l: "Fonte dos textos",
+        t: "sel",
+        opts: [
+          ["Arial Black", "Arial Black (padrão)"],
+          ["Anton", "Anton (alta e estreita)"],
+          ["Archivo Black", "Archivo Black (larga)"],
+          ["Bebas Neue", "Bebas Neue (fina, maiúsculas)"],
+          ["Bangers", "Bangers (quadrinho)"],
+        ],
+      },
+    ],
+  },
+  {
+    title: "Legenda",
     fields: [
       { p: "render.burn_subs", l: "Legenda no vídeo", t: "bool" },
-      { p: "render.karaoke_size", l: "Tamanho da legenda", t: "num", min: 40, max: 140 },
+      { p: "render.karaoke_style", l: "Estilo", t: "sel", opts: [["contorno", "contorno preto"], ["caixa", "tarja escura atrás"]] },
+      { p: "render.karaoke_color", l: "Cor do texto", t: "color", ass: true, fallback: "#FFFFFF" },
+      { p: "render.karaoke_accent", l: "Cor da palavra falada", t: "color", ass: true, fallback: "#FFFF00" },
+      { p: "render.karaoke_size", l: "Tamanho", t: "num", min: 40, max: 140 },
       { p: "render.karaoke_words", l: "Palavras por vez", t: "num", min: 1, max: 6 },
-      { p: "render.karaoke_margin_v", l: "Altura da legenda", t: "num", min: 40, max: 700 },
+      { p: "render.karaoke_margin_v", l: "Distância do fundo", t: "num", min: 40, max: 700, unit: "px" },
       { p: "render.caption_censor", l: "Censurar palavrão", t: "bool" },
-      { p: "render.hook_caption", l: "Mostrar gancho", t: "bool" },
-      { p: "render.hook_size", l: "Tamanho do gancho", t: "num", min: 40, max: 160 },
-      { p: "render.hook_s", l: "Gancho na tela", t: "num", min: 1, max: 15, step: 0.5, unit: "s" },
       { p: "render.progress_bar", l: "Barra de progresso", t: "bool" },
+    ],
+  },
+  {
+    title: "Gancho",
+    fields: [
+      { p: "render.hook_caption", l: "Mostrar gancho", t: "bool" },
+      { p: "render.hook_position", l: "Posição", t: "sel", opts: [["top", "em cima"], ["middle", "no meio"], ["bottom", "embaixo"]] },
+      { p: "render.hook_margin_v", l: "Distância da borda", t: "num", min: 20, max: 1700, step: 10, unit: "px" },
+      { p: "render.hook_color", l: "Cor", t: "color", ass: true, fallback: "#FFFF00" },
+      { p: "render.hook_size", l: "Tamanho", t: "num", min: 40, max: 160 },
+      { p: "render.hook_s", l: "Tempo na tela", t: "num", min: 1, max: 15, step: 0.5, unit: "s" },
     ],
   },
   {
@@ -38,6 +66,8 @@ const GROUPS: { title: string; fields: Field[] }[] = [
     fields: [
       { p: "branding.handle", l: "@ do canal", t: "text", ph: "@seucanal" },
       { p: "branding.cta", l: "Chamada", t: "text", ph: "SEGUE PRA MAIS" },
+      { p: "branding.cta_size", l: "Tamanho da chamada", t: "num", min: 24, max: 120 },
+      { p: "branding.handle_size", l: "Tamanho do @", t: "num", min: 24, max: 120 },
       {
         p: "branding.cta_position",
         l: "Onde fica a chamada",

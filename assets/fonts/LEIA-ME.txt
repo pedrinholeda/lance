@@ -1,0 +1,3 @@
+Fontes para legenda, gancho e chamada (tela Montagem).
+Todas sob a SIL Open Font License 1.1 (arquivos OFL-*.txt), do repositorio google/fonts.
+Podem ser usadas, embutidas e redistribuidas com o lance.

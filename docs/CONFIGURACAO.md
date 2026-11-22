@@ -210,6 +210,22 @@ prévia que se refaz a cada ajuste, cria e apaga templates e aplica um template 
 live. O template guarda só o que difere do config: mudar o config depois ainda vale nele.
 Nomes: letras minúsculas, números e hífen; valores fora da faixa são corrigidos ao salvar.
 
+#### Textos do clipe
+
+Na Montagem, cada template escolhe:
+
+| chave | opções | efeito |
+|---|---|---|
+| `render.font` | Arial Black, Anton, Archivo Black, Bebas Neue, Bangers | fonte da legenda, do gancho, da chamada e do @. As quatro últimas vêm com o lance (`assets/fonts`, licença SIL OFL), então o clipe sai igual no Windows e no Docker |
+| `render.hook_position` | top, middle, bottom | onde fica o gancho; `render.hook_margin_v` (px) é a distância da borda |
+| `render.hook_color` | cor | cor do gancho (padrão amarelo) |
+| `render.karaoke_style` | contorno, caixa | legenda com borda preta ou com tarja escura atrás |
+| `render.karaoke_color` / `karaoke_accent` | cor | cor do texto e da palavra falada |
+| `branding.cta_size` / `handle_size` | 24 a 120 | tamanho da chamada e do @ |
+
+A chamada espera o gancho sair quando os dois ficam na mesma faixa da tela (em cima, no
+meio ou embaixo).
+
 ### Câmera pelo rosto do streamer
 
 A detecção acha "uma webcam". Em react, cutscene com rosto ou câmera trocada de lugar, ela

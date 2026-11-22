@@ -548,6 +548,9 @@ LIMITS: dict[str, tuple[float, float]] = {
     "publish.max_attempts": (1, 20),
     "publish.retry_minutes": (1, 240),
     "pricing.daily_alert_usd": (0, 1000),
+    "render.hook_margin_v": (20, 1700),
+    "branding.cta_size": (24, 120),
+    "branding.handle_size": (24, 120),
     "pricing.daily_budget_usd": (0, 1000),
     "pricing.max_candidates_per_hour": (0, 10000),
     "pricing.brl_per_usd": (0.1, 100),
@@ -580,6 +583,9 @@ def _sanitize_config(data: dict) -> dict:
         ("classify", "mode"): {"cascade", "llm", "jev"},
         ("render", "preset"): {"ultrafast", "superfast", "veryfast", "faster", "fast", "medium"},
         ("branding", "cta_position"): {"auto", "top", "middle", "bottom"},
+        ("render", "hook_position"): {"top", "middle", "bottom"},
+        ("render", "karaoke_style"): {"contorno", "caixa"},
+        ("render", "font"): {"Arial Black", "Anton", "Archivo Black", "Bebas Neue", "Bangers"},
     }
     for (section, key), allowed in enums.items():
         node = data.get(section)

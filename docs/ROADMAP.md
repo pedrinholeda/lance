@@ -167,6 +167,8 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
       template guarda só o que difere do config
 - [x] Várias contas do YouTube: cada live publica pela sua; Conectar pelo painel (local)
 - [x] Identidade por conta: foto, nome e @ na tela final dos clipes, editáveis no painel
+- [x] Textos na Montagem: fonte (4 livres junto com o lance), posição e cor do gancho, estilo e
+      cores da legenda, tamanho da chamada e do @
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [x] Docker com estágio Node para o build; imagem final só Python (o CI monta a imagem)
