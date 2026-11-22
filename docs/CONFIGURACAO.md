@@ -202,6 +202,14 @@ O LLM escolhe o layout por clipe:
 
 Sem facecam confirmada no trecho, o clipe sai em `game`, qualquer que seja a escolha.
 
+### Templates
+
+Cada live pode usar um template (`templates` no `config.json`) que muda layout, legenda e
+marca por cima do config. No painel novo, a tela **Montagem** (`/app/#/montagem`) mostra uma
+prévia que se refaz a cada ajuste, cria e apaga templates e aplica um template a cada
+live. O template guarda só o que difere do config: mudar o config depois ainda vale nele.
+Nomes: letras minúsculas, números e hífen; valores fora da faixa são corrigidos ao salvar.
+
 ### Câmera pelo rosto do streamer
 
 A detecção acha "uma webcam". Em react, cutscene com rosto ou câmera trocada de lugar, ela

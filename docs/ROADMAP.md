@@ -163,6 +163,8 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Primeiros passos (onboarding): checklist do que falta (ffmpeg, chave de IA, transcrição,
       primeira live, orçamento; YouTube, Twitch e fotos como opcionais) e cadastrar live no
       painel novo, também no Ao vivo vazio
+- [x] Tela Montagem: templates com prévia ao vivo, criar, apagar e aplicar a uma live; o
+      template guarda só o que difere do config
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [ ] Docker com estágio Node para o build; imagem final só Python
