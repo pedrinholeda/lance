@@ -1,6 +1,7 @@
 import { useLanceState } from "../api";
 import type { Parts } from "../api";
-import { Empty, Page, Score } from "../ui";
+import { Compilado } from "../Compilado";
+import { Card, Empty, Page, Score } from "../ui";
 
 const PARTS: (keyof Parts)[] = ["gancho", "momento", "visual", "energia", "ritmo"];
 
@@ -32,6 +33,9 @@ export function Clipes() {
 
   return (
     <Page title="Clipes" sub={sub}>
+      <Card title="Melhores da live">
+        <Compilado slugs={[...new Set(clips.map((c) => c.slug).filter(Boolean) as string[])]} />
+      </Card>
       {clips.length === 0 ? (
         <Empty>Nenhum clipe ainda.</Empty>
       ) : (

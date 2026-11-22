@@ -146,6 +146,7 @@ trocar o gancho e a chamada depois.
 | `run [--only live] [--minutes N]` | roda o supervisor |
 | `serve [--host 0.0.0.0]` | painel web |
 | `clips` | lista o que saiu |
+| `compilado --live X [--dia AAAA-MM-DD] [--top 5]` | junta os melhores clipes do dia num vídeo só |
 | `editar ID [--gancho T] [--chamada T] [--sem-chamada]` | troca as frases e refaz o clipe |
 | `publish --clip ID` · `queue [--drain]` | publica e mostra a fila do YouTube |
 | `facecam live` | testa a detecção da facecam |

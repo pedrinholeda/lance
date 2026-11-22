@@ -592,6 +592,21 @@ def cmd_iniciar(cfg: Config, args: argparse.Namespace) -> int:
     return run(cfg, db, wait=True)
 
 
+def cmd_compilado(cfg: Config, args: argparse.Namespace) -> int:
+    """Compilado "melhores da live" com os clipes do dia."""
+    from lance.compilation import build
+
+    try:
+        out = build(db_for(cfg), cfg, args.live, args.dia, top=args.top)
+    except ValueError as exc:
+        print(exc)
+        return 1
+    print(f"{out['path']}  ({out['duration']:.0f}s, {len(out['clips'])} clipes)")
+    for line in out["chapters"]:
+        print(f"  {line}")
+    return 0
+
+
 def cmd_youtube(cfg: Config, args: argparse.Namespace) -> int:
     """Configura a publicacao no YouTube (OAuth2)."""
     import json as _json
@@ -867,6 +882,11 @@ def main(argv: list[str] | None = None) -> int:
     p_ini.add_argument("--port", type=int, default=8787)
     p_ini.add_argument("--no-browser", action="store_true")
 
+    p_comp = sub.add_parser("compilado", help="junta os melhores clipes do dia de uma live")
+    p_comp.add_argument("--live", required=True)
+    p_comp.add_argument("--dia", default=None, help="AAAA-MM-DD (padrao: hoje)")
+    p_comp.add_argument("--top", type=int, default=5)
+
     sub.add_parser("passwd", help="define a senha do painel")
 
     p_cal = sub.add_parser("calibrar", help="acerto por nota minima com os votos 👍/👎")
@@ -928,6 +948,7 @@ def main(argv: list[str] | None = None) -> int:
         "facecam": cmd_facecam,
         "serve": cmd_serve,
         "iniciar": cmd_iniciar,
+        "compilado": cmd_compilado,
         "calibrar": cmd_calibrar,
         "passwd": cmd_passwd,
         "youtube": cmd_youtube,
