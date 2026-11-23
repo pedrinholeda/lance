@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/pedrinholeda/lance/compare/v0.18.1...v0.19.0) (2026-11-23)
+
+
+### Novidades
+
+* **marca:** credito do streamer no clipe ([73d6785](https://github.com/pedrinholeda/lance/commit/73d678502da31547aa48537cd08d8ef6aefcbfdf))
+
 ## [0.18.1](https://github.com/pedrinholeda/lance/compare/v0.18.0...v0.18.1) (2026-11-23)
 
 
