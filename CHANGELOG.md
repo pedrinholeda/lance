@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/pedrinholeda/lance/compare/v0.19.0...v0.20.0) (2026-11-23)
+
+
+### Novidades
+
+* **vod:** cortar live antiga ou video do YouTube pelo link ([3255019](https://github.com/pedrinholeda/lance/commit/3255019b79155b9caa5402d220486522fcab97e2))
+
 ## [0.19.0](https://github.com/pedrinholeda/lance/compare/v0.18.1...v0.19.0) (2026-11-23)
 
 
