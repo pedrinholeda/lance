@@ -880,11 +880,15 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._serve_media(path)
                 return
 
-            mcomp = re.match(r"^/compilado/([a-z0-9_-]{1,64})/(\d{4}-\d{2}-\d{2})\.mp4$", path)
+            mcomp = re.match(
+                r"^/compilado/([a-z0-9_-]{1,64})/(\d{4}-\d{2}-\d{2})(?:-([a-z]{1,20}))?\.mp4$",
+                path,
+            )
             if mcomp:
-                from .compilation import output_path
+                from .compilation import clean_theme, output_path
 
-                target = output_path(out_dir, mcomp.group(1), mcomp.group(2))
+                theme = clean_theme(mcomp.group(3)) if mcomp.group(3) else None
+                target = output_path(out_dir, mcomp.group(1), mcomp.group(2), theme)
                 if target.exists() and target.resolve().is_relative_to(out_dir):
                     self._send_file(target, "video/mp4", cache=False)
                 else:
@@ -977,8 +981,11 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                         str(payload.get("slug") or ""),
                         payload.get("day") or None,
                         top=max(2, min(10, int(payload.get("top") or 5))),
+                        theme=payload.get("theme") or None,
+                        days=int(payload.get("days") or 1),
                     )
-                    out["url"] = f"/compilado/{out['slug']}/{out['day']}.mp4"
+                    tail = f"-{out['theme']}" if out.get("theme") else ""
+                    out["url"] = f"/compilado/{out['slug']}/{out['day']}{tail}.mp4"
                     code, out = 200, {"ok": True, **out}
                 except (ValueError, TypeError) as exc:
                     code, out = 400, {"ok": False, "error": str(exc)}

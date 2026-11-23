@@ -619,7 +619,9 @@ def cmd_compilado(cfg: Config, args: argparse.Namespace) -> int:
     from lance.compilation import build
 
     try:
-        out = build(db_for(cfg), cfg, args.live, args.dia, top=args.top)
+        out = build(
+            db_for(cfg), cfg, args.live, args.dia, top=args.top, theme=args.tema, days=args.dias
+        )
     except ValueError as exc:
         print(exc)
         return 1
@@ -911,6 +913,8 @@ def main(argv: list[str] | None = None) -> int:
     p_comp.add_argument("--live", required=True)
     p_comp.add_argument("--dia", default=None, help="AAAA-MM-DD (padrao: hoje)")
     p_comp.add_argument("--top", type=int, default=5)
+    p_comp.add_argument("--tema", default=None, help="bug, acidente, susto, raiva, risada, jogada")
+    p_comp.add_argument("--dias", type=int, default=1, help="quantos dias para tras (padrao 1)")
 
     sub.add_parser("passwd", help="define a senha do painel")
 

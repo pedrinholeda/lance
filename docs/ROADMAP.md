@@ -175,6 +175,8 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] @ como marca d'água translúcida e discreta, opção do template
 - [x] Troca de câmera no meio do clipe: reação vai para a webcam, lance do jogo para zoom no jogo
 - [x] Fala embolada vira legenda cômica (árabe ou ???, alternando), sem custo a mais
+- [x] Compilado temático: o juiz marca o tema de cada clipe (bug, acidente, susto, raiva, risada,
+      jogada) e o compilado junta um tema, de vários dias e de todas as lives
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [x] Docker com estágio Node para o build; imagem final só Python (o CI monta a imagem)
