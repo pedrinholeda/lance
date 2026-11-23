@@ -445,7 +445,7 @@ passa para a próxima.
 
 **Transcrição em dois níveis.** Todo candidato tem a janela transcrita para o juiz, e a
 maioria é descartada. Com `GROQ_API_KEY` no `.env`, essa triagem vai na
-`asr.triage_chain` (padrão `["groq"]`, ~9x mais barata) e a `asr.chain` (Scribe) só
+`asr.triage_chain` (padrão `["groq"]`, ~5x mais barata: US$ 0,04/hora contra ~US$ 0,22 do Scribe) e a `asr.chain` (Scribe) só
 transcreve o trecho do clipe aprovado, para a legenda sair com timestamp por palavra. Sem
 chave de triagem, tudo vai na `asr.chain`, como antes. Se o ASR final falhar no clipe, a
 legenda usa a transcrição da triagem. `python lance.py doctor` mostra se a triagem está

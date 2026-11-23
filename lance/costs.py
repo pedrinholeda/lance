@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+# cobranca minima por chamada (s): o Groq cobra 10s mesmo de um trecho menor
+MIN_BILLED_S = {"groq": 10.0}
+
 
 def asr_cost(
     cfg: dict[str, Any], backend: str | None, seconds: float, api_cost: float | None = None
@@ -13,6 +16,7 @@ def asr_cost(
     if not backend or seconds <= 0:
         return 0.0
     per_min = float((cfg.get("asr") or {}).get(backend, 0.0) or 0.0)
+    seconds = max(seconds, MIN_BILLED_S.get(backend, 0.0))
     return round(seconds / 60.0 * per_min, 6)
 
 
