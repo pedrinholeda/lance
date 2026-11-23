@@ -142,3 +142,39 @@ class Auth:
 
 def config_path(cfg: Any) -> Path:
     return Path(cfg.work_dir) / "panel_auth.json"
+
+
+LOOPBACK = ("127.0.0.1", "localhost", "::1")
+
+
+def for_host(cfg: Any, host: str, secure_cookie: bool = False) -> Auth | None:
+    """Senha do painel para subir em `host` (serve e iniciar); None = PANEL_PASSWORD curta.
+
+    Fora do loopback o painel nunca sobe sem senha: sem uma, gera e mostra uma vez.
+    """
+    auth = Auth(config_path(cfg))
+    seed = os.environ.get("PANEL_PASSWORD")
+    if seed and not auth.enabled:
+        if len(seed) < 8:
+            print("PANEL_PASSWORD curta: minimo 8 caracteres")
+            return None
+        auth.set_password(seed)
+        print("senha do painel definida a partir de PANEL_PASSWORD")
+
+    public = host not in LOOPBACK
+    if public and not auth.enabled:
+        generated = secrets.token_urlsafe(12)
+        auth.set_password(generated)
+        bar = "=" * 62
+        print(bar)
+        print("  senha do painel gerada automaticamente")
+        print(f"  SENHA: {generated}")
+        print("  anote agora — ela nao aparece de novo")
+        print("  troque depois com:  python lance.py passwd")
+        print(bar)
+        print("", flush=True)
+
+    if public and not secure_cookie:
+        print("aviso: sem TLS, a senha trafega em texto claro na rede.")
+        print("       em casa tudo bem; na internet, use um proxy com HTTPS e --secure-cookie")
+    return auth

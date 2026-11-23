@@ -540,36 +540,12 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
 def cmd_serve(cfg: Config, args: argparse.Namespace) -> int:
     """Painel web local (ou na VPS, com senha)."""
 
-    from lance.auth import Auth, config_path
+    from lance.auth import for_host
     from lance.server import serve
 
-    auth = Auth(config_path(cfg))
-    seed = os.environ.get("PANEL_PASSWORD")
-    if seed and not auth.enabled:
-        if len(seed) < 8:
-            print("PANEL_PASSWORD curta: minimo 8 caracteres")
-            return 1
-        auth.set_password(seed)
-        print("senha do painel definida a partir de PANEL_PASSWORD")
-
-    public = args.host not in ("127.0.0.1", "localhost", "::1")
-    if public and not auth.enabled:
-        import secrets as _secrets
-
-        generated = _secrets.token_urlsafe(12)
-        auth.set_password(generated)
-        bar = "=" * 62
-        print(bar)
-        print("  senha do painel gerada automaticamente")
-        print(f"  SENHA: {generated}")
-        print("  anote agora — ela nao aparece de novo")
-        print("  troque depois com:  python lance.py passwd")
-        print(bar)
-        print("", flush=True)
-
-    if public and not args.secure_cookie:
-        print("aviso: sem TLS, a senha trafega em texto claro na rede.")
-        print("       use um proxy com HTTPS na frente (nginx/caddy) e --secure-cookie")
+    auth = for_host(cfg, args.host, args.secure_cookie)
+    if auth is None:
+        return 1
     serve(
         cfg,
         db_for(cfg),
@@ -586,13 +562,20 @@ def cmd_iniciar(cfg: Config, args: argparse.Namespace) -> int:
     """Painel e supervisor num comando so: abre o painel e espera as lives.
 
     E o que o iniciar.bat roda. Live cadastrada no painel comeca sozinha; ctrl+c fecha
-    os dois. So local (127.0.0.1): para expor na rede, use serve --host e run separados.
+    os dois. Com --host 0.0.0.0 o painel abre na rede (celular), sempre com senha.
     """
     import threading
 
-    from lance.server import WEB_DIST, serve
+    from lance.auth import LOOPBACK, for_host
+    from lance.server import WEB_DIST, lan_ip, serve
     from lance.supervisor import run
 
+    auth = for_host(cfg, args.host, args.secure_cookie)
+    if auth is None:
+        return 1
+    if args.host not in LOOPBACK:
+        ip = lan_ip() if args.host in ("0.0.0.0", "::") else args.host
+        print(f"no celular (mesma rede): http://{ip}:{args.port}/app/", flush=True)
     db = db_for(cfg)
     built = (WEB_DIST / "index.html").exists()
     if not built:
@@ -606,6 +589,9 @@ def cmd_iniciar(cfg: Config, args: argparse.Namespace) -> int:
             "port": args.port,
             "open_browser": not args.no_browser,
             "open_path": "/app/" if built else "/",
+            "host": args.host,
+            "auth": auth,
+            "cookie_secure": args.secure_cookie,
         },
         daemon=True,
         name="painel",
@@ -907,6 +893,8 @@ def main(argv: list[str] | None = None) -> int:
 
     p_ini = sub.add_parser("iniciar", help="abre o painel e roda o supervisor junto")
     p_ini.add_argument("--port", type=int, default=8787)
+    p_ini.add_argument("--host", default="127.0.0.1", help="0.0.0.0 para abrir no celular")
+    p_ini.add_argument("--secure-cookie", action="store_true", help="use atras de HTTPS")
     p_ini.add_argument("--no-browser", action="store_true")
 
     p_comp = sub.add_parser("compilado", help="junta os melhores clipes do dia de uma live")
