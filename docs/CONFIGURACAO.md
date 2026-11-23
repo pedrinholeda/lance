@@ -222,6 +222,7 @@ Na Montagem, cada template escolhe:
 | `render.karaoke_style` | contorno, caixa | legenda com borda preta ou com tarja escura atrás |
 | `render.audio_censor` | bipe (padrão), mudo, off | palavrão no áudio vira bipe de 1 kHz ou silêncio, no tempo exato da palavra. O YouTube limita anúncio em vídeo com palavrão, principalmente no começo |
 | `render.cam_switch` | ligado | no meio do clipe, reação forte (a pessoa se mexe na webcam com o áudio forte) vai para a webcam em tela cheia por ~2s, e um lance do jogo (o jogo mexe muito, a webcam parada) vai para o jogo em tela cheia; no máximo 2 de reação e 1 de jogo, longe do gancho e da tela final. Local, sem custo. Fica de fora com teaser ou corte de silêncio |
+| `render.garbled_caption` | ligado | fala que ninguém entende (o streamer embolou ou engasgou, ou a transcrição saiu sem sentido) vira legenda cômica: uma frase em árabe ou interrogações, alternando. Os trechos vêm do juiz, na mesma chamada, e de uma regra local (palavra repetida três vezes, marca de inaudível) |
 | `render.karaoke_color` / `karaoke_accent` | cor | cor do texto e da palavra falada |
 | `branding.cta_size` / `handle_size` | 24 a 120 | tamanho da chamada e do @ |
 | `branding.handle_style` | faixa, marca | o @ numa faixa com tarja, ou como marca d'água translúcida o clipe inteiro (`watermark_position`: centro, baixo, canto; `watermark_opacity`: 0,1 a 0,8) |

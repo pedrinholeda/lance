@@ -53,6 +53,10 @@ Em "parts", a nota separada de cada coisa (o score e o geral):
 - energia: a reacao do streamer e forte e genuina?
 - ritmo: o corte anda sem enrolacao, setup e payoff no tamanho certo?
 
+Em "garbled", os trechos (segundos relativos ao inicio da janela) em que a fala ficou
+ininteligivel: o streamer embolou, engasgou ou a transcricao saiu sem sentido. A legenda
+desses trechos vira piada. Lista vazia [] se nao houver; na duvida, deixe vazia.
+
 Responda SOMENTE JSON valido:
 {
   "score": 0-10,
@@ -65,5 +69,6 @@ Responda SOMENTE JSON valido:
   "hook": "texto na tela nos 2 primeiros segundos, MAIUSCULO, max 32 chars",
   "caption": "texto do post no idioma pedido, 1-2 frases, tom de quem assistiu",
   "hashtags": ["#gta6", "#gameplay", "..."],
-  "why": "1 frase justificando"
+  "why": "1 frase justificando",
+  "garbled": [[inicio_s, fim_s]]
 }

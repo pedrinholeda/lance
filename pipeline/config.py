@@ -118,6 +118,8 @@ DEFAULTS: dict[str, Any] = {
         # troca de camera no meio do clipe: reacao forte vai para a webcam, lance do jogo
         # para o jogo em tela cheia (pipeline/camswitch.py, local)
         "cam_switch": True,
+        # fala ininteligivel vira legenda comica (arabe ou ???, alternando)
+        "garbled_caption": True,
         # barra fina embaixo que enche ao longo do clipe
         "progress_bar": True,
         "progress_bar_h": 12,

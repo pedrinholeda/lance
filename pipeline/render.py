@@ -153,7 +153,7 @@ def build_ass(
         if censor_on:
             from .censor import censor
 
-            words = [{**wd, "word": censor(wd["word"])} for wd in words]
+            words = [wd if wd.get("comic") else {**wd, "word": censor(wd["word"])} for wd in words]
         if words:
             out.extend(_word_events(words, speech_len, cfg, w))
         else:
@@ -216,7 +216,10 @@ def _flatten_words(transcript: dict[str, Any], drop_events: bool = True) -> list
             # palavra parada em 0s e de antes do corte (fala que nao entrou no clipe)
             if end <= 0.05:
                 continue
-            words.append({"word": text, "start": start, "end": end})
+            item = {"word": text, "start": start, "end": end}
+            if w.get("comic"):
+                item["comic"] = True
+            words.append(item)
     words.sort(key=lambda x: x["start"])
     return _drop_sound_words(words) if drop_events else words
 
@@ -227,6 +230,13 @@ def _word_cards(
     cards: list[list[dict[str, Any]]] = []
     cur: list[dict[str, Any]] = []
     for word in words:
+        if word.get("comic"):
+            # a frase comica (arabe, ???) aparece sozinha, inteira
+            if cur:
+                cards.append(cur)
+            cards.append([word])
+            cur = []
+            continue
         candidate = cur + [word]
         joined = " ".join(x["word"] for x in candidate)
         if cur and (len(candidate) > max_words or len(joined) > max_chars):
@@ -273,6 +283,9 @@ def _word_events(
             parts = []
             for xi, other in enumerate(card):
                 txt = _ass_escape(other["word"])
+                if other.get("comic"):
+                    # fonte com letras arabes (as de legenda nao tem); volta a do estilo depois
+                    txt = f"{{\\fnArial}}{txt}{{\\fn}}"
                 parts.append(f"{{\\c{accent}&}}{txt}{{\\c{base}&}}" if xi == wi else txt)
             body = " ".join(parts)
             events.append(
