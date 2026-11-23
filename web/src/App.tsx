@@ -67,7 +67,7 @@ type Route = (typeof NAV)[number]["id"];
 
 function readRoute(): Route {
   const raw = window.location.hash.replace("#/", "");
-  return (NAV.find((n) => n.id === raw)?.id ?? "ao-vivo") as Route;
+  return (NAV.find((n) => n.id === raw)?.id ?? "inicio") as Route;
 }
 
 function useRoute(): Route {
