@@ -440,7 +440,12 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 one = lambda k, d=None: (q.get(k) or [d])[0]  # noqa: E731
                 try:
                     slug = one("slug") or None
-                    rows = db.clips_by(one("tab", "revisar"), slug, one("order", "novos"))
+                    rows = db.clips_by(
+                        one("tab", "revisar"),
+                        slug,
+                        one("order", "novos"),
+                        favorites=one("fav") == "1",
+                    )
                     out = {
                         "clips": [_clip_row(r, db) for r in rows],
                         "counts": db.clip_counts(slug),
@@ -841,6 +846,9 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 action = str(payload.get("action") or "")
                 if not ids:
                     raise ValueError("nenhum clipe escolhido")
+                if action in ("favorite", "unfavorite"):
+                    done = sum(1 for i in ids if db.set_favorite(i, action == "favorite"))
+                    return 200, {"ok": True, "done": done}
                 if action in ("approve", "reject", "pending"):
                     status = {"approve": "approved", "reject": "rejected", "pending": "pending"}
                     done = sum(1 for i in ids if db.set_review(i, status[action]))
@@ -868,7 +876,9 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     tail = f"-{out['theme']}" if out.get("theme") else ""
                     out["url"] = f"/compilado/{out['slug']}/{out['day']}{tail}.mp4"
                     return 200, {"ok": True, **out}
-                raise ValueError("acao: approve, reject, pending, delete, style ou compile")
+                raise ValueError(
+                    "acao: approve, reject, pending, favorite, unfavorite, delete, style ou compile"
+                )
             except (ValueError, TypeError) as exc:
                 return 400, {"ok": False, "error": str(exc)}
 

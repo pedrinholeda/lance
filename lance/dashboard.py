@@ -91,6 +91,7 @@ def _clip_row(row: Any, db: DB) -> dict[str, Any]:
         "feedback": row["feedback"],
         # revisao humana: pending (vazio), approved, rejected
         "review": row["review"] or "pending",
+        "favorite": bool(row["favorite"]) if "favorite" in row.keys() else False,
         "published": published,
         # da para trocar gancho e chamada (lance/edit.py): ha fonte limpa ao lado
         "editable": bool(path and path.with_suffix(".src.mp4").exists()),

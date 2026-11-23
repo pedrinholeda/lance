@@ -61,6 +61,11 @@ export function ClipView({
     qc.invalidateQueries({ queryKey: ["state"] });
   };
 
+  async function toggleFavorite() {
+    await postJson("/api/clips/bulk", { ids: [clip.id], action: clip.favorite ? "unfavorite" : "favorite" });
+    refresh();
+  }
+
   async function decide(status: "approved" | "rejected") {
     const r = await postJson(`/api/clip/${clip.id}/review`, { status });
     if (!r.ok) return setMsg(r.error || "não deu para salvar");
@@ -77,6 +82,7 @@ export function ClipView({
       const key = e.key.toLowerCase();
       if (key === "a") decide("approved");
       else if (key === "r") decide("rejected");
+      else if (key === "f") toggleFavorite();
       else if (key === "escape") onClose();
       else if (key === "arrowleft" && onPrev) onPrev();
       else if (key === "arrowright" && onNext) onNext();
@@ -143,7 +149,20 @@ export function ClipView({
               <Score value={clip.score} />
               {clip.slug} · {clip.duration ? `${Math.round(clip.duration)}s` : "—"} · {clip.when} · {status}
             </div>
-            <h1 className="text-[22px] font-bold tracking-tight">{clip.title || clip.hook || `clipe #${clip.id}`}</h1>
+            <div className="flex items-start gap-3">
+              <h1 className="min-w-0 flex-1 text-[22px] font-bold tracking-tight">
+                {clip.title || clip.hook || `clipe #${clip.id}`}
+              </h1>
+              <button
+                onClick={toggleFavorite}
+                aria-pressed={!!clip.favorite}
+                className={`shrink-0 rounded-lg border px-3 py-1.5 font-semibold ${
+                  clip.favorite ? "border-accent bg-accent text-[#141414]" : "border-line"
+                }`}
+              >
+                {clip.favorite ? "★ Favorito" : "☆ Favoritar"}
+              </button>
+            </div>
             {clip.why && <p className="text-fg-muted">{clip.why}</p>}
           </div>
 

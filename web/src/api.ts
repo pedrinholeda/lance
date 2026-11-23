@@ -43,6 +43,7 @@ export type Clip = {
   feedback: number | null;
   parts: Parts;
   review: "pending" | "approved" | "rejected";
+  favorite?: boolean;
   why: string | null;
   duration: number | null;
   slug: string | null;
@@ -295,11 +296,12 @@ export function useVods() {
 export type ClipTab = "revisar" | "aprovados" | "publicados" | "rejeitados";
 export type ClipList = { clips: Clip[]; counts: Record<ClipTab, number> };
 
-export function useClips(tab: ClipTab, slug: string, order: string) {
+export function useClips(tab: ClipTab, slug: string, order: string, fav = false) {
   const q = new URLSearchParams({ tab, order });
   if (slug) q.set("slug", slug);
+  if (fav) q.set("fav", "1");
   return useQuery({
-    queryKey: ["clips", tab, slug, order],
+    queryKey: ["clips", tab, slug, order, fav],
     queryFn: () => getJson<ClipList>(`/api/clips?${q}`),
     refetchInterval: 5000,
   });
