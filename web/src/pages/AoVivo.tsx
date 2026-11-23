@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { postData, postJson, useCandidates, useLanceState } from "../api";
 import { AddLive } from "../AddLive";
 import { EditLive } from "../EditLive";
+import { ImportVod } from "../ImportVod";
 import { Meter } from "../Meter";
 import { Card, Empty, Page, Score } from "../ui";
 
@@ -105,118 +106,176 @@ function RemoveLive({ slug }: { slug: string }) {
   );
 }
 
+// cor estavel por live, para o avatar com as iniciais
+const AVATAR = ["#7c3aed", "#0891b2", "#db2777", "#ca8a04", "#16a34a", "#ea580c"];
+function avatarColor(slug: string) {
+  let h = 0;
+  for (const ch of slug) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR[h % AVATAR.length];
+}
+
+const ACTIVITY = [
+  ["momentos", "Momentos analisados"],
+  ["log", "Log"],
+] as const;
+
 export function AoVivo() {
   const state = useLanceState();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [activity, setActivity] = useState<"momentos" | "log" | null>("momentos");
   const cands = useCandidates(40);
   const streams = (state.data?.streams || []).filter((s) => s.status === "active");
   const list = cands.data?.candidates || [];
+  const logs = state.data?.logs || [];
 
   return (
-    <Page title="Ao vivo" sub="Cada live é um canal: o sinal, os candidatos e o que o juiz decidiu.">
-      <Card
-        title="Canais"
-        right={
-          streams.length > 0 && (
-            <button
-              onClick={() => setAdding((v) => !v)}
-              className="rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold hover:bg-muted"
-            >
-              {adding ? "fechar" : "+ adicionar live"}
-            </button>
-          )
-        }
-      >
-        {adding && streams.length > 0 && (
-          <div className="mb-4 border-b border-line pb-4">
-            <AddLive />
-          </div>
-        )}
-        {streams.length === 0 ? (
-          <div className="space-y-3">
-            <p className="text-fg-subtle">
-              Nenhuma live sendo acompanhada. Cole o link abaixo, ou veja os{" "}
-              <a href="#/inicio" className="underline">
-                primeiros passos
-              </a>
-              .
-            </p>
-            <AddLive />
-          </div>
-        ) : (
-          <ul className="divide-y divide-line">
-            {streams.map((s) => (
-              <li key={s.slug} className="flex flex-wrap items-center gap-3 py-3">
+    <Page title="Lives" sub="O lance acompanha cada canal e corta quando a energia sobe.">
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={() => setAdding((v) => !v)}
+          className="rounded-xl bg-fg px-4 py-2.5 font-semibold text-bg"
+          aria-expanded={adding}
+        >
+          {adding ? "Fechar" : "+ Adicionar live"}
+        </button>
+        <a href="#vod" className="rounded-xl border border-line bg-surface px-4 py-2.5 font-semibold">
+          Cortar vídeo antigo
+        </a>
+      </div>
+      {(adding || streams.length === 0) && (
+        <Card title="Acompanhar uma live">
+          <AddLive />
+        </Card>
+      )}
+
+      {streams.length === 0 ? (
+        <Empty>
+          Nenhuma live sendo acompanhada. Cole o link acima, ou veja os{" "}
+          <a href="#/inicio" className="underline">
+            primeiros passos
+          </a>
+          .
+        </Empty>
+      ) : (
+        <ul className="space-y-3">
+          {streams.map((s) => (
+            <li key={s.slug} className="space-y-4 rounded-2xl border border-line bg-surface p-5">
+              <div className="flex flex-wrap items-center gap-3">
                 <span
-                  className={`size-2 rounded-full ${s.live ? "bg-live" : "bg-fg-subtle"}`}
-                  aria-label={s.live ? "no ar" : "fora do ar"}
-                />
-                <span className="font-semibold">{s.slug}</span>
-                <span className="text-fg-subtle">
-                  {langs(s)}
-                  {s.clip_length ? ` · ${s.clip_length}` : ""}
-                  {s.template && s.template !== "default" ? ` · ${s.template}` : ""}
+                  aria-hidden="true"
+                  className="flex size-10 items-center justify-center rounded-full text-[13px] font-bold text-white"
+                  style={{ background: avatarColor(s.slug) }}
+                >
+                  {s.slug.slice(0, 2).toUpperCase()}
                 </span>
-                <span className="ml-auto text-fg-muted">{s.clips} clipes</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <strong className="text-[16px]">{s.slug}</strong>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+                        s.live ? "bg-live/10 text-live" : "bg-muted text-fg-muted"
+                      }`}
+                    >
+                      {s.live ? "no ar" : "fora do ar"}
+                    </span>
+                  </div>
+                  <span className="text-[13px] text-fg-subtle">
+                    {s.platform} · {langs(s)}
+                    {s.clip_length ? ` · clipe ${s.clip_length}` : ""}
+                    {s.template && s.template !== "default" ? ` · estilo ${s.template}` : ""}
+                  </span>
+                </div>
+                <span className="text-[13px] text-fg-muted">{s.clips} clipes</span>
                 <CutNow slug={s.slug} live={s.live} />
                 <button
                   onClick={() => setEditing(editing === s.slug ? null : s.slug)}
+                  aria-expanded={editing === s.slug}
                   aria-label={`editar ${s.slug}`}
-                  className="rounded-lg px-2 py-1 text-[12px] text-fg-subtle hover:bg-muted hover:text-fg"
+                  className={`rounded-lg border border-line px-3 py-1.5 font-medium ${editing === s.slug ? "bg-muted" : ""}`}
                 >
-                  editar
+                  Editar
                 </button>
                 <RemoveLive slug={s.slug} />
-                {editing === s.slug && <EditLive stream={s} onClose={() => setEditing(null)} />}
-                <div className="flex w-full items-center gap-3">
-                  <Meter signal={s.signal} candidates={list.filter((c) => c.slug === s.slug)} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+              </div>
+              <Meter signal={s.signal} candidates={list.filter((c) => c.slug === s.slug)} />
+              {editing === s.slug && <EditLive stream={s} onClose={() => setEditing(null)} />}
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <Card title="Candidatos" right={<span className="text-fg-subtle">aprovados e reprovados</span>}>
-        {list.length === 0 ? (
-          <Empty>Nenhum candidato ainda. Eles aparecem quando uma live tem um pico de energia.</Empty>
-        ) : (
-          <ul className="divide-y divide-line">
-            {list.map((c) => (
-              <li
-                key={c.id}
-                className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 py-2.5 md:grid-cols-[64px_120px_56px_1fr]"
+      <section id="vod" className="scroll-mt-6">
+        <Card title="Vídeos antigos (VOD ou YouTube)">
+          <ImportVod />
+        </Card>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-line bg-surface p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="flex-1 text-[16px] font-semibold">Atividade</h2>
+          <div role="tablist" aria-label="O que mostrar" className="flex gap-1 rounded-xl bg-muted p-1">
+            {ACTIVITY.map(([id, label]) => (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={activity === id}
+                onClick={() => setActivity(id)}
+                className={`rounded-lg px-3 py-1.5 ${activity === id ? "bg-surface font-semibold" : "text-fg-muted"}`}
               >
-                <time className="text-fg-subtle">{new Date(c.ts * 1000).toLocaleTimeString("pt-BR")}</time>
-                <span className="font-medium">{c.slug}</span>
-                <span>
-                  {c.keep ? <Score value={c.score} /> : <span className="text-fg-subtle">{c.score.toFixed(1)}</span>}
-                </span>
-                <span className={c.keep ? "" : "text-fg-muted"}>
-                  {c.why || "sem justificativa"}
-                  {c.signals?.cam !== undefined && (
-                    <span className="ml-2 text-fg-subtle">webcam {c.signals.cam.toFixed(1)}</span>
-                  )}
-                </span>
-              </li>
+                {label}
+              </button>
             ))}
-          </ul>
-        )}
-      </Card>
-      <Card title="Log" right={<span className="text-fg-subtle">o que o lance fez por último</span>}>
-        {!(state.data?.logs || []).length ? (
-          <Empty>Nada no log ainda.</Empty>
-        ) : (
-          <ul className="max-h-80 space-y-0.5 overflow-y-auto font-mono text-[12px]">
-            {(state.data?.logs || []).map((l, i) => (
-              <li key={i} className={l.level === "error" ? "text-danger" : l.level === "warn" ? "text-warn" : "text-fg-muted"}>
-                <span className="text-fg-subtle">{l.time}</span> {l.slug && <span className="text-fg">[{l.slug}]</span>} {l.msg}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+          </div>
+          <button
+            onClick={() => setActivity(activity ? null : "momentos")}
+            className="rounded-lg border border-line px-3 py-1.5"
+          >
+            {activity ? "Recolher" : "Mostrar"}
+          </button>
+        </div>
+        {activity === "momentos" &&
+          (list.length === 0 ? (
+            <Empty>Nenhum momento ainda. Eles aparecem quando uma live tem um pico de energia.</Empty>
+          ) : (
+            <ul className="divide-y divide-line">
+              {list.map((c) => (
+                <li
+                  key={c.id}
+                  className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 py-2.5 md:grid-cols-[72px_120px_56px_1fr]"
+                >
+                  <time className="text-fg-subtle">{new Date(c.ts * 1000).toLocaleTimeString("pt-BR")}</time>
+                  <span className="font-medium">{c.slug}</span>
+                  <span>
+                    {c.keep ? <Score value={c.score} /> : <span className="text-fg-subtle">{c.score.toFixed(1)}</span>}
+                  </span>
+                  <span className={c.keep ? "" : "text-fg-muted"}>
+                    {c.why || "sem justificativa"}
+                    {c.signals?.cam !== undefined && (
+                      <span className="ml-2 text-fg-subtle">webcam {c.signals.cam.toFixed(1)}</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ))}
+        {activity === "log" &&
+          (!logs.length ? (
+            <Empty>Nada no log ainda.</Empty>
+          ) : (
+            <ul className="max-h-80 space-y-0.5 overflow-y-auto rounded-xl bg-bg p-3 font-mono text-[12px]">
+              {logs.map((l, i) => (
+                <li
+                  key={i}
+                  className={l.level === "error" ? "text-danger" : l.level === "warn" ? "text-warn" : "text-fg-muted"}
+                >
+                  <span className="text-fg-subtle">{l.time}</span> {l.slug && <span className="text-fg">[{l.slug}]</span>}{" "}
+                  {l.msg}
+                </li>
+              ))}
+            </ul>
+          ))}
+      </section>
     </Page>
   );
 }
