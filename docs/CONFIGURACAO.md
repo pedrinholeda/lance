@@ -397,8 +397,10 @@ clipe, mantendo pontuação, maiúscula e o tempo do karaokê. A chamada escondi
 digitar.
 Clipe já publicado não é editado. No painel novo (`/app`, tela Revisão) dá também para **mover o início e o fim** do corte em
 passos de 0,5s e **trocar o layout** (empilhado, janela, rosto, jogo; os três primeiros só
-com facecam), refazendo o vídeo sem custo de API. A fonte guarda `render.source_pad_s` (4s)
-antes e depois do corte, então o clipe pode crescer até 4s de cada lado; o trecho que entra
+com facecam), refazendo o vídeo sem custo de API. A fonte guarda `render.source_pad_s` (10s)
+antes e depois do corte, então o clipe pode crescer até 10s de cada lado (o fim, só até onde
+a live tinha chegado quando o clipe saiu). O editor mostra quanto ainda dá e avisa no
+limite. Clipes de antes da 0.18 guardaram 4s. O trecho que entra
 não tem legenda, porque não foi transcrito. Clipe de antes dessa margem só pode ser apertado.
 
 A fonte ocupa ~1 MB por segundo de clipe (mais a margem) e sai junto

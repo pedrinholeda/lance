@@ -816,7 +816,7 @@ def process_cycle(
                 from .edit import save_source
 
                 # margem antes e depois: a revisao pode estender o corte sem a live
-                pad = float(render_cfg.get("source_pad_s", 4.0))
+                pad = float(render_cfg.get("source_pad_s", 10.0))
                 pad_before = min(pad, clip_start)
                 pad_after = max(0.0, min(pad, dur - clip_end))
                 save_source(
