@@ -154,6 +154,8 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
       `/app` (barra lateral, Ao vivo e Clipes com dados reais; as outras telas apontam para o
       painel atual)
 - [x] Tela Revisão: fila, player, por que o modelo aprovou, gancho e chamada, A/R/J/K/L
+- [x] Revisão no celular: vídeo na tela, aprovar, rejeitar e baixar presos no rodapé; a fila mostra
+      todo clipe esperando (antes, só os 40 mais novos)
 - [x] Tela Custos: hoje, 7 dias, por clipe aprovado, por dia, por etapa e por live, com
       aviso de gasto diário (`pricing.daily_alert_usd`)
 - [x] Tela Configurações: detecção, juiz, vídeo, legenda, marca, publicação, custos,

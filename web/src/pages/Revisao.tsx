@@ -388,7 +388,7 @@ export function Revisao() {
   const state = useLanceState();
   const qc = useQueryClient();
   const queue = useMemo(
-    () => (state.data?.clips || []).filter((c) => c.review === "pending" && c.video_url),
+    () => (state.data?.review_queue || state.data?.clips || []).filter((c) => c.review === "pending" && c.video_url),
     [state.data],
   );
   const [selId, setSelId] = useState<number | null>(null);
@@ -436,7 +436,7 @@ export function Revisao() {
 
   return (
     <Page title="Revisão" sub={headline}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-fg-subtle">
+      <div className="hidden flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-fg-subtle md:flex">
         <span>
           <Kbd>A</Kbd> aprovar
         </span>
@@ -466,8 +466,9 @@ export function Revisao() {
       {!sel ? (
         <Empty>Quando um clipe sair, ele aparece aqui para você aprovar ou rejeitar.</Empty>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,360px)_1fr]">
-          <aside className="space-y-1 lg:max-h-[78vh] lg:overflow-y-auto">
+        // no celular: so o video, o resto rolando embaixo e a decisao presa no rodape
+        <div className="grid gap-4 pb-24 lg:grid-cols-[260px_minmax(0,360px)_1fr] lg:pb-0">
+          <aside className="hidden space-y-1 lg:block lg:max-h-[78vh] lg:overflow-y-auto">
             <h2 className="px-1 pb-1 text-[12px] font-semibold text-fg-subtle">Na fila</h2>
             {queue.map((c) => (
               <button
@@ -496,7 +497,7 @@ export function Revisao() {
               controls
               autoPlay
               playsInline
-              className="aspect-[9/16] w-full rounded-xl bg-black"
+              className="mx-auto aspect-[9/16] max-h-[68vh] w-full rounded-xl bg-black object-contain lg:max-h-none"
             />
           </div>
 
@@ -522,18 +523,32 @@ export function Revisao() {
               Aprovar ou rejeitar conta como voto e ensina a nota mínima (lance.py calibrar). Nenhum dos dois gasta
               API.
             </p>
-            <div className="flex gap-2">
+            <div className="fixed inset-x-0 bottom-0 z-10 flex gap-2 border-t border-line bg-bg p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
+              <a
+                href={sel.video_url || undefined}
+                download={`${sel.slug || "clipe"}-${sel.id}.mp4`}
+                title="Baixar o vídeo (para postar à mão)"
+                className="flex items-center rounded-lg border border-line px-4 py-3 font-semibold"
+              >
+                Baixar
+              </a>
               <button
                 onClick={() => decide("rejected")}
                 className="flex-1 rounded-lg border border-line px-4 py-3 font-semibold text-danger"
               >
-                Rejeitar <Kbd>R</Kbd>
+                Rejeitar{" "}
+                <span className="hidden md:inline">
+                  <Kbd>R</Kbd>
+                </span>
               </button>
               <button
                 onClick={() => decide("approved")}
                 className="flex-1 rounded-lg bg-accent px-4 py-3 font-semibold text-[#141414]"
               >
-                Aprovar <Kbd>A</Kbd>
+                Aprovar{" "}
+                <span className="hidden md:inline">
+                  <Kbd>A</Kbd>
+                </span>
               </button>
             </div>
           </div>
