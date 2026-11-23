@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/pedrinholeda/lance/compare/v0.18.0...v0.18.1) (2026-11-23)
+
+
+### Correções
+
+* **edit:** refazer clipe usa a censura de agora ([4ebaf9c](https://github.com/pedrinholeda/lance/commit/4ebaf9c21cbae25ff0a7f3612c7c61b96715d95b))
+
 ## [0.18.0](https://github.com/pedrinholeda/lance/compare/v0.17.0...v0.18.0) (2026-11-23)
 
 
