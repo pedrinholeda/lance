@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/pedrinholeda/lance/compare/v0.16.0...v0.17.0) (2026-11-23)
+
+
+### Novidades
+
+* **censura:** distorcao leve na voz como alternativa ao bipe ([6ecd180](https://github.com/pedrinholeda/lance/commit/6ecd180eef4e499142d20e12887afb8e91e21934))
+
 ## [0.16.0](https://github.com/pedrinholeda/lance/compare/v0.15.0...v0.16.0) (2026-11-23)
 
 
