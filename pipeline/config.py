@@ -214,6 +214,11 @@ DEFAULTS: dict[str, Any] = {
         "credit_offset": 70,
         # ultimos segundos: video escurece e a chamada aparece grande no meio
         "end_card": True,
+        # tela final: fonte e tamanho da frase (vazio = a dos outros textos), e se mostra o @
+        # (o nome do canal sai na fonte do nome embaixo da imagem, logo_label_font)
+        "end_card_font": "",
+        "end_card_size": 84,
+        "end_card_handle": True,
         "end_card_s": 1.8,
     },
 }

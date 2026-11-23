@@ -104,3 +104,36 @@ def test_foto_e_nome_centralizados_embaixo_com_fonte_propria(tmp_path):
 
     arquivo = font_file("Bebas Neue").replace("\\", "/").split("/")[-1]
     assert "(w-text_w)/2" in chain and arquivo in chain  # nome no centro, fonte dele
+
+
+def test_tela_final_centrada_sem_arroba_e_com_fonte_propria():
+    from pipeline.fonts import font_file
+
+    marca = {
+        "end_name": "Zerou Foi Nada",
+        "handle": "@zeroufoinada",
+        "end_card_text": "SEGUE NÓIS AÍ PFVZINHO",
+        "end_card_font": "Bebas Neue",
+        "end_card_size": 96,
+        "end_card_handle": False,
+        "logo_label_font": "Bangers",
+    }
+    _inputs, chain = build("v0", "vout", 1, marca, "bottom", end_card_at=20.0)
+    fim = [f for f in chain.split(";") if "gte(t,20.00)" in f]
+    assert fim and not any("zeroufoinada" in f for f in fim)  # o @ nao aparece no fim
+    bebas = font_file("Bebas Neue").replace("\\", "/").split("/")[-1]
+    bangers = font_file("Bangers").replace("\\", "/").split("/")[-1]
+    frase = next(f for f in chain.split(";") if "PFVZINHO" in f)
+    nome = next(f for f in chain.split(";") if "Zerou Foi Nada" in f)
+    assert bebas in frase and "fontsize=96" in frase
+    assert bangers in nome  # o nome na mesma fonte da marca
+    # nome e frase no mesmo bloco centrado: (h/2) menos metade da altura do bloco
+    assert "y=(h/2)-91+0" in nome and "y=(h/2)-91+86" in frase
+
+
+def test_imagem_do_canto_some_na_tela_final(tmp_path):
+    png = tmp_path / "logo.png"
+    png.write_bytes(b"x")
+    marca = {"logo": str(png), "logo_width": 120, "end_card_text": "FIM", "end_name": "Canal"}
+    _inputs, chain = build("v0", "vout", 1, marca, "bottom", end_card_at=20.0)
+    assert "overlay=" in chain and "enable='lt(t,20.00)'" in chain
