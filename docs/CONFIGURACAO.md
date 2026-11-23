@@ -135,6 +135,10 @@ Ajuste fino para lançamento grande (o README original foi escrito pensando no G
   acertar do que pegar tudo). `--aplicar` grava a sugestão. Com 20 votos ou mais, o painel
   mostra a sugestão ao passar o mouse na precisão. Só dá para ver se vale **subir**: o
   candidato reprovado não vira clipe e não recebe voto.
+- Calibrar o Jev (o filtro barato antes do LLM): o mesmo `calibrar` mostra, para cada
+  `classify.jev.min_score`, quantas chamadas de LLM se poupam e quantos candidatos que o LLM
+  aprovou se perderiam. Precisa de 30 candidatos que o Jev passou ao LLM com a nota dele
+  gravada (desde a 0.16; antes ela não ficava salva).
 
 ## Duração do corte
 

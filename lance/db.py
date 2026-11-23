@@ -68,7 +68,8 @@ CREATE TABLE IF NOT EXISTS candidates (
     why       TEXT,
     signals   TEXT,
     parts     TEXT,
-    clip_id   INTEGER
+    clip_id   INTEGER,
+    gate_score REAL
 );
 CREATE INDEX IF NOT EXISTS idx_candidates_ts ON candidates (ts);
 
@@ -139,6 +140,10 @@ class DB:
             for col in ("spoken_lang", "caption_lang", "clip_length", "note", "account"):
                 if col not in scols:
                     c.execute(f"ALTER TABLE streams ADD COLUMN {col} TEXT")
+            # nota do Jev (o filtro barato) mesmo quando o LLM decide: calibra o filtro
+            kcols = {r[1] for r in c.execute("PRAGMA table_info(candidates)")}
+            if "gate_score" not in kcols:
+                c.execute("ALTER TABLE candidates ADD COLUMN gate_score REAL")
             # cortar num instante do passado (chuva de clipes da Twitch) e de onde veio o pedido
             ccols = {r[1] for r in c.execute("PRAGMA table_info(cut_requests)")}
             for col, kind in (("at", "REAL"), ("source", "TEXT"), ("note", "TEXT")):

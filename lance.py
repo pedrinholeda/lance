@@ -756,6 +756,24 @@ def cmd_calibrar(cfg: Config, args: argparse.Namespace) -> int:
     out = suggest(votes, current)
     print(f"\n{out['why']}")
     print("(so da para ver se vale subir: candidato reprovado nao tem voto)")
+
+    from lance.calibrate import JEV_MIN, jev_table
+
+    jcur = float((cfg["classify"].get("jev") or {}).get("min_score", 5.5))
+    jrows = jev_table(db_for(cfg), jcur)
+    judged = jrows[0]["llm_calls"] if jrows else 0
+    print()
+    print(f"Jev (filtro barato): nota minima atual {jcur:g}, {judged} candidatos passaram ao LLM")
+    if judged < JEV_MIN:
+        print(f"  poucos dados ainda (precisa de {JEV_MIN}); a nota do Jev e gravada desde a 0.16")
+    else:
+        print(f"{'jev >=':>8} {'LLM':>5} {'poupa':>6} {'aprovados perdidos':>19}")
+        for r in jrows:
+            print(
+                f"{r['min_score']:>8g} {r['llm_calls']:>5} {r['llm_saved']:>6} "
+                f"{r['clips_lost']:>10} de {r['clips_lost'] + r['clips_kept']}"
+            )
+        print("  suba classify.jev.min_score ate onde os aprovados perdidos ainda forem poucos")
     if args.aplicar and out["min_score"]:
         data = dict(cfg.data)
         data["classify"] = {**data.get("classify", {}), "min_score": out["min_score"]}

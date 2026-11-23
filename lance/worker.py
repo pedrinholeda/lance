@@ -207,6 +207,9 @@ def _save_candidate(
     """Candidato estruturado na tabela (o painel novo le dela; o log continua igual)."""
     if db is None:
         return None
+    judge = verdict.get("judge") or ("llm" if verdict.get("_model") else "heuristica")
+    # nota do Jev: a propria quando ele decidiu; a gate_score quando passou para o LLM
+    gate_score = score if judge == "jev" else verdict.get("gate_score")
     try:
         return db.add_candidate(
             stream_id=int(stream_id) if stream_id else None,
@@ -214,7 +217,8 @@ def _save_candidate(
             peak_ts=round(peak_wall, 2),
             score=score,
             keep=keep,
-            judge=verdict.get("judge") or ("llm" if verdict.get("_model") else "heuristica"),
+            judge=judge,
+            gate_score=None if gate_score is None else float(gate_score),
             layout=verdict.get("layout"),
             why=(verdict.get("why") or "")[:500],
             signals={k: round(float(v), 2) for k, v in (signals or {}).items()},
