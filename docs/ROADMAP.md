@@ -182,6 +182,7 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [x] Docker com estágio Node para o build; imagem final só Python (o CI monta a imagem)
+- [x] Editar uma live no painel novo (Ao vivo → editar): idiomas, duração, template e "sobre o canal"
 - [ ] Remover o painel antigo quando o novo fizer tudo o que ele faz
 - [ ] Painel no celular: `iniciar --host` para abrir na rede de casa com senha, telas que
       cabem numa tela estreita (Revisão primeiro) e um guia para acessar de fora com Tailscale

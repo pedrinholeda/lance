@@ -20,6 +20,7 @@ export type Stream = {
   caption_lang: string | null;
   clip_length: string | null;
   template: string | null;
+  note?: string | null;
   account?: string | null;
   preview_url: string;
   preview_at: number | null;
