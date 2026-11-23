@@ -228,6 +228,15 @@ def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _switches_for(state: dict[str, Any], plan: dict[str, Any], delta: float, length: float) -> Any:
+    """Trocas de camera no corte novo; com o layout trocado para jogo ou rosto, nenhuma."""
+    from pipeline.camswitch import shift
+
+    if plan["layout"] not in ("stack", "pip"):
+        return None
+    return shift(state.get("switches"), delta, length)
+
+
 def rerender(db: Any, clip_id: int, changes: dict[str, Any]) -> dict[str, Any]:
     """Refaz o clipe do banco com as frases novas. Recusa clipe ja publicado."""
     row = db.clip(clip_id)
@@ -284,6 +293,7 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
         face=state.get("face"),
         focus_x=state.get("focus_x"),
         teaser_at=(float(teaser_at) + delta) if teaser_at is not None else None,
+        switches=_switches_for(state, plan, delta, cut1 - cut0),
     )
     os.replace(tmp, clip_path)
     if tmp.with_suffix(".ass").exists():

@@ -516,6 +516,42 @@ def _video_chain(
     return _game_chain(cfg)
 
 
+def _prefix_labels(chain: str, prefix: str) -> str:
+    """Renomeia os rotulos internos de uma cadeia ([a] -> [fa]); a entrada [0:v] fica."""
+    import re as _re
+
+    return _re.sub(r"\[([A-Za-z_]\w*)\]", lambda m: f"[{prefix}{m.group(1)}]", chain)
+
+
+def _switch_chain(
+    base: str, cfg: dict[str, Any], face: dict[str, Any] | None, switches: list[Any]
+) -> str:
+    """Cadeia normal + webcam e jogo em tela cheia, trocando so nos trechos escolhidos.
+
+    Cada variante e montada inteira e entra por cima da normal com enable no tempo do
+    trecho (overlay de um quadro do mesmo tamanho): sem emendar video, sem mexer no audio.
+    """
+    kinds = {str(k) for _a, _b, k in switches}
+    if not switches or not face:
+        return base
+    out = _prefix_labels(base.replace("[v0]", "[vbase]"), "b_").replace("[b_vbase]", "[vbase]")
+    current = "vbase"
+    for kind in ("face", "zoom"):
+        if kind not in kinds:
+            continue
+        spans = [(float(a), float(b)) for a, b, k in switches if k == kind]
+        if kind == "face":
+            chain = _face_chain(cfg, face)
+        else:
+            chain = _game_chain({**cfg, "mode": "crop", "focus_x": 0.5})
+        chain = _prefix_labels(chain, f"{kind}_")
+        cond = "+".join(f"between(t,{a:.2f},{b:.2f})" for a, b in spans)
+        nxt = f"sw_{kind}"
+        out += f";{chain};[{current}][{kind}_v0]overlay=0:0:enable='{cond}'[{nxt}]"
+        current = nxt
+    return out + f";[{current}]null[v0]"
+
+
 def end_card_start(branding: dict[str, Any] | None, clip_len: float) -> float:
     """Segundo em que o cartao final entra; 0 = sem cartao.
 
@@ -768,6 +804,7 @@ def render_clip(
     face: dict[str, Any] | None = None,
     focus_x: float | None = None,
     teaser_at: float | None = None,
+    switches: list[Any] | None = None,
 ) -> Path:
     clip_len = max(1.0, end_s - start_s)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -795,6 +832,10 @@ def render_clip(
     body = sum(e - s for s, e in segments)
     total = lead + body
     spliced = len(pieces) > 1
+    # troca de camera no meio do clipe (pipeline/camswitch.py); com teaser ou corte de
+    # silencio os tempos mudam, entao fica de fora por enquanto
+    if switches and not spliced and layout in ("stack", "pip"):
+        filt = _switch_chain(filt, cfg, face, switches)
     if spliced:
         from .silence import remap_transcript
 

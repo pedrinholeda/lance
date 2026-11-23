@@ -50,6 +50,44 @@ def _log(db: DB | None, slug: str, level: str, msg: str) -> None:
 
 
 _budget_warned: dict[str, float] = {}
+
+
+def _camera_switches(
+    render_cfg: Any,
+    layout: str,
+    face: Any,
+    window: Path,
+    clip_start: float,
+    clip_len: float,
+    series: dict[str, Any],
+    brand_cfg: Any,
+) -> list[tuple[float, float, str]]:
+    """Onde trocar para a webcam ou para o jogo no meio do clipe (render.cam_switch)."""
+    if not render_cfg.get("cam_switch", True) or layout not in ("stack", "pip") or not face:
+        return []
+    try:
+        from pipeline import camswitch
+        from pipeline.render import cam_box, hook_s
+
+        bx, by, bw, bh = cam_box(face)
+        cam = camswitch.cam_motion_series(
+            window, {"x": bx, "y": by, "w": bw, "h": bh}, clip_start, clip_len
+        )
+        s0, s1 = int(clip_start), int(clip_start + clip_len)
+        tail = float((brand_cfg or {}).get("end_card_s") or 0) + 1.0
+        return camswitch.pick(
+            cam,
+            np.asarray(series["loudness"][s0:s1]),
+            np.asarray(series["flux"][s0:s1]),
+            clip_len,
+            hook_s=hook_s(render_cfg),
+            tail_s=tail,
+        )
+    except Exception as exc:
+        log(f"[camera] troca de camera falhou: {exc}")
+        return []
+
+
 _refs_cache: dict[str, tuple[float, Any]] = {}
 
 
@@ -694,6 +732,17 @@ def process_cycle(
                         int(render_cfg["height"]),
                     )
                     _log(db, slug, "info", f"enquadramento por movimento: {focus:.2f}")
+            switches = _camera_switches(
+                render_cfg, layout, clip_face, window, clip_start, clip_len, series, brand_cfg
+            )
+            if switches:
+                _log(
+                    db,
+                    slug,
+                    "info",
+                    "troca de camera: "
+                    + ", ".join(f"{k} {a:.1f}-{b:.1f}s" for a, b, k in switches),
+                )
             render_clip(
                 window,
                 clip_start,
@@ -707,6 +756,7 @@ def process_cycle(
                 face=clip_face,
                 focus_x=focus,
                 teaser_at=peak_s - clip_start,
+                switches=switches,
             )
         except Exception as exc:
             _log(db, slug, "error", f"render falhou: {exc}")
@@ -741,6 +791,7 @@ def process_cycle(
                     "focus_x": focus,
                     # onde fica o pico no clipe: o editor refaz o teaser no mesmo momento
                     "teaser_at": round(peak_s - clip_start, 3),
+                    "switches": switches,
                 }
             except Exception as exc:
                 _log(db, slug, "warn", f"fonte para edicao nao salva: {exc}")

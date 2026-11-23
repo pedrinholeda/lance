@@ -512,6 +512,27 @@ def cmd_selftest(cfg: Config, args: argparse.Namespace) -> int:
         print(f"FAIL: empilhado saiu com tamanho {size}")
         return 1
     print(f"OK empilhado: {stacked.name}  {size[0]}x{size[1]}")
+
+    # troca de camera no meio do clipe: webcam em tela cheia e zoom no jogo por trechos
+    switched = base / "out" / "troca.mp4"
+    render_clip(
+        src,
+        14.0,
+        24.0,
+        switched,
+        test_cfg["render"],
+        stub,
+        "TESTE TROCA",
+        branding=test_cfg["branding"],
+        layout="stack",
+        face=fake_face,
+        switches=[(4.0, 5.5, "face"), (6.5, 8.0, "zoom")],
+    )
+    size = probe_size(switched) if switched.exists() else None
+    if size != (int(test_cfg["render"]["width"]), int(test_cfg["render"]["height"])):
+        print(f"FAIL: troca de camera saiu com tamanho {size}")
+        return 1
+    print(f"OK troca de camera: {switched.name}  {size[0]}x{size[1]}")
     print("selftest passou")
     return 0
 
