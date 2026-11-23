@@ -131,6 +131,8 @@ LIMITS: dict[str, tuple[float, float]] = {
     "branding.handle_size": (24, 120),
     "branding.watermark_opacity": (0.1, 0.8),
     "branding.credit_size": (20, 80),
+    "branding.logo_opacity": (0.1, 1.0),
+    "branding.logo_label_size": (20, 80),
     "branding.credit_offset": (0, 800),
     "pricing.daily_budget_usd": (0, 1000),
     "pricing.max_candidates_per_hour": (0, 10000),
@@ -167,7 +169,7 @@ def _sanitize_config(data: dict) -> dict:
         ("render", "hook_position"): {"top", "middle", "bottom"},
         ("render", "karaoke_style"): {"contorno", "caixa"},
         ("render", "audio_censor"): {"bipe", "mudo", "distorcao", "off"},
-        ("branding", "handle_style"): {"faixa", "marca"},
+        ("branding", "handle_style"): {"faixa", "marca", "logo"},
         ("branding", "watermark_position"): {"centro", "baixo", "canto"},
         ("render", "font"): {"Arial Black", "Anton", "Archivo Black", "Bebas Neue", "Bangers"},
     }

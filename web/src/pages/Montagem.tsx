@@ -82,7 +82,11 @@ const GROUPS: { title: string; fields: Field[] }[] = [
         p: "branding.handle_style",
         l: "Como o @ aparece",
         t: "sel",
-        opts: [["faixa", "faixa (com tarja escura)"], ["marca", "marca d'água (translúcido, o clipe todo)"]],
+        opts: [
+          ["faixa", "faixa (com tarja escura)"],
+          ["marca", "marca d'água (translúcido, o clipe todo)"],
+          ["logo", "nome do canal embaixo da imagem do canto"],
+        ],
       },
       {
         p: "branding.watermark_position",
@@ -109,6 +113,8 @@ const GROUPS: { title: string; fields: Field[] }[] = [
       { p: "branding.credit_offset", l: "Crédito: distância do fundo", t: "num", min: 0, max: 800, unit: "px" },
       { p: "branding.logo_position", l: "Posição do logo", t: "sel", opts: CORNERS },
       { p: "branding.logo_width", l: "Largura do logo", t: "num", min: 60, max: 600, unit: "px" },
+      { p: "branding.logo_opacity", l: "Opacidade do logo", t: "num", min: 0.1, max: 1, step: 0.05 },
+      { p: "branding.logo_label_size", l: "Tamanho do nome embaixo do logo", t: "num", min: 20, max: 80 },
     ],
   },
 ];

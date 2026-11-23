@@ -34,3 +34,39 @@ def test_credito_entra_embaixo_no_centro_so_quando_ligado():
     ligado = _filtro({**base, "credit": True})
     assert "text='twitch.tv/cellbit'" in ligado and "x=(w-text_w)/2" in ligado
     assert "twitch.tv/cellbit" not in _filtro({**base, "credit": False})
+
+
+def test_nome_do_canal_embaixo_da_imagem_e_sem_o_arroba(tmp_path):
+    import struct
+    import zlib
+
+    # PNG minimo 200x100 so para o cabecalho ter o tamanho
+    def chunk(kind, data):
+        return (
+            struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        )
+
+    png = tmp_path / "logo.png"
+    png.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 200, 100, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(b"\x00" * (200 * 4 + 1) * 100))
+        + chunk(b"IEND", b"")
+    )
+    marca = {
+        "logo": str(png),
+        "logo_width": 140,
+        "logo_position": "tr",
+        "logo_opacity": 0.6,
+        "handle": "@zeroufoinada",
+        "end_name": "Zerou Foi Nada",
+        "handle_style": "logo",
+        "end_card": False,
+    }
+    chain = _filtro(marca)
+    assert "colorchannelmixer=aa=0.60" in chain
+    assert "text='Zerou Foi Nada'" in chain and "y=40+78" in chain  # 140x70 + 8 de folga
+    assert "@zeroufoinada" not in chain
+    # no estilo faixa, segue como era: @ na faixa e imagem sem nome
+    faixa = _filtro({**marca, "handle_style": "faixa"})
+    assert "Zerou Foi Nada" not in faixa and "zeroufoinada" in faixa
