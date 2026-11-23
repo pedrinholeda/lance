@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .fonts import FONTS_DIR, ascii_path, ass_color
-from .util import find_exe, log, run
+from .util import find_exe, log, run, run_progress
 
 # gancho: em cima (8), no meio (5) ou embaixo (2), no alinhamento do ASS
 HOOK_ALIGN = {"top": 8, "middle": 5, "bottom": 2}
@@ -887,7 +887,9 @@ def render_clip(
     if clip_len - body > 0.05:
         teaser_note += f", -{clip_len - body:.1f}s de silencio"
     log(f"[render] {out_path.name}  {start_s:.1f}s -> {end_s:.1f}s ({clip_len:.0f}s{teaser_note})")
-    run(
+    from .progress import report
+
+    run_progress(
         [
             find_exe("ffmpeg"),
             "-y",
@@ -923,7 +925,9 @@ def render_clip(
             "-movflags",
             "+faststart",
             str(out_path),
-        ]
+        ],
+        total,
+        report,
     )
     return out_path
 

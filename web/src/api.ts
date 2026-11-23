@@ -307,4 +307,17 @@ export function useClips(tab: ClipTab, slug: string, order: string, fav = false)
   });
 }
 
-export type Restyle = { running: boolean; done: number; total: number; failed: number };
+export type Restyle = { running: boolean; done: number; total: number; failed: number; current?: number | null };
+
+export type ProgressTask = { key: string; label: string; pct: number; elapsed: number };
+
+// andamento de uma tarefa demorada (clip:<id>, compilado); so consulta enquanto ativa
+export function useTask(key: string, active: boolean) {
+  const q = useQuery({
+    queryKey: ["progress"],
+    queryFn: () => getJson<{ tasks: ProgressTask[] }>("/api/progress"),
+    refetchInterval: active ? 700 : false,
+    enabled: active,
+  });
+  return q.data?.tasks.find((t) => t.key === key) || null;
+}

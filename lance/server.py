@@ -464,6 +464,14 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(200, body.encode("utf-8"), "application/json; charset=utf-8")
                 return
 
+            if path == "/api/progress":
+                # alias: "snapshot" ja e o estado do painel (lance.dashboard) nesta funcao
+                from pipeline.progress import snapshot as progress_snapshot
+
+                body = json.dumps({"tasks": progress_snapshot()}).encode()
+                self._send(200, body, "application/json; charset=utf-8")
+                return
+
             if path == "/api/rebrand":
                 from .edit import REBRAND
 

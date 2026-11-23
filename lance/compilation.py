@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from pipeline.ingest import probe_duration
-from pipeline.util import find_exe, log, run
+from pipeline.util import find_exe, log
 
 _lock = threading.Lock()
 
@@ -205,7 +205,11 @@ def build(
     if not _lock.acquire(blocking=False):
         raise ValueError("ja tem um compilado sendo montado: espere terminar")
     try:
-        run(cmd)
+        from pipeline.progress import report, task
+        from pipeline.util import run_progress
+
+        with task("compilado", "montando o compilado"):
+            run_progress(cmd, sum(float(c["duration"]) for c in clips), report)
         tmp.replace(out)
     finally:
         _lock.release()

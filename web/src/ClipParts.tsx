@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { postData, postJson } from "./api";
 import type { Clip, ClipFaces, Parts } from "./api";
+import { TaskBar } from "./ui";
 
 const PARTS: (keyof Parts)[] = ["gancho", "momento", "visual", "energia", "ritmo"];
 
@@ -95,9 +96,11 @@ function CameraPicker({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
       </div>
     );
   }
+  const redoing = <TaskBar taskKey={`clip:${clip.id}`} active={busy === "refazendo"} label="refazendo com a câmera nova" />;
   const src = `${data.image}?t=${clip.id}-${data.faces.length}-${data.width}`;
   return (
     <div className="space-y-2">
+      {redoing}
       <p className="text-[12px] text-fg-muted">Toque no rosto do streamer.</p>
       <div className="relative overflow-hidden rounded-lg">
         <img src={src} alt="frame do clipe" className="block w-full" />
@@ -392,6 +395,7 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
           <span className="text-[12px] text-fg-subtle">{msg}</span>
         </div>
       )}
+      <TaskBar taskKey={`clip:${clip.id}`} active={busy} label="refazendo o vídeo (sem custo de API)" />
     </div>
   );
 }
