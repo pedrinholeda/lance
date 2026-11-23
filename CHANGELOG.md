@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/pedrinholeda/lance/compare/v0.17.0...v0.18.0) (2026-11-23)
+
+
+### Novidades
+
+* **revisao:** 10s de margem para estender o corte e aviso no limite ([1d2a2ff](https://github.com/pedrinholeda/lance/commit/1d2a2ff756d213440303d4a06b9eeb826ca36693))
+
 ## [0.17.0](https://github.com/pedrinholeda/lance/compare/v0.16.0...v0.17.0) (2026-11-23)
 
 
