@@ -85,7 +85,7 @@ python lance.py queue            # o que está na fila
 python lance.py queue --drain    # processa os vencidos agora
 ```
 
-No painel novo, a tela **Publicação** (`/app/#/publicacao`) mostra a fila: dá para
+No painel novo, a tela **Canal** (`/app/#/publicacao`) mostra a fila: dá para
 cancelar um envio que ainda não começou e devolver para a fila um que desistiu (as
 tentativas zeram). Ela também lista os aprovados na Revisão que ainda não foram
 publicados e conta os envios do dia contra a cota padrão do Google (10.000 unidades,
@@ -93,7 +93,7 @@ publicados e conta os envios do dia contra a cota padrão do Google (10.000 unid
 
 ## Várias contas
 
-Cada live pode publicar por uma conta (canal) diferente. Na tela **Publicação**, em "Contas
+Cada live pode publicar por uma conta (canal) diferente. Na tela **Canal**, em "Contas
 do YouTube":
 
 1. **+ nova conta** cria a conta no lance (nome em minúsculas, números e hífen; o nome que
@@ -114,12 +114,12 @@ Em "Contas do YouTube", **identidade** abre o editor da conta: foto de perfil, n
 Eles aparecem na tela final dos clipes das lives daquela conta (foto redonda com aro
 branco, nome, a frase do fim e o @), então cada canal fica com a sua cara. A foto é
 recortada em quadrado e regravada em PNG (`work/avatars/<conta>.png`; JPG, PNG ou WebP até
-3 MB). O @ vazio usa o de Configurações → Marca. Vale para os próximos clipes.
+3 MB). O @ vazio usa o de Estilo do vídeo → Marca. Vale para os próximos clipes.
 
 ## Views voltam para a nota
 
 A cada 6 horas o supervisor lê as views dos clipes publicados nos últimos 30 dias (1
-unidade de cota a cada 50 vídeos) e mostra na tela Publicação. Clipe publicado há mais de
+unidade de cota a cada 50 vídeos) e mostra na tela Canal. Clipe publicado há mais de
 48 horas entra na calibração da nota mínima (`lance.py calibrar`, e a sugestão do painel):
 o terço com mais views conta como 👍 e o terço com menos como 👎. Voto feito à mão na
 Revisão sempre vence. Precisa de pelo menos 6 clipes maduros.

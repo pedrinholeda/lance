@@ -218,7 +218,7 @@ export function Publicacao() {
   const btn = "rounded-lg px-3 py-1.5 text-[12px] font-semibold disabled:opacity-50";
 
   return (
-    <Page title="Publicação" sub="O que vai para o YouTube, quando, e o que já foi.">
+    <Page title="Canal" sub="Onde os clipes aprovados vão parar, e quando.">
       {!d ? (
         <Empty>{q.isError ? "Não deu para ler a publicação." : "Carregando…"}</Empty>
       ) : (

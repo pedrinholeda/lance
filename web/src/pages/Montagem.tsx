@@ -146,6 +146,7 @@ export function Montagem() {
   const templates = useMemo(() => (cfg?.templates as Record<string, Config>) || { default: {} }, [cfg]);
   const names = Object.keys(templates).sort((a, b) => (a === "default" ? -1 : b === "default" ? 1 : a.localeCompare(b)));
   const [tpl, setTpl] = useState("default");
+  const [group, setGroup] = useState(GROUPS[0].title);
   const [edits, setEdits] = useState<Record<string, unknown>>({});
   const [hook, setHook] = useState("NÃO É POSSÍVEL");
   const [layout, setLayout] = useState("pip");
@@ -265,7 +266,7 @@ export function Montagem() {
   const okName = NAME.test(newName) && !(newName in templates);
 
   return (
-    <Page title="Montagem" sub="Como o clipe sai: layout, legenda e marca. Cada live pode ter o seu template.">
+    <Page title="Estilo do vídeo" sub="A cara dos seus clipes. A prévia muda na hora e não gasta nada.">
       {!cfg ? (
         <Empty>{cfgQ.isError ? "Não deu para ler a configuração." : "Carregando…"}</Empty>
       ) : (
@@ -374,7 +375,20 @@ export function Montagem() {
             </div>
 
             <div className="space-y-4">
-              {GROUPS.map((g) => (
+              <div role="tablist" aria-label="Partes do estilo" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1">
+                {GROUPS.map((g) => (
+                  <button
+                    key={g.title}
+                    role="tab"
+                    aria-selected={group === g.title}
+                    onClick={() => setGroup(g.title)}
+                    className={`flex-1 rounded-lg px-3 py-2 ${group === g.title ? "bg-surface font-semibold" : "text-fg-muted"}`}
+                  >
+                    {g.title}
+                  </button>
+                ))}
+              </div>
+              {GROUPS.filter((g) => g.title === group).map((g) => (
                 <Card key={g.title} title={g.title}>
                   <div className="space-y-3">
                     {g.fields.map((f) => {

@@ -4,6 +4,7 @@ import { postData, postJson, useConfig } from "../api";
 import { Control, CORNERS, get, nest, same } from "../fields";
 import type { Field } from "../fields";
 import { Card, Empty, Page } from "../ui";
+import { CustosBody } from "./Custos";
 
 // limpar agora: simular mostra o que sairia; limpar aplica a retencao de verdade
 function PurgeNow() {
@@ -189,6 +190,10 @@ const SECTIONS: Section[] = [
 ];
 
 export function Configuracoes() {
+  // #/custos (endereco antigo e o cartao do Inicio) abre direto nos gastos
+  const [view, setView] = useState<"gastos" | "ajustes">(
+    window.location.hash.startsWith("#/custos") ? "gastos" : "ajustes",
+  );
   const q = useConfig();
   const qc = useQueryClient();
   const [changes, setChanges] = useState<Record<string, unknown>>({});
@@ -224,8 +229,28 @@ export function Configuracoes() {
   }
 
   return (
-    <Page title="Configurações" sub="Valem para todas as lives. O que cada live tem de próprio fica no Ao vivo.">
-      {!cfg ? (
+    <Page title="Ajustes" sub="Gastos e como o lance trabalha. Valem para todas as lives.">
+      <div role="tablist" aria-label="Ajustes" className="flex gap-1 self-start rounded-xl bg-muted p-1">
+        {(
+          [
+            ["gastos", "Gastos"],
+            ["ajustes", "Como o lance trabalha"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={view === id}
+            onClick={() => setView(id)}
+            className={`rounded-lg px-3.5 py-2 ${view === id ? "bg-surface font-semibold" : "text-fg-muted"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === "gastos" ? (
+        <CustosBody />
+      ) : !cfg ? (
         <Empty>{q.isError ? "Não deu para ler a configuração." : "Carregando…"}</Empty>
       ) : (
         <>
