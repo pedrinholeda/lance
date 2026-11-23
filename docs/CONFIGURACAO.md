@@ -399,7 +399,7 @@ O ASR às vezes erra um nome ou uma gíria ("Luca" no lugar de "Lucia"). No camp
 legenda** do editor, uma correção por linha (`luca = lucia`): a palavra troca em todo o
 clipe, mantendo pontuação, maiúscula e o tempo do karaokê. A chamada escondida continua guardada, para ligar de novo sem
 digitar.
-Ao refazer, o clipe mantém fonte, cores e posições de quando saiu, mas a censura (`render.audio_censor` e `render.caption_censor`) segue a configuração de agora: trocar o bipe pela distorção vale também para clipe antigo refeito. Clipe já publicado não é editado. No painel novo (`/app`, tela Revisão) dá também para **mover o início e o fim** do corte em
+Clipes que saíram antes de uma marca nova (imagem e nome do canal, crédito do streamer, chamada só no fim) ganham a marca de agora com **Refazer pendentes com a marca nova**, no topo da Revisão: refaz todos os pendentes em segundo plano, um por vez, sem custo de API; corte, gancho, layout e legenda ficam. Ao refazer, o clipe mantém fonte, cores e posições de quando saiu, mas a censura (`render.audio_censor` e `render.caption_censor`) segue a configuração de agora: trocar o bipe pela distorção vale também para clipe antigo refeito. Clipe já publicado não é editado. No painel novo (`/app`, tela Revisão) dá também para **mover o início e o fim** do corte em
 passos de 0,5s e **trocar o layout** (empilhado, janela, rosto, jogo; os três primeiros só
 com facecam), refazendo o vídeo sem custo de API. A fonte guarda `render.source_pad_s` (10s)
 antes e depois do corte, então o clipe pode crescer até 10s de cada lado (o fim, só até onde

@@ -434,6 +434,10 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
 
                 body = json.dumps({"vods": vod_jobs(cfg.work_dir)[:20]}, ensure_ascii=False)
                 self._send(200, body.encode("utf-8"), "application/json; charset=utf-8")
+            if path == "/api/rebrand":
+                from .edit import REBRAND
+
+                self._send(200, json.dumps(REBRAND).encode(), "application/json; charset=utf-8")
                 return
 
             if path == "/api/candidates":
@@ -568,6 +572,13 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     code, out = 202, {"ok": True, "job": job}
                 except ValueError as exc:
                     code, out = 400, {"ok": False, "error": str(exc)}
+            if path == "/api/rebrand":
+                from .edit import rebrand_pending
+
+                try:
+                    code, out = 202, {"ok": True, **rebrand_pending(db, cfg)}
+                except ValueError as exc:
+                    code, out = 409, {"ok": False, "error": str(exc)}
                 self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
                 return
 
