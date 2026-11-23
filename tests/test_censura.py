@@ -107,14 +107,20 @@ def test_distorcao_so_na_palavra_e_sem_bipe():
 def test_distorcao_roda_no_ffmpeg(tmp_path):
     import subprocess
 
+    import pytest
+
     from pipeline.censor import audio_filter
     from pipeline.util import find_exe
 
+    try:
+        ffmpeg = find_exe("ffmpeg")
+    except FileNotFoundError:
+        pytest.skip("sem ffmpeg (o job de testes Python do CI nao tem; o selftest tem)")
     out = tmp_path / "d.wav"
     filt = audio_filter([(0.5, 1.0)], "distorcao")
     r = subprocess.run(
         [
-            find_exe("ffmpeg"),
+            ffmpeg,
             "-v",
             "error",
             "-f",
