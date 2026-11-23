@@ -88,6 +88,32 @@ def pick(
     return sorted(chosen, key=lambda r: float(r["start_ts"] or r["created_at"] or 0))
 
 
+def pick_ids(db: Any, ids: list[int], max_s: float = 600.0) -> list[dict[str, Any]]:
+    """Os clipes escolhidos a dedo (tela Clipes), na ordem em que aconteceram."""
+    if not ids:
+        return []
+    marks = ",".join("?" * len(ids))
+    rows = (
+        db.conn()
+        .execute(
+            "SELECT id, title, hook, score, path, review, start_ts, created_at FROM clips"
+            f" WHERE id IN ({marks}) AND path IS NOT NULL",
+            [int(i) for i in ids],
+        )
+        .fetchall()
+    )
+    chosen, total = [], 0.0
+    for r in sorted(rows, key=lambda r: float(r["start_ts"] or r["created_at"] or 0)):
+        if not Path(r["path"]).exists():
+            continue
+        dur = probe_duration(Path(r["path"]))
+        if dur <= 0 or total + dur > max_s:
+            continue
+        chosen.append({**dict(r), "duration": round(dur, 2)})
+        total += dur
+    return chosen
+
+
 def chapters(clips: list[dict[str, Any]]) -> list[str]:
     """'0:00 titulo' por clipe, para a descricao do YouTube."""
     out, t = [], 0.0
@@ -111,12 +137,19 @@ def build(
     max_s: float = 180.0,
     theme: str | None = None,
     days: int = 1,
+    ids: list[int] | None = None,
 ) -> dict[str, Any]:
+    """Compilado do dia (top por nota) ou, com ids, dos clipes escolhidos a dedo."""
     day = day or time.strftime("%Y-%m-%d")
     _day_bounds(day)  # valida a data
     if theme is not None and clean_theme(theme) is None:
         raise ValueError(f"tema desconhecido: use {', '.join(THEMES)}")
-    clips = pick(db, slug, day, top, max_s, theme=theme, days=days)
+    if ids:
+        # nome unico por montagem: dois compilados escolhidos no mesmo dia nao se sobrescrevem
+        slug = f"selecao-{time.strftime('%H%M%S')}"
+        clips = pick_ids(db, ids)
+    else:
+        clips = pick(db, slug, day, top, max_s, theme=theme, days=days)
     if len(clips) < 2:
         what = f"de {THEMES[theme]} " if theme else ""
         raise ValueError(f"precisa de pelo menos 2 clipes {what}no periodo para um compilado")

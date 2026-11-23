@@ -298,7 +298,7 @@ export function Publicacao() {
           >
             {d.ready.length === 0 ? (
               <Empty>
-                Nenhum clipe aprovado esperando. Aprove na <a href="#/revisao" className="underline">Revisão</a>.
+                Nenhum clipe aprovado esperando. Aprove em <a href="#/clipes" className="underline">Clipes</a>.
               </Empty>
             ) : (
               <ul className="divide-y divide-line">

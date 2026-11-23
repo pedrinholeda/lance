@@ -1,97 +1,362 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { postJson, useLanceState } from "../api";
-import type { Parts } from "../api";
+import { useEffect, useMemo, useState } from "react";
+import { postData, useClips, useLanceState } from "../api";
+import type { ClipTab, Restyle } from "../api";
+import { ClipView } from "../ClipView";
 import { Compilado } from "../Compilado";
 import { ImportVod } from "../ImportVod";
-import { Card, Empty, Page, Score } from "../ui";
+import { Card, Empty, Page } from "../ui";
 
-const PARTS: (keyof Parts)[] = ["gancho", "momento", "visual", "energia", "ritmo"];
+const TABS: [ClipTab, string][] = [
+  ["revisar", "Para revisar"],
+  ["aprovados", "Aprovados"],
+  ["publicados", "Publicados"],
+  ["rejeitados", "Rejeitados"],
+];
 
-function PartsRow({ parts }: { parts: Parts }) {
-  const items = PARTS.filter((k) => parts?.[k] !== undefined);
-  if (!items.length) return null;
-  return (
-    <div className="flex flex-wrap gap-1">
-      {items.map((k) => {
-        const v = parts[k]!;
-        const tone = v >= 7 ? "text-live" : v < 5 ? "text-danger" : "text-fg-muted";
-        return (
-          <span key={k} className={`rounded-md bg-muted px-1.5 py-0.5 text-[11px] ${tone}`}>
-            {k} {v}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
+type Bulk = { ok: boolean; done?: number; errors?: string[]; url?: string; error?: string };
 
-// apagar um clipe que nao ficou bom: tira o video, a fonte e o registro
-function DeleteClip({ id }: { id: number }) {
+// refazer em lote: o progresso do servidor enquanto roda
+function useRestyle(): [Restyle | null, () => void] {
+  const [st, setSt] = useState<Restyle | null>(null);
+  const [tick, setTick] = useState(0);
   const qc = useQueryClient();
-  const [err, setErr] = useState("");
-  async function remove() {
-    if (!window.confirm(`Apagar o clipe #${id} e os arquivos dele? Não dá para desfazer.`)) return;
-    const r = await postJson(`/api/clip/${id}/delete`, {});
-    if (!r.ok) return setErr(r.error || "não deu para apagar");
-    await qc.invalidateQueries({ queryKey: ["state"] });
-  }
-  return (
-    <div className="pt-1">
-      <button onClick={remove} className="text-[12px] text-fg-subtle hover:text-danger">
-        apagar
-      </button>
-      {err && <span className="ml-2 text-[12px] text-danger">{err}</span>}
-    </div>
-  );
+  useEffect(() => {
+    let alive = true;
+    let timer = 0;
+    async function poll() {
+      try {
+        const j = (await (await fetch("/api/rebrand")).json()) as Restyle;
+        if (!alive) return;
+        setSt(j);
+        if (j.running) timer = window.setTimeout(poll, 2500);
+        else qc.invalidateQueries({ queryKey: ["clips"] });
+      } catch {
+        /* painel fora: tenta de novo na proxima acao */
+      }
+    }
+    poll();
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [tick, qc]);
+  return [st, () => setTick((t) => t + 1)];
 }
 
 export function Clipes() {
+  const qc = useQueryClient();
   const state = useLanceState();
-  const clips = state.data?.clips || [];
+  const [tab, setTab] = useState<ClipTab>("revisar");
+  const [slug, setSlug] = useState("");
+  const [order, setOrder] = useState("novos");
+  const [sel, setSel] = useState<Set<number>>(new Set());
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string; url?: string } | null>(null);
+  const [restyle, pollRestyle] = useRestyle();
+  const q = useClips(tab, slug, order);
+  const clips = useMemo(() => q.data?.clips || [], [q.data]);
+  const counts = q.data?.counts;
+  const lives = (state.data?.streams || []).map((s) => s.slug);
+  const templates = state.data?.options?.templates || ["default"];
   const fb = state.data?.feedback;
+
+  // trocar de aba, live ou ordem desmarca tudo (o que estava marcado sumiu da lista)
+  useEffect(() => setSel(new Set()), [tab, slug, order]);
+
+  const openIdx = clips.findIndex((c) => c.id === openId);
+  if (openId !== null && openIdx >= 0) {
+    const clip = clips[openIdx];
+    return (
+      <ClipView
+        clip={clip}
+        position={`${openIdx + 1} de ${counts?.[tab] ?? clips.length} · ${TABS.find((t) => t[0] === tab)?.[1].toLowerCase()}`}
+        onClose={() => setOpenId(null)}
+        onPrev={openIdx > 0 ? () => setOpenId(clips[openIdx - 1].id) : undefined}
+        onNext={openIdx < clips.length - 1 ? () => setOpenId(clips[openIdx + 1].id) : undefined}
+        onDecided={() => {
+          // decidido sai da aba "para revisar": vai para o proximo
+          const next = clips[openIdx + 1] || clips[openIdx - 1];
+          setOpenId(tab === "revisar" ? (next?.id ?? null) : clip.id);
+        }}
+      />
+    );
+  }
+
+  function toggle(id: number) {
+    const next = new Set(sel);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSel(next);
+  }
+
+  async function bulk(action: string, extra: Record<string, unknown> = {}) {
+    const ids = [...sel];
+    if (!ids.length) return;
+    if (
+      action === "delete" &&
+      !window.confirm(`Apagar ${ids.length} clipe(s) e os arquivos deles? Não dá para desfazer.`)
+    )
+      return;
+    setBusy(true);
+    setMenu(false);
+    setNote(null);
+    const r = await postData<Bulk>("/api/clips/bulk", { ids, action, ...extra });
+    setBusy(false);
+    if (!r.ok) return setNote({ ok: false, text: r.error || "não deu certo" });
+    const n = ids.length;
+    if (action === "style") {
+      pollRestyle();
+      setNote({ ok: true, text: `refazendo ${n} clipe(s) com o estilo, em segundo plano` });
+    } else if (action === "compile") {
+      setNote({ ok: true, text: "compilado pronto", url: r.data?.url });
+    } else {
+      const labels: Record<string, string> = {
+        approve: "aprovados",
+        reject: "rejeitados",
+        pending: "de volta para revisar",
+        delete: "apagados",
+      };
+      const errs = r.data?.errors?.length ? ` · ${r.data.errors.length} não: ${r.data.errors[0]}` : "";
+      setNote({ ok: true, text: `${r.data?.done ?? n} ${labels[action]}${errs}` });
+      setSel(new Set());
+    }
+    qc.invalidateQueries({ queryKey: ["clips"] });
+    qc.invalidateQueries({ queryKey: ["state"] });
+  }
+
+  function downloadAll() {
+    // um download por clipe marcado (o navegador pode pedir para permitir varios)
+    clips
+      .filter((c) => sel.has(c.id) && c.video_url)
+      .forEach((c, i) =>
+        window.setTimeout(() => {
+          const a = document.createElement("a");
+          a.href = c.video_url!;
+          a.download = `${c.slug || "clipe"}-${c.id}.mp4`;
+          a.click();
+        }, i * 400),
+      );
+  }
+
+  const allOn = clips.length > 0 && clips.every((c) => sel.has(c.id));
   const sub = fb?.rated
-    ? `precisão ${Math.round((fb.precision || 0) * 100)}% · ${fb.good} bons · ${fb.bad} ruins`
-    : "Tudo o que saiu.";
+    ? `Toque num clipe para revisar; marque vários para agir de uma vez. Acerto do juiz: ${Math.round((fb.precision || 0) * 100)}%.`
+    : "Toque num clipe para revisar; marque vários para agir de uma vez.";
+  const field = "rounded-lg border border-line bg-surface px-3 py-2";
 
   return (
     <Page title="Clipes" sub={sub}>
-      <Card title="Cortar live antiga ou vídeo">
-        <ImportVod />
-      </Card>
-      <Card title="Melhores da live">
-        <Compilado slugs={[...new Set(clips.map((c) => c.slug).filter(Boolean) as string[])]} />
-      </Card>
-      {clips.length === 0 ? (
-        <Empty>Nenhum clipe ainda.</Empty>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {clips.map((c) => (
-            <article key={c.id} className="overflow-hidden rounded-xl border border-line bg-surface">
-              <a
-                href={c.video_url || undefined}
-                target="_blank"
-                rel="noreferrer"
-                className="block aspect-[9/16] bg-muted"
-              >
-                {c.has_thumb && <img src={c.thumb_url} alt="" loading="lazy" className="h-full w-full object-cover" />}
-              </a>
-              <div className="space-y-1.5 p-3">
-                <div className="flex items-center gap-2">
-                  <Score value={c.score} />
-                  <span className="text-[11px] text-fg-subtle">
-                    {c.layout} · #{c.id} · {c.when}
-                  </span>
-                </div>
-                <p className="font-semibold leading-snug">{c.title || "—"}</p>
-                {c.hook && <p className="text-[12px] font-semibold text-accent-text">{c.hook}</p>}
-                <PartsRow parts={c.parts} />
-                <DeleteClip id={c.id} />
-              </div>
-            </article>
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Situação" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1">
+          {TABS.map(([id, label]) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={`rounded-lg px-3.5 py-2 ${tab === id ? "bg-surface font-semibold" : "text-fg-muted"}`}
+            >
+              {label} <span className="text-fg-subtle">{counts?.[id] ?? ""}</span>
+            </button>
           ))}
         </div>
+        <span className="flex-1" />
+        <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+          Live
+          <select value={slug} onChange={(e) => setSlug(e.target.value)} className={field}>
+            <option value="">todas</option>
+            {lives.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+          Ordem
+          <select value={order} onChange={(e) => setOrder(e.target.value)} className={field}>
+            <option value="novos">mais novos</option>
+            <option value="nota">maior nota</option>
+          </select>
+        </label>
+        <button
+          onClick={() => setSel(allOn ? new Set() : new Set(clips.map((c) => c.id)))}
+          disabled={!clips.length}
+          className={`${field} font-medium disabled:opacity-50`}
+        >
+          {allOn ? "Desmarcar todos" : `Marcar todos (${clips.length})`}
+        </button>
+      </div>
+
+      {restyle?.running && (
+        <p role="status" className="rounded-xl bg-muted px-4 py-2.5 text-[13px]">
+          Refazendo com o estilo: {restyle.done} de {restyle.total}
+          {restyle.failed ? ` · ${restyle.failed} falharam` : ""}
+        </p>
       )}
+      {note && (
+        <p
+          role={note.ok ? "status" : "alert"}
+          className={`rounded-xl px-4 py-2.5 text-[13px] ${note.ok ? "bg-muted" : "border border-danger text-danger"}`}
+        >
+          {note.text}
+          {note.url && (
+            <a href={note.url} target="_blank" rel="noreferrer" className="ml-2 font-semibold underline">
+              abrir o vídeo
+            </a>
+          )}
+        </p>
+      )}
+
+      {q.isLoading ? (
+        <Empty>Carregando…</Empty>
+      ) : clips.length === 0 ? (
+        <Empty>
+          {tab === "revisar" ? "Nada esperando revisão. Quando um clipe sair, ele aparece aqui." : "Nenhum clipe aqui."}
+        </Empty>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {clips.map((c) => {
+            const on = sel.has(c.id);
+            return (
+              <article key={c.id} className="relative space-y-1.5">
+                <button
+                  onClick={() => setOpenId(c.id)}
+                  aria-label={`Abrir: ${c.title || c.hook || `clipe #${c.id}`}`}
+                  className={`block aspect-[9/16] w-full overflow-hidden rounded-2xl bg-muted ${
+                    on ? "outline outline-[3px] outline-offset-2 outline-accent" : ""
+                  }`}
+                >
+                  {c.has_thumb && <img src={c.thumb_url} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                </button>
+                <button
+                  onClick={() => toggle(c.id)}
+                  aria-pressed={on}
+                  aria-label={`${on ? "Desmarcar" : "Marcar"} clipe #${c.id}`}
+                  className={`absolute left-2.5 top-2.5 flex size-7 items-center justify-center rounded-lg border-2 text-[14px] font-bold ${
+                    on ? "border-accent bg-accent text-[#141414]" : "border-black/30 bg-white/85 text-transparent"
+                  }`}
+                >
+                  ✓
+                </button>
+                <span
+                  className={`absolute right-2.5 top-2.5 rounded-full px-2 text-[12px] font-bold ${
+                    c.score >= 7.5 ? "bg-accent text-[#141414]" : "bg-black/60 text-white"
+                  }`}
+                >
+                  {c.score.toFixed(1)}
+                </span>
+                <span className="line-clamp-2 block text-[13px] font-medium leading-snug">
+                  {c.title || c.hook || `clipe #${c.id}`}
+                </span>
+                <span className="block text-[12px] text-fg-subtle">
+                  {c.slug} · {c.when}
+                  {c.duration ? ` · ${Math.round(c.duration)}s` : ""}
+                </span>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {sel.size > 0 && (
+        <div
+          role="toolbar"
+          aria-label="Ações nos clipes marcados"
+          className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl bg-fg p-3 text-bg shadow-xl"
+        >
+          <strong className="px-2">
+            {sel.size} marcado{sel.size === 1 ? "" : "s"}
+          </strong>
+          {tab !== "aprovados" && tab !== "publicados" && (
+            <button
+              onClick={() => bulk("approve")}
+              disabled={busy}
+              className="rounded-lg bg-accent px-3.5 py-2 font-semibold text-[#141414]"
+            >
+              Aprovar
+            </button>
+          )}
+          {tab !== "rejeitados" && (
+            <button onClick={() => bulk("reject")} disabled={busy} className="rounded-lg border border-bg/30 px-3.5 py-2">
+              Rejeitar
+            </button>
+          )}
+          {tab !== "revisar" && tab !== "publicados" && (
+            <button onClick={() => bulk("pending")} disabled={busy} className="rounded-lg border border-bg/30 px-3.5 py-2">
+              Voltar para revisar
+            </button>
+          )}
+          <div className="relative">
+            <button
+              onClick={() => setMenu(!menu)}
+              aria-expanded={menu}
+              disabled={busy || restyle?.running}
+              className="rounded-lg border border-bg/30 px-3.5 py-2 disabled:opacity-50"
+            >
+              Aplicar estilo ▾
+            </button>
+            {menu && (
+              <div
+                role="menu"
+                className="absolute bottom-12 left-0 w-72 space-y-0.5 rounded-xl border border-line bg-surface p-2 text-fg shadow-xl"
+              >
+                <p className="px-2.5 py-1.5 text-[12px] text-fg-subtle">
+                  Refaz o visual sem gastar API; corte e gancho ficam.
+                </p>
+                <button
+                  role="menuitem"
+                  onClick={() => bulk("style")}
+                  className="block w-full rounded-lg px-2.5 py-2 text-left font-semibold hover:bg-muted"
+                >
+                  O estilo de cada live (o de agora)
+                </button>
+                {templates.map((t) => (
+                  <button
+                    key={t}
+                    role="menuitem"
+                    onClick={() => bulk("style", { template: t })}
+                    className="block w-full rounded-lg px-2.5 py-2 text-left hover:bg-muted"
+                  >
+                    {t}
+                  </button>
+                ))}
+                <a href="#/montagem" role="menuitem" className="block rounded-lg px-2.5 py-2 font-semibold text-accent-text">
+                  Editar estilos →
+                </a>
+              </div>
+            )}
+          </div>
+          <button
+            onClick={() => bulk("compile")}
+            disabled={busy || sel.size < 2}
+            title={sel.size < 2 ? "marque pelo menos 2" : "junta num vídeo só, na ordem em que aconteceram"}
+            className="rounded-lg border border-bg/30 px-3.5 py-2 disabled:opacity-50"
+          >
+            Juntar em compilado
+          </button>
+          <button onClick={downloadAll} className="rounded-lg border border-bg/30 px-3.5 py-2">
+            Baixar
+          </button>
+          <span className="flex-1" />
+          <button onClick={() => bulk("delete")} disabled={busy} className="rounded-lg px-3 py-2 font-semibold text-danger-inverse">
+            Apagar
+          </button>
+          <button onClick={() => setSel(new Set())} aria-label="Desmarcar todos" className="rounded-lg px-3 py-2">
+            ✕
+          </button>
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Compilado do dia">
+          <Compilado slugs={lives} />
+        </Card>
+        <Card title="Cortar live antiga ou vídeo">
+          <ImportVod />
+        </Card>
+      </div>
     </Page>
   );
 }

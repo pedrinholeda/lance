@@ -1,14 +1,12 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { postData, postJson, useLanceState } from "../api";
-import type { Clip, ClipFaces, Parts } from "../api";
-import { Empty, Page, Score } from "../ui";
+// pecas do clipe aberto (tela Clipes): notas do juiz, ajustes do video e o post
+import { useEffect, useState } from "react";
+import { postData, postJson } from "./api";
+import type { Clip, ClipFaces, Parts } from "./api";
 
 const PARTS: (keyof Parts)[] = ["gancho", "momento", "visual", "energia", "ritmo"];
 
-type Done = { id: number; status: "approved" | "rejected" };
 
-function Kbd({ children }: { children: string }) {
+export function Kbd({ children }: { children: string }) {
   return (
     <kbd className="rounded border border-line bg-muted px-1.5 py-0.5 font-mono text-[11px] text-fg-muted">
       {children}
@@ -16,7 +14,7 @@ function Kbd({ children }: { children: string }) {
   );
 }
 
-function Parts({ parts }: { parts: Parts }) {
+export function Parts({ parts }: { parts: Parts }) {
   const items = PARTS.filter((k) => parts?.[k] !== undefined);
   if (!items.length) return null;
   return (
@@ -167,7 +165,7 @@ function CameraPicker({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
 }
 
 // titulo, legenda e hashtags do que vai para o YouTube: muda o texto, nao o video
-function PostEditor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
+export function PostEditor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
   const [title, setTitle] = useState(clip.title || "");
   const [caption, setCaption] = useState(clip.caption || "");
   const [tags, setTags] = useState(clip.hashtags || "");
@@ -236,7 +234,7 @@ function PostEditor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
   );
 }
 
-function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
+export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
   const [hook, setHook] = useState(clip.hook || "");
   const [cta, setCta] = useState(clip.cta || "");
   const [dStart, setDStart] = useState(0);
@@ -395,240 +393,5 @@ function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
         </div>
       )}
     </div>
-  );
-}
-
-type Rebrand = { running: boolean; done: number; total: number; failed: number };
-
-// clipes que sairam antes da marca nova: refaz todos os pendentes com a marca de agora
-function RebrandPending({ pending }: { pending: number }) {
-  const qc = useQueryClient();
-  const [st, setSt] = useState<Rebrand | null>(null);
-  const [err, setErr] = useState("");
-
-  useEffect(() => {
-    let alive = true;
-    async function poll() {
-      try {
-        const r = await fetch("/api/rebrand");
-        const j = (await r.json()) as Rebrand;
-        if (!alive) return;
-        setSt(j);
-        if (j.running) window.setTimeout(poll, 3000);
-        else qc.invalidateQueries({ queryKey: ["state"] });
-      } catch {
-        /* painel fora: tenta de novo quando a pessoa clicar */
-      }
-    }
-    poll();
-    return () => {
-      alive = false;
-    };
-  }, [qc, st?.running]);
-
-  async function start() {
-    if (!window.confirm(`Refazer os ${pending} clipes pendentes com a marca de agora? Não gasta API; leva um tempo.`))
-      return;
-    setErr("");
-    const r = await postJson("/api/rebrand", {});
-    if (!r.ok) return setErr(r.error || "não deu para começar");
-    setSt({ running: true, done: 0, total: pending, failed: 0 });
-  }
-
-  if (st?.running)
-    return (
-      <span className="text-[12px] text-fg-muted">
-        refazendo com a marca nova: {st.done} de {st.total}
-        {st.failed ? ` · ${st.failed} falharam` : ""}
-      </span>
-    );
-  if (!pending) return null;
-  return (
-    <span className="flex items-center gap-2">
-      <button onClick={start} className="rounded-lg border border-line px-3 py-1.5 text-[12px] hover:bg-muted">
-        Refazer pendentes com a marca nova
-      </button>
-      {st && st.total > 0 && !st.running && (
-        <span className="text-[12px] text-fg-subtle">
-          último lote: {st.done - st.failed} de {st.total} refeitos
-        </span>
-      )}
-      {err && <span className="text-[12px] text-danger">{err}</span>}
-    </span>
-  );
-}
-
-export function Revisao() {
-  const state = useLanceState();
-  const qc = useQueryClient();
-  const queue = useMemo(
-    () => (state.data?.review_queue || state.data?.clips || []).filter((c) => c.review === "pending" && c.video_url),
-    [state.data],
-  );
-  const [selId, setSelId] = useState<number | null>(null);
-  const [done, setDone] = useState<Done | null>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  const sel = queue.find((c) => c.id === selId) || queue[0] || null;
-
-  async function decide(status: Done["status"] | "pending", id = sel?.id) {
-    if (!id) return;
-    const next = queue[queue.findIndex((c) => c.id === id) + 1];
-    const r = await postJson(`/api/clip/${id}/review`, { status });
-    if (!r.ok) return;
-    if (status === "pending") {
-      setDone(null);
-      setSelId(id);
-    } else {
-      setDone({ id, status });
-      setSelId(next?.id ?? null);
-    }
-    qc.invalidateQueries({ queryKey: ["state"] });
-  }
-
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || e.ctrlKey || e.metaKey || e.altKey) return;
-      const v = video.current;
-      const key = e.key.toLowerCase();
-      if (key === "a") decide("approved");
-      else if (key === "r") decide("rejected");
-      else if (v && key === "k") v.paused ? v.play() : v.pause();
-      else if (v && key === "j") v.currentTime = Math.max(0, v.currentTime - 5);
-      else if (v && key === "l") v.currentTime = Math.min(v.duration || 0, v.currentTime + 5);
-      else if (v && key === "[") v.currentTime = 0;
-      else if (v && key === "]") v.currentTime = Math.max(0, (v.duration || 0) - 2);
-      else return;
-      e.preventDefault();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
-  const headline =
-    queue.length === 0 ? "Nada esperando revisão." : `${queue.length} clipe${queue.length > 1 ? "s" : ""} esperando.`;
-
-  return (
-    <Page title="Revisão" sub={headline}>
-      <RebrandPending pending={queue.length} />
-      <div className="hidden flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-fg-subtle md:flex">
-        <span>
-          <Kbd>A</Kbd> aprovar
-        </span>
-        <span>
-          <Kbd>R</Kbd> rejeitar
-        </span>
-        <span>
-          <Kbd>J</Kbd> <Kbd>K</Kbd> <Kbd>L</Kbd> player
-        </span>
-        <span>
-          <Kbd>[</Kbd> <Kbd>]</Kbd> início e fim
-        </span>
-      </div>
-
-      {done && (
-        <div className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-2.5">
-          <span>
-            #{done.id} {done.status === "approved" ? "aprovado" : "rejeitado"} — conta como voto e ensina a nota
-            mínima.
-          </span>
-          <button onClick={() => decide("pending", done.id)} className="font-semibold text-accent-text">
-            Desfazer
-          </button>
-        </div>
-      )}
-
-      {!sel ? (
-        <Empty>Quando um clipe sair, ele aparece aqui para você aprovar ou rejeitar.</Empty>
-      ) : (
-        // no celular: so o video, o resto rolando embaixo e a decisao presa no rodape
-        <div className="grid gap-4 pb-24 lg:grid-cols-[260px_minmax(0,360px)_1fr] lg:pb-0">
-          <aside className="hidden space-y-1 lg:block lg:max-h-[78vh] lg:overflow-y-auto">
-            <h2 className="px-1 pb-1 text-[12px] font-semibold text-fg-subtle">Na fila</h2>
-            {queue.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setSelId(c.id)}
-                className={`flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left ${
-                  c.id === sel.id ? "bg-muted" : "hover:bg-muted"
-                }`}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{c.title || c.hook || `clipe #${c.id}`}</span>
-                  <span className="text-[11px] text-fg-subtle">
-                    {c.slug} · {c.duration ? `${Math.round(c.duration)}s` : "—"} · {c.when}
-                  </span>
-                </span>
-                <Score value={c.score} />
-              </button>
-            ))}
-          </aside>
-
-          <div>
-            <video
-              key={sel.id}
-              ref={video}
-              src={sel.video_url || undefined}
-              controls
-              autoPlay
-              playsInline
-              className="mx-auto aspect-[9/16] max-h-[68vh] w-full rounded-xl bg-black object-contain lg:max-h-none"
-            />
-          </div>
-
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Score value={sel.score} />
-              <span className="font-semibold">{sel.title || "sem título"}</span>
-            </div>
-            <section className="space-y-2 rounded-xl border border-line bg-surface p-4">
-              <h3 className="text-[12px] font-semibold text-fg-subtle">Por que o modelo aprovou</h3>
-              <p>{sel.why || "o modelo não deu justificativa"}</p>
-              <Parts parts={sel.parts} />
-            </section>
-            <section className="space-y-2 rounded-xl border border-line bg-surface p-4">
-              <h3 className="text-[12px] font-semibold text-fg-subtle">Ajustes</h3>
-              <Editor clip={sel} onSaved={() => qc.invalidateQueries({ queryKey: ["state"] })} />
-            </section>
-            <section className="space-y-2 rounded-xl border border-line bg-surface p-4">
-              <h3 className="text-[12px] font-semibold text-fg-subtle">Post no YouTube</h3>
-              <PostEditor clip={sel} onSaved={() => qc.invalidateQueries({ queryKey: ["state"] })} />
-            </section>
-            <p className="text-[12px] text-fg-subtle">
-              Aprovar ou rejeitar conta como voto e ensina a nota mínima (lance.py calibrar). Nenhum dos dois gasta
-              API.
-            </p>
-            <div className="fixed inset-x-0 bottom-0 z-10 flex gap-2 border-t border-line bg-bg p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
-              <a
-                href={sel.video_url || undefined}
-                download={`${sel.slug || "clipe"}-${sel.id}.mp4`}
-                title="Baixar o vídeo (para postar à mão)"
-                className="flex items-center rounded-lg border border-line px-4 py-3 font-semibold"
-              >
-                Baixar
-              </a>
-              <button
-                onClick={() => decide("rejected")}
-                className="flex-1 rounded-lg border border-line px-4 py-3 font-semibold text-danger"
-              >
-                Rejeitar{" "}
-                <span className="hidden md:inline">
-                  <Kbd>R</Kbd>
-                </span>
-              </button>
-              <button
-                onClick={() => decide("approved")}
-                className="flex-1 rounded-lg bg-accent px-4 py-3 font-semibold text-[#141414]"
-              >
-                Aprovar{" "}
-                <span className="hidden md:inline">
-                  <Kbd>A</Kbd>
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </Page>
   );
 }

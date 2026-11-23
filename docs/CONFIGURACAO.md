@@ -247,7 +247,7 @@ de frente; um print da própria live serve), cada clipe confere o rosto dele (Op
 local, sem custo) e, se a câmera escolhida não tem o streamer mas ele aparece em outro
 lugar do trecho, a câmera vai para ele. Câmera certa continua com a mesma caixa.
 
-Sem fotos, a **Revisão** ensina: **Câmera errada? Escolher o rosto** mostra um frame do
+Sem fotos, o clipe aberto em **Clipes** ensina: **Câmera errada? Escolher o rosto** mostra um frame do
 clipe com os rostos achados; tocar no do streamer refaz o clipe com a câmera nele (sem
 custo de API) e guarda esse rosto como referência do canal. Os próximos clipes já acham
 sozinhos. As referências automáticas (`auto_*.jpg`) ficam nas 12 mais recentes.
@@ -399,7 +399,7 @@ O ASR às vezes erra um nome ou uma gíria ("Luca" no lugar de "Lucia"). No camp
 legenda** do editor, uma correção por linha (`luca = lucia`): a palavra troca em todo o
 clipe, mantendo pontuação, maiúscula e o tempo do karaokê. A chamada escondida continua guardada, para ligar de novo sem
 digitar.
-Clipes que saíram antes de uma marca nova (imagem e nome do canal, crédito do streamer, chamada só no fim) ganham a marca de agora com **Refazer pendentes com a marca nova**, no topo da Revisão: refaz todos os pendentes em segundo plano, um por vez, sem custo de API; corte, gancho, layout e legenda ficam. Ao refazer, o clipe mantém fonte, cores e posições de quando saiu, mas a censura (`render.audio_censor` e `render.caption_censor`) segue a configuração de agora: trocar o bipe pela distorção vale também para clipe antigo refeito. Clipe já publicado não é editado. No painel novo (`/app`, tela Revisão) dá também para **mover o início e o fim** do corte em
+Clipes que saíram antes de uma marca nova (imagem e nome do canal, crédito do streamer, chamada só no fim) ganham a marca de agora em **Clipes**: marque os clipes (ou **Marcar todos**) e use **Aplicar estilo → O estilo de cada live**, ou escolha outro estilo. Refaz em segundo plano, um por vez, sem custo de API; corte, gancho, layout e legenda ficam. A mesma barra aprova, rejeita, junta em compilado, baixa e apaga vários de uma vez. Ao refazer, o clipe mantém fonte, cores e posições de quando saiu, mas a censura (`render.audio_censor` e `render.caption_censor`) segue a configuração de agora: trocar o bipe pela distorção vale também para clipe antigo refeito. Clipe já publicado não é editado. No painel (`/app`, Clipes → abrir um clipe) dá também para **mover o início e o fim** do corte em
 passos de 0,5s e **trocar o layout** (empilhado, janela, rosto, jogo; os três primeiros só
 com facecam), refazendo o vídeo sem custo de API. A fonte guarda `render.source_pad_s` (10s)
 antes e depois do corte, então o clipe pode crescer até 10s de cada lado (o fim, só até onde
@@ -439,7 +439,7 @@ O lance baixa o vídeo (yt-dlp, até 1080p, em `work/vod/files`) e passa por ele
 com um relógio virtual que anda 2 minutos por ciclo: o mesmo ciclo da live (picos, juiz,
 transcrição, montagem, marca, crédito do streamer), sem esperar o tempo real. Numa VOD da
 Twitch o chat gravado entra como sinal. Os clipes ficam numa "live" `vod-<canal>`, que o
-supervisor não acompanha, e caem na Revisão. Se o canal já está cadastrado, a VOD usa as
+supervisor não acompanha, e caem em Clipes, para revisar. Se o canal já está cadastrado, a VOD usa as
 opções dele (template, idiomas, duração, "sobre o canal"). Os horários dos clipes contam
 do início da live: importar o mesmo link de novo não repete clipe. Cada candidato custa
 como na live (triagem, juiz, transcrição), e as travas de gasto valem.

@@ -64,7 +64,7 @@ function CutNow({ slug, live }: { slug: string; live: boolean }) {
         <span className={`text-[12px] ${st?.state === "failed" || err ? "text-danger" : "text-fg-subtle"}`}>
           {note}
           {st?.state === "done" && (
-            <a href="#/revisao" className="ml-1 underline">
+            <a href="#/clipes" className="ml-1 underline">
               revisar
             </a>
           )}

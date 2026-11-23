@@ -8,7 +8,6 @@ import { Custos } from "./pages/Custos";
 import { Inicio } from "./pages/Inicio";
 import { Montagem } from "./pages/Montagem";
 import { Publicacao } from "./pages/Publicacao";
-import { Revisao } from "./pages/Revisao";
 import { applyTheme, savedTheme } from "./theme";
 import type { ThemeChoice } from "./theme";
 
@@ -21,7 +20,6 @@ const ICON: Record<string, ReactNode> = {
       <path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5" />
     </>
   ),
-  revisao: <path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" />,
   clipes: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -56,7 +54,6 @@ const ICON: Record<string, ReactNode> = {
 const NAV = [
   { id: "inicio", label: "Início" },
   { id: "ao-vivo", label: "Lives" },
-  { id: "revisao", label: "Revisão" },
   { id: "clipes", label: "Clipes" },
   { id: "montagem", label: "Estilo do vídeo" },
   { id: "publicacao", label: "Canal" },
@@ -65,8 +62,12 @@ const NAV = [
 ] as const;
 type Route = (typeof NAV)[number]["id"];
 
+// enderecos antigos continuam abrindo (a Revisao virou parte de Clipes)
+const ALIAS: Record<string, Route> = { revisao: "clipes" };
+
 function readRoute(): Route {
-  const raw = window.location.hash.replace("#/", "");
+  const hash = window.location.hash.replace("#/", "");
+  const raw = ALIAS[hash] || hash;
   return (NAV.find((n) => n.id === raw)?.id ?? "inicio") as Route;
 }
 
@@ -90,8 +91,6 @@ function Screen({ route }: { route: Route }) {
       return <Clipes />;
     case "montagem":
       return <Montagem />;
-    case "revisao":
-      return <Revisao />;
     case "publicacao":
       return <Publicacao />;
     case "custos":
@@ -172,7 +171,7 @@ export function App() {
                 {n.id === "ao-vivo" && live > 0 && (
                   <span className="ml-auto size-2 rounded-full bg-live" aria-label={`${live} no ar`} />
                 )}
-                {n.id === "revisao" && pending > 0 && (
+                {n.id === "clipes" && pending > 0 && (
                   <span className="ml-auto rounded-full bg-accent px-2 text-[12px] font-bold text-[#141414]">
                     {pending}
                   </span>

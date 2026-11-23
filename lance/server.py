@@ -429,6 +429,27 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(code, json.dumps(req or {}).encode(), "application/json; charset=utf-8")
                 return
 
+            if path == "/api/clips":
+                from urllib.parse import parse_qs, urlparse
+
+                from .dashboard import _clip_row
+
+                q = parse_qs(urlparse(self.path).query)
+                one = lambda k, d=None: (q.get(k) or [d])[0]  # noqa: E731
+                try:
+                    slug = one("slug") or None
+                    rows = db.clips_by(one("tab", "revisar"), slug, one("order", "novos"))
+                    out = {
+                        "clips": [_clip_row(r, db) for r in rows],
+                        "counts": db.clip_counts(slug),
+                    }
+                    code = 200
+                except ValueError as exc:
+                    code, out = 400, {"error": str(exc)}
+                body = json.dumps(out, ensure_ascii=False).encode("utf-8")
+                self._send(code, body, "application/json; charset=utf-8")
+                return
+
             if path == "/api/vods":
                 from .vod import jobs as vod_jobs
 
@@ -565,6 +586,11 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 )
                 return
 
+            if path == "/api/clips/bulk":
+                code, out = self._clips_bulk(body)
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
+                return
+
             if path == "/api/vod":
                 from .vod import start as start_vod
 
@@ -576,16 +602,6 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     code, out = 202, {"ok": True, "job": job}
                 except ValueError as exc:
                     code, out = 400, {"ok": False, "error": str(exc)}
-                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
-                return
-
-            if path == "/api/rebrand":
-                from .edit import rebrand_pending
-
-                try:
-                    code, out = 202, {"ok": True, **rebrand_pending(db, cfg)}
-                except ValueError as exc:
-                    code, out = 409, {"ok": False, "error": str(exc)}
                 self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
                 return
 
@@ -812,6 +828,47 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
             stats = db.feedback_stats()
             body = json.dumps({"ok": ok, **stats}).encode("utf-8")
             self._send(200 if ok else 404, body, "application/json; charset=utf-8")
+
+        def _clips_bulk(self, body: bytes) -> tuple[int, dict[str, Any]]:
+            """Acao em varios clipes de uma vez (tela Clipes, barra de selecionados)."""
+            try:
+                payload = json.loads(body or b"{}")
+                if not isinstance(payload, dict):
+                    raise ValueError("corpo precisa ser um objeto")
+                ids = [int(i) for i in (payload.get("ids") or [])][:500]
+                action = str(payload.get("action") or "")
+                if not ids:
+                    raise ValueError("nenhum clipe escolhido")
+                if action in ("approve", "reject", "pending"):
+                    status = {"approve": "approved", "reject": "rejected", "pending": "pending"}
+                    done = sum(1 for i in ids if db.set_review(i, status[action]))
+                    return 200, {"ok": True, "done": done, "pending": db.pending_review()}
+                if action == "delete":
+                    from .maintenance import delete_clip
+
+                    done, errors = 0, []
+                    for i in ids:
+                        try:
+                            delete_clip(db, i)
+                            done += 1
+                        except ValueError as exc:
+                            errors.append(f"#{i}: {exc}")
+                    return 200, {"ok": True, "done": done, "errors": errors}
+                if action == "style":
+                    from .edit import restyle
+
+                    tpl = payload.get("template") or None
+                    return 202, {"ok": True, **restyle(db, cfg, ids, tpl)}
+                if action == "compile":
+                    from .compilation import build as build_compilation
+
+                    out = build_compilation(db, cfg, "selecao", ids=ids)
+                    tail = f"-{out['theme']}" if out.get("theme") else ""
+                    out["url"] = f"/compilado/{out['slug']}/{out['day']}{tail}.mp4"
+                    return 200, {"ok": True, **out}
+                raise ValueError("acao: approve, reject, pending, delete, style ou compile")
+            except (ValueError, TypeError) as exc:
+                return 400, {"ok": False, "error": str(exc)}
 
         def _stream_opts(self, payload: dict[str, Any]) -> dict[str, str | None]:
             from pipeline.config import Config
