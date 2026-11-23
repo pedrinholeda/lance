@@ -175,6 +175,7 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Guia de gancho no prompt: específico, lacuna de curiosidade, o que está em jogo, convite
       para compartilhar, formato variado; nada genérico (sem custo a mais)
 - [x] Palavrão no áudio vira bipe (ou silêncio), no tempo exato da palavra (`render.audio_censor`)
+- [x] Censura por distorção leve na voz (tremida e abafada), mais discreta que o bipe (`distorcao`)
 - [x] @ como marca d'água translúcida e discreta, opção do template
 - [x] Troca de câmera no meio do clipe: reação vai para a webcam, lance do jogo para zoom no jogo
 - [x] Troca de câmera também em clipe emendado (teaser ou corte de silêncio): os tempos vão para o

@@ -94,3 +94,46 @@ def test_bipe_vem_desligado():
     t = {"segments": [{"words": [{"word": "porra", "start": 2.0, "end": 2.3}]}]}
     assert DEFAULTS["render"]["audio_censor"] == "off"
     assert "aeval" not in _audio_fade({}, 10.0, None, t)  # sem escolher, o audio fica como foi
+
+
+def test_distorcao_so_na_palavra_e_sem_bipe():
+    from pipeline.censor import audio_filter
+
+    filt = audio_filter([(1.0, 1.4), (3.2, 3.5)], "distorcao")
+    assert "vibrato" in filt and "lowpass" in filt and "sin(" not in filt
+    assert filt.count("enable='between(t,1.000,1.400)+between(t,3.200,3.500)'") == 4
+
+
+def test_distorcao_roda_no_ffmpeg(tmp_path):
+    import subprocess
+
+    import pytest
+
+    from pipeline.censor import audio_filter
+    from pipeline.util import find_exe
+
+    try:
+        ffmpeg = find_exe("ffmpeg")
+    except FileNotFoundError:
+        pytest.skip("sem ffmpeg (o job de testes Python do CI nao tem; o selftest tem)")
+    out = tmp_path / "d.wav"
+    filt = audio_filter([(0.5, 1.0)], "distorcao")
+    r = subprocess.run(
+        [
+            ffmpeg,
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=f=220:d=2",
+            "-af",
+            filt,
+            "-y",
+            str(out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode == 0, r.stderr
+    assert out.stat().st_size > 1000
