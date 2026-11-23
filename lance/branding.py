@@ -12,6 +12,8 @@ POSITIONS = {
     "tr": ("W-w-40", "40"),
     "bl": ("40", "H-h-200"),
     "br": ("W-w-40", "H-h-200"),
+    # embaixo no centro: a imagem (e o nome dela) no meio, acima do credito
+    "bc": ("(W-w)/2", "H-h-200"),
 }
 
 
@@ -63,6 +65,28 @@ def _size(branding: dict[str, Any], key: str, default: int) -> int:
 def end_text(branding: dict[str, Any]) -> str:
     """Frase do cartao final: a propria, ou a chamada quando nao ha uma separada."""
     return (branding.get("end_card_text") or "").strip() or (branding.get("cta") or "").strip()
+
+
+PNG_SIGNATURE = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+
+
+def image_size(path: Path) -> tuple[int, int] | None:
+    """Largura e altura de um PNG lendo so o cabecalho (sem abrir a imagem toda)."""
+    import struct
+
+    try:
+        head = path.read_bytes()[:24]
+    except OSError:
+        return None
+    if head[:8] != PNG_SIGNATURE or head[12:16] != b"IHDR":
+        return None
+    w, h = struct.unpack(">II", head[16:24])
+    return (w, h) if w and h else None
+
+
+# nome do canal embaixo da imagem do canto (branding.handle_style = "logo"): centrado
+# na imagem, logo abaixo dela; nos cantos de baixo a imagem sobe para o nome caber
+LOGO_LABEL_GAP = 8
 
 
 def credit_text(url: str | None) -> str:
@@ -151,11 +175,50 @@ def build(
             logo_path = ROOT / logo_path
         if logo_path.exists():
             width = int(branding.get("logo_width", 220))
-            x, y = POSITIONS.get(branding.get("logo_position", "tr"), POSITIONS["tr"])
+            pos = str(branding.get("logo_position", "tr"))
+            x, y = POSITIONS.get(pos, POSITIONS["tr"])
+            opacity = max(0.1, min(1.0, float(branding.get("logo_opacity", 1.0) or 1.0)))
+            size = image_size(logo_path) or (width, width)
+            height = round(width * size[1] / size[0])
+            label = ""
+            if branding.get("handle_style") == "logo":
+                label = (branding.get("end_name") or branding.get("handle") or "").strip()
+            label_size = _size(branding, "logo_label_size", 34)
+            # embaixo no centro fica entre a legenda (300px do fundo) e o credito
+            base = 110 if pos == "bc" else 200
+            if pos == "bc":
+                y = f"H-h-{base}"
+            if label and pos in ("bl", "br", "bc"):
+                # sobe a imagem: o nome vai embaixo dela e nao pode sair da tela
+                y = f"H-h-{base + label_size + LOGO_LABEL_GAP}"
             extra_inputs.append(["-i", str(logo_path)])
-            filters.append(f"[{next_input_index}:v]scale={width}:-1[lg]")
+            fade = f",format=rgba,colorchannelmixer=aa={opacity:.2f}" if opacity < 1 else ""
+            filters.append(f"[{next_input_index}:v]scale={width}:-1{fade}[lg]")
             filters.append(f"[{current}][lg]overlay={x}:{y}:format=auto[lgd]")
             current = "lgd"
+            from pipeline.fonts import font_file
+
+            font = font_file(branding.get("logo_label_font")) or _font(branding)
+            if label and font:
+                # mesma coluna da imagem: x da imagem + metade da sobra
+                if pos == "bc":
+                    lx = "(w-text_w)/2"
+                elif "W" in x:
+                    lx = f"{x.replace('W', 'w').replace('-w-', f'-{width}-')}+({width}-text_w)/2"
+                else:
+                    lx = f"{x}+({width}-text_w)/2"
+                if pos in ("bl", "br", "bc"):
+                    ly = f"h-{base + label_size + LOGO_LABEL_GAP}+{LOGO_LABEL_GAP}"
+                else:
+                    ly = f"{y}+{height + LOGO_LABEL_GAP}"
+                filters.append(
+                    f"[{current}]drawtext=fontfile='{_esc_path(font)}':text='{_esc_text(label)}'"
+                    f":fontsize={label_size}:fontcolor=white@{opacity:.2f}"
+                    f":borderw=2:bordercolor=black@{opacity / 2:.2f}"
+                    # centrado na imagem, mas sem sair da tela quando o nome e mais largo
+                    f":x='max(24,min(w-text_w-24,{lx}))':y={ly}[lgn]"
+                )
+                current = "lgn"
 
     # foto da conta na tela final (redonda), entra junto com a frase do fim
     avatar = branding.get("end_avatar")
@@ -207,7 +270,7 @@ def build(
                 f":borderw=2:bordercolor=black@{alpha / 2:.2f}:x={x}:y={y}[wm]"
             )
             current = "wm"
-        elif handle and handle_y:
+        elif handle and handle_y and branding.get("handle_style") != "logo":
             filters.append(
                 f"[{current}]drawtext={font_arg}:text='{_esc_text(handle)}'"
                 f":fontsize={_size(branding, 'handle_size', 46)}:fontcolor=white:borderw=3:bordercolor=black@0.8"
