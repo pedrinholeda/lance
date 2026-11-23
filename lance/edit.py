@@ -174,6 +174,64 @@ def apply_fixes(transcript: dict[str, Any] | None, fixes: list[list[str]]) -> di
     return {**transcript, "segments": segs, "text": fix(transcript.get("text") or "")}
 
 
+MAX_LINES = 200
+
+
+def _lines(raw: Any) -> list[dict[str, Any]]:
+    """[{"i": linha, "text": texto novo}] validado; texto vazio apaga a linha."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > MAX_LINES:
+        raise ValueError(f"lines precisa ser uma lista de ate {MAX_LINES} linhas")
+    out = []
+    for item in raw:
+        if not isinstance(item, dict) or not isinstance(item.get("i"), int):
+            raise ValueError('cada linha precisa de "i" (numero) e "text"')
+        text = " ".join(str(item.get("text") or "").split())
+        if len(text) > 200:
+            raise ValueError("linha da legenda com mais de 200 caracteres")
+        out.append({"i": int(item["i"]), "text": text})
+    return out
+
+
+def apply_lines(
+    transcript: dict[str, Any] | None, lines: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    """Troca o texto de linhas inteiras da legenda (ou apaga, com texto vazio).
+
+    Com o mesmo numero de palavras, cada uma fica no tempo dela; com outro numero, o tempo
+    da linha e dividido igual entre as palavras novas, e o karaoke segue a linha.
+    """
+    if not transcript or not lines:
+        return transcript
+    new = {item["i"]: item["text"] for item in lines}
+    segs = []
+    for i, seg in enumerate(transcript.get("segments") or []):
+        if i not in new:
+            segs.append(seg)
+            continue
+        text = new[i]
+        if not text:
+            continue  # linha apagada
+        words_new = text.split()
+        old = seg.get("words") or []
+        if len(old) == len(words_new):
+            words = [{**w, "word": nw} for w, nw in zip(old, words_new, strict=True)]
+        else:
+            start, end = float(seg["start"]), float(seg["end"])
+            step = max(0.05, (end - start) / len(words_new))
+            words = [
+                {
+                    "word": nw,
+                    "start": round(start + k * step, 3),
+                    "end": round(start + (k + 1) * step, 3),
+                }
+                for k, nw in enumerate(words_new)
+            ]
+        segs.append({**seg, "text": text, "words": words})
+    return {**transcript, "segments": segs, "text": " ".join(s.get("text") or "" for s in segs)}
+
+
 def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
     """Junta o estado salvo do clipe com o que o usuario pediu. Valida tudo antes do render.
 
@@ -193,6 +251,7 @@ def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
         "end_text",
         "show_end",
         "fixes",
+        "lines",
         "cut_start",
         "cut_end",
         "layout",
@@ -210,6 +269,7 @@ def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
         "end_text": brand.get("end_card_text") or "",
         "show_end": bool(brand.get("end_card", True)),
         "fixes": _fixes(changes.get("fixes", [])),
+        "lines": _lines(changes.get("lines")),
         "cut": _cut(state, changes.get("cut_start", 0), changes.get("cut_end", 0)),
         "layout": _layout(state, changes.get("layout")),
     }
@@ -293,7 +353,7 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
         "end_card": plan["show_end"],
     }
 
-    transcript = apply_fixes(state.get("transcript"), plan["fixes"])
+    transcript = apply_lines(apply_fixes(state.get("transcript"), plan["fixes"]), plan["lines"])
     # a transcricao e os tempos guardados contam a partir do corte original
     cut0, cut1 = plan["cut"]
     delta = cut_info(state)["offset"] - cut0

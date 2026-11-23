@@ -21,6 +21,7 @@ def test_sem_mudanca_mantem_o_que_saiu():
         "end_text": "",
         "show_end": True,
         "fixes": [],
+        "lines": [],
         "cut": [0.0, 20.0],
         "layout": "game",
     }
@@ -300,3 +301,55 @@ def test_marca_nova_em_clipe_antigo(tmp_path, monkeypatch, db, stream_id):
         edit.plan_edit(json.loads((tmp_path / "c.json").read_text())["edit"], {})["hook"]
         == (STATE["hook"])
     )  # gancho e corte ficam
+
+
+TRANS = {
+    "segments": [
+        {
+            "start": 1.0,
+            "end": 2.0,
+            "text": "ele ta vivo",
+            "words": [
+                {"word": "ele", "start": 1.0, "end": 1.3},
+                {"word": "ta", "start": 1.3, "end": 1.6},
+                {"word": "vivo", "start": 1.6, "end": 2.0},
+            ],
+        },
+        {
+            "start": 3.0,
+            "end": 4.0,
+            "text": "barulho de fundo",
+            "words": [
+                {"word": "barulho", "start": 3.0, "end": 3.5},
+                {"word": "de", "start": 3.5, "end": 3.7},
+                {"word": "fundo", "start": 3.7, "end": 4.0},
+            ],
+        },
+    ]
+}
+
+
+def test_trocar_linha_com_as_mesmas_palavras_mantem_o_tempo():
+    out = edit.apply_lines(TRANS, [{"i": 0, "text": "ELE TÁ VIVO"}])
+    seg = out["segments"][0]
+    assert seg["text"] == "ELE TÁ VIVO"
+    assert [(w["word"], w["start"]) for w in seg["words"]] == [
+        ("ELE", 1.0),
+        ("TÁ", 1.3),
+        ("VIVO", 1.6),
+    ]
+
+
+def test_linha_com_outro_numero_de_palavras_divide_o_tempo_e_vazia_apaga():
+    out = edit.apply_lines(TRANS, [{"i": 0, "text": "o CJ está vivo demais"}, {"i": 1, "text": ""}])
+    assert len(out["segments"]) == 1  # a linha de fundo saiu
+    words = out["segments"][0]["words"]
+    assert len(words) == 5 and words[0]["start"] == 1.0 and abs(words[-1]["end"] - 2.0) < 0.01
+    assert "barulho" not in out["text"]
+
+
+def test_linhas_invalidas_sao_recusadas():
+    with pytest.raises(ValueError):
+        edit.plan_edit({**STATE, "render": {}}, {"lines": [{"text": "sem indice"}]})
+    with pytest.raises(ValueError):
+        edit.plan_edit({**STATE, "render": {}}, {"lines": [{"i": 0, "text": "x" * 201}]})

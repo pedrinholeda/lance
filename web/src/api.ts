@@ -52,6 +52,7 @@ export type Clip = {
   editable: boolean;
   edit_layout?: string;
   has_face?: boolean;
+  captions?: { i: number; text: string; start: number }[];
   cut?: {
     start_delta: number;
     end_delta: number;

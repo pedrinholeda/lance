@@ -243,6 +243,8 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
   const [dStart, setDStart] = useState(0);
   const [dEnd, setDEnd] = useState(0);
   const [layout, setLayout] = useState(clip.edit_layout || clip.layout);
+  // linhas da legenda que a pessoa mudou: indice -> texto novo ("" apaga a linha)
+  const [lines, setLines] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   useEffect(() => {
@@ -251,6 +253,7 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
     setDStart(0);
     setDEnd(0);
     setLayout(clip.edit_layout || clip.layout);
+    setLines({});
     setMsg("");
   }, [clip.id, clip.hook, clip.cta, clip.edit_layout, clip.layout]);
 
@@ -260,6 +263,7 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
     cta !== (clip.cta || "") ||
     dStart !== 0 ||
     dEnd !== 0 ||
+    Object.keys(lines).length > 0 ||
     layout !== (clip.edit_layout || clip.layout);
 
   // passo de 0,5s, sem sair da margem guardada na fonte e com clipe de pelo menos 5s
@@ -291,12 +295,15 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
     if (dStart) body.cut_start = dStart;
     if (dEnd) body.cut_end = dEnd;
     if (layout !== (clip.edit_layout || clip.layout)) body.layout = layout;
+    const edited = Object.entries(lines).map(([i, text]) => ({ i: Number(i), text }));
+    if (edited.length) body.lines = edited;
     const r = await postJson(`/api/clip/${clip.id}/edit`, body);
     setBusy(false);
     setMsg(r.ok ? "pronto" : r.error || "falhou");
     if (r.ok) {
       setDStart(0);
       setDEnd(0);
+      setLines({});
       onSaved();
     }
   }
@@ -347,6 +354,48 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
       )}
 
       <CameraPicker clip={clip} onSaved={onSaved} />
+
+      {!!clip.captions?.length && (
+        <div>
+          <span className="flex justify-between text-[12px] text-fg-muted">
+            Legenda
+            <span className="text-fg-subtle">mude o texto de uma linha; apagar tudo tira a linha</span>
+          </span>
+          <ul className="mt-1 max-h-72 space-y-1.5 overflow-y-auto pr-1">
+            {clip.captions.map((c) => {
+              const value = c.i in lines ? lines[c.i] : c.text;
+              const gone = c.i in lines && !lines[c.i].trim();
+              return (
+                <li key={c.i} className="flex items-center gap-2">
+                  <span className="w-10 shrink-0 text-right text-[12px] tabular-nums text-fg-subtle">
+                    {Math.floor(c.start / 60)}:{String(Math.floor(c.start % 60)).padStart(2, "0")}
+                  </span>
+                  <input
+                    value={value}
+                    aria-label={`linha ${c.i + 1} da legenda`}
+                    onChange={(e) => {
+                      const next = { ...lines };
+                      if (e.target.value === c.text) delete next[c.i];
+                      else next[c.i] = e.target.value;
+                      setLines(next);
+                    }}
+                    placeholder="(linha apagada)"
+                    className={`min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-1.5 ${gone ? "line-through opacity-60" : ""} ${c.i in lines ? "border-accent" : ""}`}
+                  />
+                  <button
+                    onClick={() => setLines({ ...lines, [c.i]: "" })}
+                    aria-label={`apagar a linha ${c.i + 1}`}
+                    title="apagar a linha"
+                    className="shrink-0 rounded-lg px-2 py-1.5 text-fg-subtle hover:bg-muted hover:text-danger"
+                  >
+                    ✕
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {cut && (
         <div>
