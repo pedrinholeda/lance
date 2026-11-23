@@ -181,6 +181,8 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
       Clipes, Publicação, Custos, Montagem do corte
 - [x] Docker com estágio Node para o build; imagem final só Python (o CI monta a imagem)
 - [ ] Remover o painel antigo quando o novo fizer tudo o que ele faz
+- [ ] Painel no celular: `iniciar --host` para abrir na rede de casa com senha, telas que
+      cabem numa tela estreita (Revisão primeiro) e um guia para acessar de fora com Tailscale
 
 ## Fase 7 — render: montagem do corte
 
