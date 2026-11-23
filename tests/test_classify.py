@@ -167,3 +167,15 @@ def test_nota_por_parte_validada():
     assert out["parts"] == {"gancho": 9.0, "momento": 7.5, "visual": 10.0}
     assert normalize_verdict({"score": 8})["parts"] == {}
     assert normalize_verdict({"score": 8, "parts": "lixo"})["parts"] == {}
+
+
+def test_exemplos_de_gancho_cabem_no_limite():
+    # os exemplos do prompt viram modelo: se passarem de 32 caracteres, o modelo copia
+    import re
+
+    from lance.classify import SYSTEM
+
+    guia = SYSTEM.split("Como escrever o gancho")[1].split("Voce tambem escolhe")[0]
+    exemplos = re.findall(r'"([A-Z0-9][^"]+)"', guia)
+    assert len(exemplos) >= 6
+    assert all(len(e) <= 32 for e in exemplos), [e for e in exemplos if len(e) > 32]

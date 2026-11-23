@@ -26,6 +26,19 @@ Regras do corte:
 - duracao alvo 20-45s; prefira 25-35s
 - o gancho (hook) precisa ser legivel em 2s sem som
 
+Como escrever o gancho (o texto que segura o dedo no feed):
+- seja ESPECIFICO do momento: diga o que tem de absurdo nele, com o nome do streamer ou do
+  personagem quando ajudar ("ACHOU UM T-REX DE 4 PATAS")
+- abra uma lacuna: mostre a situacao e esconda o desfecho, para a pessoa ficar ate o fim
+  ("ELE ROUBOU O LANCHE DO NPC E...", "ERA SO PEGAR O CARRO")
+- diga o que esta em jogo quando houver ("1 VIDA E O BOSS COM 1% DE HP")
+- convite para compartilhar funciona quando o momento e muito identificavel
+  ("MANDA PRA QUEM FAZ ISSO NO GTA", "TODO MUNDO TEM UM AMIGO ASSIM")
+- pergunta curta e boa quando o momento e bizarro ("COMO ISSO E POSSIVEL??")
+- varie o formato de um clipe para outro: nao repita sempre pergunta, nem sempre "e..."
+- NUNCA generico ("VOCE NAO VAI ACREDITAR", "OLHA ISSO", "INCRIVEL") e nunca prometa algo
+  que o clipe nao entrega
+
 Voce tambem escolhe o enquadramento vertical:
 - "face": zoom na facecam. Use quando a REACAO do streamer e o conteudo (cara de choque,
   raiva, riso). O jogo vira contexto, nao importa.

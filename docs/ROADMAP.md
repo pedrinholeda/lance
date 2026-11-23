@@ -169,6 +169,8 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Identidade por conta: foto, nome e @ na tela final dos clipes, editáveis no painel
 - [x] Textos na Montagem: fonte (4 livres junto com o lance), posição e cor do gancho, estilo e
       cores da legenda, tamanho da chamada e do @
+- [x] Guia de gancho no prompt: específico, lacuna de curiosidade, o que está em jogo, convite
+      para compartilhar, formato variado; nada genérico (sem custo a mais)
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [x] Docker com estágio Node para o build; imagem final só Python (o CI monta a imagem)
