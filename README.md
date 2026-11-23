@@ -120,8 +120,8 @@ janela. Pelo terminal é o mesmo comando:
 python lance.py iniciar             # painel + supervisor; abre http://127.0.0.1:8787/app/
 ```
 
-O painel novo precisa ser compilado uma vez (`cd web && npm ci && npm run build`); sem
-isso, abre o painel atual. Os comandos de sempre continuam valendo:
+O painel precisa ser compilado uma vez (`cd web && npm ci && npm run build`). Os comandos
+de sempre continuam valendo:
 
 ```bash
 python lance.py add --url https://www.twitch.tv/canal1

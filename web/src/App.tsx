@@ -92,10 +92,7 @@ export function App() {
         </ul>
         <div className="mt-auto hidden border-t border-line px-4 py-3 text-[12px] text-fg-subtle md:block">
           <span className={`mr-1 inline-block size-1.5 rounded-full ${realtime ? "bg-live" : "bg-warn"}`} />
-          {state.isError ? "servidor fora" : `${live} no ar · ${realtime ? "tempo real" : "reconectando"}`} ·{" "}
-          <a href="/" className="underline underline-offset-2">
-            painel atual
-          </a>
+          {state.isError ? "servidor fora" : `${live} no ar · ${realtime ? "tempo real" : "reconectando"}`}
         </div>
       </nav>
       <main className="min-w-0 flex-1 overflow-y-auto">

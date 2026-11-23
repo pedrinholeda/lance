@@ -579,8 +579,7 @@ def cmd_iniciar(cfg: Config, args: argparse.Namespace) -> int:
     db = db_for(cfg)
     built = (WEB_DIST / "index.html").exists()
     if not built:
-        print("painel novo nao compilado: abrindo o painel atual.")
-        print("  para o novo: cd web && npm ci && npm run build")
+        print("painel nao compilado: rode uma vez  cd web && npm ci && npm run build")
     panel = threading.Thread(
         target=serve,
         kwargs={
@@ -588,7 +587,7 @@ def cmd_iniciar(cfg: Config, args: argparse.Namespace) -> int:
             "db": db,
             "port": args.port,
             "open_browser": not args.no_browser,
-            "open_path": "/app/" if built else "/",
+            "open_path": "/app/",
             "host": args.host,
             "auth": auth,
             "cookie_secure": args.secure_cookie,

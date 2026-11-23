@@ -1,4 +1,6 @@
-import { useLanceState } from "../api";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { postJson, useLanceState } from "../api";
 import type { Parts } from "../api";
 import { Compilado } from "../Compilado";
 import { Card, Empty, Page, Score } from "../ui";
@@ -19,6 +21,26 @@ function PartsRow({ parts }: { parts: Parts }) {
           </span>
         );
       })}
+    </div>
+  );
+}
+
+// apagar um clipe que nao ficou bom: tira o video, a fonte e o registro
+function DeleteClip({ id }: { id: number }) {
+  const qc = useQueryClient();
+  const [err, setErr] = useState("");
+  async function remove() {
+    if (!window.confirm(`Apagar o clipe #${id} e os arquivos dele? Não dá para desfazer.`)) return;
+    const r = await postJson(`/api/clip/${id}/delete`, {});
+    if (!r.ok) return setErr(r.error || "não deu para apagar");
+    await qc.invalidateQueries({ queryKey: ["state"] });
+  }
+  return (
+    <div className="pt-1">
+      <button onClick={remove} className="text-[12px] text-fg-subtle hover:text-danger">
+        apagar
+      </button>
+      {err && <span className="ml-2 text-[12px] text-danger">{err}</span>}
     </div>
   );
 }
@@ -60,6 +82,7 @@ export function Clipes() {
                 <p className="font-semibold leading-snug">{c.title || "—"}</p>
                 {c.hook && <p className="text-[12px] font-semibold text-accent-text">{c.hook}</p>}
                 <PartsRow parts={c.parts} />
+                <DeleteClip id={c.id} />
               </div>
             </article>
           ))}

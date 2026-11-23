@@ -1,9 +1,51 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { postJson, useConfig } from "../api";
+import { postData, postJson, useConfig } from "../api";
 import { Control, CORNERS, get, nest, same } from "../fields";
 import type { Field } from "../fields";
 import { Card, Empty, Page } from "../ui";
+
+// limpar agora: simular mostra o que sairia; limpar aplica a retencao de verdade
+function PurgeNow() {
+  const [out, setOut] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function run(dry: boolean) {
+    if (!dry && !window.confirm("Apagar agora o que passou do prazo? Não dá para desfazer.")) return;
+    setBusy(true);
+    const r = await postData<Purge>("/api/purge", { dry_run: dry });
+    setBusy(false);
+    const j = r.data;
+    if (!j || (j as { error?: string }).error) return setOut(`erro: ${r.error || (j as { error?: string })?.error || "falhou"}`);
+    if (j.skipped) return setOut("a limpeza automática está desligada: ligue acima para limpar");
+    const mb = ((j.bytes_freed || 0) / 1e6).toFixed(1).replace(".", ",");
+    setOut(
+      `${dry ? "sairia" : "saiu"}: ${j.clips_removed || 0} clipes · ${j.orphans_removed || 0} órfãos · ${j.log_rows || 0} linhas de log · ${mb} MB`,
+    );
+  }
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+      <button onClick={() => run(true)} disabled={busy} className="rounded-lg border border-line px-3 py-1.5 disabled:opacity-50">
+        Simular
+      </button>
+      <button
+        onClick={() => run(false)}
+        disabled={busy}
+        className="rounded-lg border border-line px-3 py-1.5 text-danger disabled:opacity-50"
+      >
+        Limpar agora
+      </button>
+      <span className="text-[12px] text-fg-subtle">{out || "usa os prazos acima"}</span>
+    </div>
+  );
+}
+
+type Purge = {
+  skipped?: boolean;
+  clips_removed?: number;
+  orphans_removed?: number;
+  log_rows?: number;
+  bytes_freed?: number;
+};
 
 type Section = { id: string; title: string; hint?: string; fields: Field[] };
 
@@ -73,7 +115,7 @@ const SECTIONS: Section[] = [
   {
     id: "marca",
     title: "Marca",
-    hint: "Templates por live e a prévia ficam no painel atual por enquanto.",
+    hint: "Templates, prévia e o estilo de cada live ficam na Montagem.",
     fields: [
       { p: "branding.handle", l: "@ do canal", t: "text", ph: "@seucanal" },
       { p: "branding.cta", l: "Chamada", t: "text", ph: "SEGUE PRA MAIS" },
@@ -227,6 +269,7 @@ export function Configuracoes() {
                     ))}
                   </div>
                   {s.hint && <p className="mt-4 text-[12px] text-fg-subtle">{s.hint}</p>}
+                  {s.id === "limpeza" && <PurgeNow />}
                 </Card>
               </div>
             ))}

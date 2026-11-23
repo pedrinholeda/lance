@@ -78,6 +78,7 @@ export type State = {
   streams: Stream[];
   clips: Clip[];
   review_queue?: Clip[];
+  logs?: { time: string; slug: string | null; level: string; msg: string }[];
   feedback: { good: number; bad: number; rated: number; precision: number | null };
   review_pending: number;
   cost: { hoje: { usd?: number }; brl: number };

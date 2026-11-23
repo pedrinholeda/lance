@@ -52,7 +52,8 @@ servidor, ou apontar a limpeza de arquivos órfãos para qualquer pasta do disco
 
 Números fora da faixa e opções desconhecidas são corrigidos ao salvar (o número vai para o
 limite mais próximo). A tela Configurações do painel novo (`/app/#/configuracoes`) manda só
-os campos que mudaram; templates por live e a prévia continuam no painel atual.
+os campos que mudaram; templates e a prévia ficam na Montagem, e as opções de cada live
+no Ao vivo (editar).
 
 ### O que vale sem reiniciar
 
