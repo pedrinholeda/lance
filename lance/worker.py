@@ -1038,9 +1038,6 @@ class StreamWorker(threading.Thread):
             ctx["note"] = self.note
         return ctx
 
-    def _row_template(self) -> str | None:
-        return self._row_options().get("template")
-
     def _row_options(self) -> dict[str, str | None]:
         """Template e idiomas da live, como estao no banco agora (o painel pode trocar)."""
         try:

@@ -19,7 +19,6 @@ from pipeline.util import ROOT, log
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 # a autorizacao pede tambem leitura: as views dos clipes voltam para a nota (lance/views.py)
 SCOPES_AUTH = [*SCOPES, "https://www.googleapis.com/auth/youtube.readonly"]
-CLIENT_SECRET = ROOT / "client_secret.json"
 TOKEN_PATH = ROOT / "work" / "youtube_token.json"
 # varias contas: a "principal" fica no arquivo de sempre; as outras, uma por arquivo aqui
 TOKEN_DIR = ROOT / "work" / "youtube"

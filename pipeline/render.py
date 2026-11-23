@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 import re
 from pathlib import Path
 from typing import Any
@@ -711,11 +710,6 @@ def teaser_window(
     return round(start, 3), round(start + length, 3)
 
 
-def _with_teaser(filt: str, teaser: tuple[float, float]) -> str:
-    """Teaser + clipe inteiro, emendados (caso particular de _with_segments)."""
-    return _with_segments(filt, [teaser, (0.0, None)])
-
-
 def _trim(kind: str, a: float, b: float | None) -> str:
     end = f":end={b:.3f}" if b is not None else ""
     pts = "setpts" if kind == "v" else "asetpts"
@@ -751,31 +745,6 @@ def _audio_segments(pieces: list[tuple[float, float | None]], audio_filter: str)
         out += f"[ta{i}]{_trim('a', a, b)}[tap{i}];"
     out += "".join(f"[tap{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[tacat];"
     return out + f"[tacat]{audio_filter}[aout]"
-
-
-def _shift_transcript(transcript: dict[str, Any] | None, delta: float) -> dict[str, Any] | None:
-    """Fala atrasada pelo teaser: a legenda do clipe comeca depois do climax."""
-    if not transcript or not delta:
-        return transcript
-    segs = []
-    for seg in transcript.get("segments") or []:
-        words = [
-            {
-                **w,
-                "start": float(w.get("start") or 0) + delta,
-                "end": float(w.get("end") or 0) + delta,
-            }
-            for w in seg.get("words") or []
-        ]
-        segs.append(
-            {
-                **seg,
-                "start": float(seg["start"]) + delta,
-                "end": float(seg["end"]) + delta,
-                "words": words,
-            }
-        )
-    return {**transcript, "segments": segs}
 
 
 def _has_audio(source: Path) -> bool:
@@ -1043,14 +1012,3 @@ def probe_size(path: Path) -> tuple[int, int] | None:
         return int(w), int(h)
     except Exception:
         return None
-
-
-def estimate_bitrate_mbps(cfg: dict[str, Any]) -> float:
-    w = int(cfg["width"])
-    h = int(cfg["height"])
-    crf = float(cfg.get("crf", 20))
-    return round((w * h * float(cfg.get("fps", 30))) / 1e7 * (22 - crf) / 6, 2)
-
-
-def _unused_guard(x: float) -> float:  # pragma: no cover
-    return math.ceil(x)

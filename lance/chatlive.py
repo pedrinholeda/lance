@@ -22,7 +22,6 @@ class LiveChat(threading.Thread):
         self.buckets: dict[int, list[int]] = {}
         self.max_age_s = max_age_s
         self.total = 0
-        self.alive = False
 
     def run(self) -> None:
         try:
@@ -35,7 +34,6 @@ class LiveChat(threading.Thread):
         while not self.stop.is_set():
             try:
                 chat = ChatDownloader().get_chat(self.url, message_groups=["messages"])
-                self.alive = True
                 backoff = 5
                 for msg in chat:
                     if self.stop.is_set():
@@ -49,7 +47,6 @@ class LiveChat(threading.Thread):
                     self.total += 1
                     self._prune(ts)
             except Exception as exc:
-                self.alive = False
                 log(f"[chat] reconectando ({exc.__class__.__name__}) em {backoff}s")
                 self.stop.wait(backoff)
                 backoff = min(60, backoff * 2)
