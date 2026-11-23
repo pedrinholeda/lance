@@ -270,3 +270,24 @@ export async function postData<T>(url: string, body: unknown): Promise<{ ok: boo
 
 export type FaceChoice = { i: number; x: number; y: number; w: number; h: number; match: number | null; current: boolean };
 export type ClipFaces = { image: string; width: number; height: number; faces: FaceChoice[]; refs: number };
+
+export type VodJob = {
+  id: string;
+  url: string;
+  status: string;
+  progress: number;
+  clips: number;
+  error: string | null;
+  title?: string;
+  channel?: string;
+  duration?: number;
+  chat?: boolean;
+};
+
+export function useVods() {
+  return useQuery({
+    queryKey: ["vods"],
+    queryFn: () => getJson<{ vods: VodJob[] }>("/api/vods"),
+    refetchInterval: 3000,
+  });
+}

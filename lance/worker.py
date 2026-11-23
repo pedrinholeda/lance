@@ -412,9 +412,15 @@ def process_cycle(
     clip_length: str | None = None,
     context: dict[str, str] | None = None,
     source_url: str | None = None,
+    now: float | None = None,
 ) -> list[dict[str, Any]]:
     """Um ciclo de uma live. `scan` guarda entre ciclos ate onde ja foi varrido
-    ({"until": tempo de parede}); sem ele, cada ciclo olha so a faixa de um ciclo."""
+    ({"until": tempo de parede}); sem ele, cada ciclo olha so a faixa de um ciclo.
+
+    now: relogio do ciclo. Na live e o de agora; numa VOD (lance/vod.py) e um relogio
+    virtual que anda pelo arquivo, entao o ciclo varre o video mais rapido que o real.
+    """
+    clock = time.time() if now is None else float(now)
     live_cfg = cfg["live"]
     moments_cfg = dict(cfg["moments"])
     from .templates import resolve as resolve_template
@@ -452,7 +458,7 @@ def process_cycle(
     span = catchup_span(
         float(live_cfg["window_s"]),
         scanned_until,
-        time.time(),
+        clock,
         ctx_pre,
         ctx_post,
         max_catchup,
@@ -460,7 +466,7 @@ def process_cycle(
     )
     if manual and manual_at is not None:
         # corte num instante do passado: a janela vai ate ele, dentro do que o buffer guarda
-        back = time.time() - float(manual_at) + ctx_pre + ctx_post + 4
+        back = clock - float(manual_at) + ctx_pre + ctx_post + 4
         span = max(span, min(back, ring.buffer_seconds()))
     work_dir.mkdir(parents=True, exist_ok=True)
     # nome por processo: duas instancias no mesmo work_dir nao podem se atropelar
@@ -474,7 +480,7 @@ def process_cycle(
     dur = probe_duration(window)
     if dur < 10:
         return []
-    win_start_wall = time.time() - dur
+    win_start_wall = clock - dur
 
     if face is None and face_cache is not None:
         try:

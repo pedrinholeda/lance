@@ -599,6 +599,18 @@ def cmd_iniciar(cfg: Config, args: argparse.Namespace) -> int:
     return run(cfg, db, wait=True)
 
 
+def cmd_vod(cfg: Config, args: argparse.Namespace) -> int:
+    """Corta uma live que ja passou (VOD da Twitch/Kick) ou um video do YouTube."""
+    from lance.vod import run_import
+
+    job = run_import(cfg, db_for(cfg), args.url)
+    if job.get("status") != "pronto":
+        print(f"falhou: {job.get('error')}")
+        return 1
+    print(f"{job['slug']}: {job['clips']} clipe(s) de {job['duration'] / 60:.0f} min")
+    return 0
+
+
 def cmd_compilado(cfg: Config, args: argparse.Namespace) -> int:
     """Compilado "melhores da live" com os clipes do dia."""
     from lance.compilation import build
@@ -914,6 +926,9 @@ def main(argv: list[str] | None = None) -> int:
     p_ini.add_argument("--secure-cookie", action="store_true", help="use atras de HTTPS")
     p_ini.add_argument("--no-browser", action="store_true")
 
+    p_vod = sub.add_parser("vod", help="corta uma live que ja passou ou um video do YouTube")
+    p_vod.add_argument("url", help="link da VOD (Twitch, Kick) ou do video (YouTube)")
+
     p_comp = sub.add_parser("compilado", help="junta os melhores clipes do dia de uma live")
     p_comp.add_argument("--live", required=True)
     p_comp.add_argument("--dia", default=None, help="AAAA-MM-DD (padrao: hoje)")
@@ -983,6 +998,7 @@ def main(argv: list[str] | None = None) -> int:
         "facecam": cmd_facecam,
         "serve": cmd_serve,
         "iniciar": cmd_iniciar,
+        "vod": cmd_vod,
         "compilado": cmd_compilado,
         "calibrar": cmd_calibrar,
         "passwd": cmd_passwd,

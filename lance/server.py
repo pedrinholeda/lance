@@ -429,6 +429,13 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(code, json.dumps(req or {}).encode(), "application/json; charset=utf-8")
                 return
 
+            if path == "/api/vods":
+                from .vod import jobs as vod_jobs
+
+                body = json.dumps({"vods": vod_jobs(cfg.work_dir)[:20]}, ensure_ascii=False)
+                self._send(200, body.encode("utf-8"), "application/json; charset=utf-8")
+                return
+
             if path == "/api/candidates":
                 from urllib.parse import parse_qs, urlparse
 
@@ -550,6 +557,18 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     json.dumps(out).encode(),
                     "application/json; charset=utf-8",
                 )
+                return
+
+            if path == "/api/vod":
+                from .vod import start as start_vod
+
+                try:
+                    payload = json.loads(body or b"{}")
+                    job = start_vod(cfg, lambda: db, str(payload.get("url") or ""))
+                    code, out = 202, {"ok": True, "job": job}
+                except ValueError as exc:
+                    code, out = 400, {"ok": False, "error": str(exc)}
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
                 return
 
             if path == "/api/compilation":

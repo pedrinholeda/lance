@@ -146,6 +146,7 @@ trocar o gancho e a chamada depois.
 | `run [--only live] [--minutes N] [--esperar]` | roda o supervisor (`--esperar`: sem live, espera uma entrar pelo painel) |
 | `serve [--host 0.0.0.0]` | painel web |
 | `clips` | lista o que saiu |
+| `vod LINK` | corta uma live que já passou (VOD da Twitch/Kick) ou um vídeo do YouTube, mais rápido que o tempo real; também no painel, em Clipes |
 | `compilado --live X [--dia AAAA-MM-DD] [--top 5] [--tema bug] [--dias 7]` | junta os melhores clipes do dia num vídeo só; `--tema` só um tipo (bug, acidente, susto, raiva, risada, jogada), `--dias` mais dias para trás, `--live todas` todas as lives |
 | `editar ID [--gancho T] [--chamada T] [--sem-chamada]` | troca as frases e refaz o clipe |
 | `publish --clip ID` · `queue [--drain]` | publica e mostra a fila do YouTube |

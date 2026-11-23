@@ -3,6 +3,7 @@ import { useState } from "react";
 import { postJson, useLanceState } from "../api";
 import type { Parts } from "../api";
 import { Compilado } from "../Compilado";
+import { ImportVod } from "../ImportVod";
 import { Card, Empty, Page, Score } from "../ui";
 
 const PARTS: (keyof Parts)[] = ["gancho", "momento", "visual", "energia", "ritmo"];
@@ -55,6 +56,9 @@ export function Clipes() {
 
   return (
     <Page title="Clipes" sub={sub}>
+      <Card title="Cortar live antiga ou vídeo">
+        <ImportVod />
+      </Card>
       <Card title="Melhores da live">
         <Compilado slugs={[...new Set(clips.map((c) => c.slug).filter(Boolean) as string[])]} />
       </Card>
