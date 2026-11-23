@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.21.0](https://github.com/pedrinholeda/lance/compare/v0.20.0...v0.21.0) (2026-11-23)
+
+
+### Novidades
+
+* **painel:** Clipes com a revisao junto, abas e acoes em lote ([12d16ec](https://github.com/pedrinholeda/lance/commit/12d16ec57e057cdd92c2b27629c9744192bd1e62))
+* **painel:** tela Inicio com o resumo do dia e atalhos ([d7f090e](https://github.com/pedrinholeda/lance/commit/d7f090e19376452d5cb7ba59b9c99cfe46535a85))
+* **painel:** tela Lives com cartoes por canal e atividade recolhivel ([0f4009e](https://github.com/pedrinholeda/lance/commit/0f4009e24f7ac4683755d4082adb687f3693ab7c))
+* **painel:** tema claro e escuro, cores da versao clean e menu com icones ([ca92293](https://github.com/pedrinholeda/lance/commit/ca92293ed81da66dccd6861421dad0955d3d90be))
+
 ## [0.20.0](https://github.com/pedrinholeda/lance/compare/v0.19.0...v0.20.0) (2026-11-23)
 
 
