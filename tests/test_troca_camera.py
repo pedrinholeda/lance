@@ -57,3 +57,28 @@ def test_filtro_com_rotulos_separados_e_enable():
     )
     # sem trocas ou sem webcam, a cadeia fica como estava
     assert _switch_chain(base, CFG, None, [(1, 2, "face")]) == base
+
+
+def test_clipe_emendado_leva_as_trocas_para_o_tempo_final():
+    from pipeline.render import switches_on_pieces
+
+    # teaser 19,2-21,7 na frente: o clipe inteiro anda 2,5s
+    out = switches_on_pieces(
+        [(4.0, 6.0, "face"), (19.0, 22.0, "zoom")], [(19.2, 21.7), (0.0, 30.0)], 30.0
+    )
+    assert (6.5, 8.5, "face") in out
+    assert (0.0, 2.5, "zoom") in out  # o teaser repete o lance, e a troca vem junto
+    assert (21.5, 24.5, "zoom") in out
+    # silencio cortado entre 5 e 7: a troca 4-8 vira 4-5 e 5-6
+    out = switches_on_pieces([(4.0, 8.0, "face")], [(0.0, 5.0), (7.0, 30.0)], 30.0)
+    assert out == [(4.0, 5.0, "face"), (5.0, 6.0, "face")]
+
+
+def test_emendado_com_troca_monta_um_filtro_so():
+    from pipeline.render import _with_segments, switches_on_pieces
+
+    base = "[0:v]scale=1080:1920[v0]"
+    timed = switches_on_pieces([(4.0, 6.0, "face")], [(19.2, 21.7), (0.0, 30.0)], 30.0)
+    filt = _with_segments(_switch_chain(base, CFG, FACE, timed), [(19.2, 21.7), (0.0, 30.0)])
+    assert "[0:v]" in filt.split(";")[0] and filt.count("[0:v]") == 1
+    assert "between(t,6.50,8.50)" in filt

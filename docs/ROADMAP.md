@@ -176,6 +176,8 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Palavrão no áudio vira bipe (ou silêncio), no tempo exato da palavra (`render.audio_censor`)
 - [x] @ como marca d'água translúcida e discreta, opção do template
 - [x] Troca de câmera no meio do clipe: reação vai para a webcam, lance do jogo para zoom no jogo
+- [x] Troca de câmera também em clipe emendado (teaser ou corte de silêncio): os tempos vão para o
+      vídeo final, e o teaser repete a troca do lance
 - [x] Fala embolada vira legenda cômica (árabe ou ???, alternando), sem custo a mais
 - [x] Compilado temático: o juiz marca o tema de cada clipe (bug, acidente, susto, raiva, risada,
       jogada) e o compilado junta um tema, de vários dias e de todas as lives
