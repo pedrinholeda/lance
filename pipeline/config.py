@@ -201,6 +201,11 @@ DEFAULTS: dict[str, Any] = {
         "accent": "0xFFD400",
         "handle_offset": 210,
         "cta_offset": 150,
+        # credito do streamer embaixo no centro (twitch.tv/canal, kick.com/canal), do link
+        # da live; desligado por padrao, liga na Montagem
+        "credit": False,
+        "credit_size": 34,
+        "credit_offset": 70,
         # ultimos segundos: video escurece e a chamada aparece grande no meio
         "end_card": True,
         "end_card_s": 1.8,

@@ -411,6 +411,7 @@ def process_cycle(
     caption_lang: str | None = None,
     clip_length: str | None = None,
     context: dict[str, str] | None = None,
+    source_url: str | None = None,
 ) -> list[dict[str, Any]]:
     """Um ciclo de uma live. `scan` guarda entre ciclos ate onde ja foi varrido
     ({"until": tempo de parede}); sem ele, cada ciclo olha so a faixa de um ciclo."""
@@ -423,6 +424,10 @@ def process_cycle(
     from .accounts import identity
 
     brand_cfg = {**brand_cfg, **identity(cfg, account)}
+    if brand_cfg.get("credit"):
+        from .branding import credit_text
+
+        brand_cfg["credit_text"] = credit_text(source_url)
     cls_cfg = cfg["classify"]
 
     if peak_z is not None:
@@ -1158,6 +1163,7 @@ class StreamWorker(threading.Thread):
                 clip_length=self.clip_length,
                 account=self.account,
                 context=context,
+                source_url=self.row["url"],
                 # pedido do painel sai sempre; o da Twitch passa pelo juiz (e pelas travas)
                 force_keep=source == "painel",
                 manual=True,
@@ -1233,6 +1239,7 @@ class StreamWorker(threading.Thread):
                     scan=self.scan,
                     spoken_lang=self.spoken_lang,
                     caption_lang=self.caption_lang,
+                    source_url=self.row["url"],
                     clip_length=self.clip_length,
                     account=self.account,
                     context=self._context(),
