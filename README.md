@@ -142,7 +142,7 @@ trocar o gancho e a chamada depois.
 | comando | faz |
 |---|---|
 | `add --url URL` · `rm` · `list` | cadastra, para e lista lives |
-| `iniciar` | painel e supervisor juntos (o que o `iniciar.bat` roda) |
+| `iniciar [--host 0.0.0.0]` | painel e supervisor juntos (o que o `iniciar.bat` roda); `--host` abre no celular |
 | `run [--only live] [--minutes N] [--esperar]` | roda o supervisor (`--esperar`: sem live, espera uma entrar pelo painel) |
 | `serve [--host 0.0.0.0]` | painel web |
 | `clips` | lista o que saiu |
@@ -174,12 +174,22 @@ Todas as chaves, os modelos e como trocar, custo e CPU estão em
 
 ## Acesso pela rede
 
-Na sua máquina o painel abre em `127.0.0.1` sem senha. Para abrir de outro computador:
+Na sua máquina o painel abre em `127.0.0.1` sem senha. Para abrir no celular ou em outro
+computador da mesma rede:
 
 ```bash
 python lance.py passwd
-python lance.py serve --host 0.0.0.0
+python lance.py iniciar --host 0.0.0.0     # no Windows: iniciar.bat --host 0.0.0.0
 ```
+
+O console mostra o endereço para digitar no celular (`http://192.168.x.x:8787/app/`). Na
+primeira vez o Windows pergunta se libera o Python no firewall: libere só para redes
+privadas. Com `--host`, o painel pede a senha também no próprio computador. Para só o painel,
+sem o supervisor, use `serve --host 0.0.0.0`.
+
+Fora de casa, o jeito mais simples é o [Tailscale](https://tailscale.com): instale no
+computador e no celular e abra `http://<nome-do-pc>:8787/app/`, com o nome liberado em
+`LANCE_PANEL_HOSTS` (abaixo).
 
 Sem senha configurada, o painel gera uma e imprime no console na primeira vez que sobe
 exposto. A sessão é um cookie `HttpOnly; SameSite=Strict` assinado, de 12h; cinco erros

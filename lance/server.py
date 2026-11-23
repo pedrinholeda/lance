@@ -1635,6 +1635,23 @@ class _Server(ThreadingHTTPServer):
         return
 
 
+def lan_ip() -> str:
+    """IP desta maquina na rede de casa (o que o celular digita); 127.0.0.1 sem rede.
+
+    connect em UDP so escolhe a interface de saida: nenhum pacote sai.
+    """
+    import socket
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.connect(("10.255.255.255", 1))
+        return str(sock.getsockname()[0])
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        sock.close()
+
+
 def serve(
     cfg: Any,
     db: DB,
