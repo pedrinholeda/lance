@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.16.0](https://github.com/pedrinholeda/lance/compare/v0.15.0...v0.16.0) (2026-11-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **painel:** / e /settings agora redirecionam para o painel em /app; o painel precisa estar compilado (cd web && npm ci && npm run build).
+
+### Novidades
+
+* **calibrar:** nota do Jev gravada e tabela para subir o filtro ([50b96d9](https://github.com/pedrinholeda/lance/commit/50b96d9121736ccd85e5663cc5947cb67fe718fd))
+* **corte:** fim espera a frase acabar (detector de voz leve) ([5f27f10](https://github.com/pedrinholeda/lance/commit/5f27f1000e14d257c077398c1680288740282bf6))
+* **painel:** editar as opcoes de uma live no Ao vivo ([0a293c7](https://github.com/pedrinholeda/lance/commit/0a293c74b5eb52dcec791378145c5516f5a196be))
+* **painel:** remover o painel antigo ([17ec85d](https://github.com/pedrinholeda/lance/commit/17ec85d99a7962e25a0ee1d4add65eff1cc44d78))
+
+
+### Correções
+
+* **custos:** preco do Groq em US$ 0,04/hora e cobranca minima de 10s ([7b679f3](https://github.com/pedrinholeda/lance/commit/7b679f33b2c42edddf89c8e3d1e08e583a5a4e4a))
+* **render:** troca de camera tambem em clipe emendado ([c566fd2](https://github.com/pedrinholeda/lance/commit/c566fd25538907ae0207bba1fd97820a92a9cb83))
+
 ## [0.15.0](https://github.com/pedrinholeda/lance/compare/v0.14.1...v0.15.0) (2026-11-23)
 
 
