@@ -262,3 +262,41 @@ def test_refazer_usa_a_censura_de_agora(tmp_path, monkeypatch):
 
     assert pedidos["cfg"]["audio_censor"] == "distorcao"
     assert pedidos["cfg"]["font"] == "Anton"  # o resto fica como o clipe foi feito
+
+
+def test_marca_nova_em_clipe_antigo(tmp_path, monkeypatch, db, stream_id):
+    # clipe saiu com o @ na faixa e "SEGUE PRA MAIS"; a marca de agora e outra
+    from pipeline.config import DEFAULTS, Config
+
+    clip = tmp_path / "c.mp4"
+    clip.write_bytes(b"velho")
+    edit.source_path(clip).write_bytes(b"fonte")
+    velho = {"cta": "SEGUE PRA MAIS", "handle": "@antigo", "handle_style": "faixa"}
+    state = {**STATE, "render": {"width": 1080}, "layout": "game", "branding": velho}
+    (tmp_path / "c.json").write_text(json.dumps({"hook": STATE["hook"], "edit": state}))
+    cid = db.add_clip(stream_id, path=str(clip), score=7.0)
+
+    data = json.loads(json.dumps(DEFAULTS))
+    data["work_dir"] = str(tmp_path)
+    data["branding"].update(
+        cta="", end_card_text="SEGUE PRA MAIS", credit=True, handle_style="logo", logo_opacity=0.6
+    )
+    cfg = Config(data)
+    pedidos = {}
+
+    def fake_render(src, start, end, out, cfg_, transcript, hook, **kw):
+        pedidos["branding"] = kw["branding"]
+        out.write_bytes(b"novo")
+
+    monkeypatch.setattr(edit, "render_clip", fake_render)
+    monkeypatch.setattr(edit, "make_thumb", lambda p: None)
+    edit.apply_current_brand(db, cfg, cid)
+
+    b = pedidos["branding"]
+    assert b["handle_style"] == "logo" and b["logo_opacity"] == 0.6
+    assert b["credit_text"] == "twitch.tv/canal"  # do link da live do clipe
+    assert b["cta"] == "" and b["end_card_text"] == "SEGUE PRA MAIS"  # chamada so no fim
+    assert (
+        edit.plan_edit(json.loads((tmp_path / "c.json").read_text())["edit"], {})["hook"]
+        == (STATE["hook"])
+    )  # gancho e corte ficam

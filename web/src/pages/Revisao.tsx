@@ -398,6 +398,66 @@ function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
   );
 }
 
+type Rebrand = { running: boolean; done: number; total: number; failed: number };
+
+// clipes que sairam antes da marca nova: refaz todos os pendentes com a marca de agora
+function RebrandPending({ pending }: { pending: number }) {
+  const qc = useQueryClient();
+  const [st, setSt] = useState<Rebrand | null>(null);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    async function poll() {
+      try {
+        const r = await fetch("/api/rebrand");
+        const j = (await r.json()) as Rebrand;
+        if (!alive) return;
+        setSt(j);
+        if (j.running) window.setTimeout(poll, 3000);
+        else qc.invalidateQueries({ queryKey: ["state"] });
+      } catch {
+        /* painel fora: tenta de novo quando a pessoa clicar */
+      }
+    }
+    poll();
+    return () => {
+      alive = false;
+    };
+  }, [qc, st?.running]);
+
+  async function start() {
+    if (!window.confirm(`Refazer os ${pending} clipes pendentes com a marca de agora? Não gasta API; leva um tempo.`))
+      return;
+    setErr("");
+    const r = await postJson("/api/rebrand", {});
+    if (!r.ok) return setErr(r.error || "não deu para começar");
+    setSt({ running: true, done: 0, total: pending, failed: 0 });
+  }
+
+  if (st?.running)
+    return (
+      <span className="text-[12px] text-fg-muted">
+        refazendo com a marca nova: {st.done} de {st.total}
+        {st.failed ? ` · ${st.failed} falharam` : ""}
+      </span>
+    );
+  if (!pending) return null;
+  return (
+    <span className="flex items-center gap-2">
+      <button onClick={start} className="rounded-lg border border-line px-3 py-1.5 text-[12px] hover:bg-muted">
+        Refazer pendentes com a marca nova
+      </button>
+      {st && st.total > 0 && !st.running && (
+        <span className="text-[12px] text-fg-subtle">
+          último lote: {st.done - st.failed} de {st.total} refeitos
+        </span>
+      )}
+      {err && <span className="text-[12px] text-danger">{err}</span>}
+    </span>
+  );
+}
+
 export function Revisao() {
   const state = useLanceState();
   const qc = useQueryClient();
@@ -450,6 +510,7 @@ export function Revisao() {
 
   return (
     <Page title="Revisão" sub={headline}>
+      <RebrandPending pending={queue.length} />
       <div className="hidden flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-fg-subtle md:flex">
         <span>
           <Kbd>A</Kbd> aprovar

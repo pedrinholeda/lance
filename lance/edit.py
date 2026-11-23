@@ -343,3 +343,75 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
         plan["end_ts"] = round(plan["start_ts"] + (cut1 - cut0), 2)
     save_json(clip_path.with_suffix(".json"), record)
     return plan
+
+
+def current_branding(cfg: Any, live: dict[str, Any] | None) -> dict[str, Any]:
+    """A marca de agora para a live do clipe: template, conta (foto, nome, @) e credito."""
+    from .accounts import identity
+    from .branding import credit_text
+    from .templates import resolve
+
+    live = live or {}
+    _render, brand = resolve(cfg, live.get("template"))
+    brand = {**brand, **identity(cfg, live.get("account"))}
+    if brand.get("credit"):
+        brand["credit_text"] = credit_text(live.get("url"))
+    return brand
+
+
+def apply_current_brand(db: Any, cfg: Any, clip_id: int) -> dict[str, Any]:
+    """Troca a marca guardada no clipe pela de agora e refaz o video (sem custo de API).
+
+    Corte, gancho, layout e legenda ficam como estavam; muda so o que e marca: imagem e
+    nome do canal, @, credito do streamer, chamada e frase do fim.
+    """
+    row = db.clip(clip_id)
+    if row is None:
+        raise ValueError(f"clipe #{clip_id} nao existe")
+    live = (
+        db.conn()
+        .execute("SELECT url, template, account FROM streams WHERE id=?", (row["stream_id"],))
+        .fetchone()
+    )
+    clip_path = Path(row["path"] or "")
+    record = load_json(clip_path.with_suffix(".json"), {}) or {}
+    state = record.get("edit")
+    if not state:
+        raise ValueError("clipe sem fonte para editar (gerado antes desta versao)")
+    state["branding"] = current_branding(cfg, dict(live) if live is not None else None)
+    # chamada some do clipe quando a marca de agora nao tem chamada (so a frase do fim)
+    state["show_cta"] = bool((state["branding"].get("cta") or "").strip())
+    record["edit"] = state
+    save_json(clip_path.with_suffix(".json"), record)
+    return rerender(db, clip_id, {})
+
+
+# refazer em lote os clipes da Revisao com a marca nova, um de cada vez, em segundo plano
+REBRAND: dict[str, Any] = {"running": False, "done": 0, "total": 0, "failed": 0, "last": None}
+
+
+def rebrand_pending(db: Any, cfg: Any) -> dict[str, Any]:
+    """Comeca a refazer todos os clipes pendentes de revisao. Um lote por vez."""
+    import threading
+
+    if REBRAND["running"]:
+        raise ValueError("ja esta refazendo os clipes")
+    ids = [int(r["id"]) for r in db.review_queue(limit=1000)]
+    REBRAND.update(running=True, done=0, total=len(ids), failed=0, last=None)
+
+    def work() -> None:
+        from pipeline.util import log
+
+        for cid in ids:
+            try:
+                apply_current_brand(db, cfg, cid)
+            except Exception as exc:
+                REBRAND["failed"] += 1
+                log(f"[marca] clipe #{cid}: {exc}")
+            REBRAND["done"] += 1
+            REBRAND["last"] = cid
+        REBRAND["running"] = False
+        log(f"[marca] {REBRAND['done'] - REBRAND['failed']} clipe(s) refeitos com a marca nova")
+
+    threading.Thread(target=work, daemon=True, name="rebrand").start()
+    return dict(REBRAND)
