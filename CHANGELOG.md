@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/pedrinholeda/lance/compare/v0.22.0...v0.23.0) (2026-11-23)
+
+
+### Novidades
+
+* **marca:** tela final centrada, fonte propria da frase e sem repetir a marca ([a81ec9e](https://github.com/pedrinholeda/lance/commit/a81ec9ec1ff1c717339d8c380b0f9101c36e29a4))
+
 ## [0.22.0](https://github.com/pedrinholeda/lance/compare/v0.21.0...v0.22.0) (2026-11-23)
 
 
