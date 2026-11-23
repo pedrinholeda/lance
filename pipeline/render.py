@@ -608,7 +608,10 @@ def measure_loudness(
 
 
 def _audio_fade(
-    cfg: dict[str, Any], clip_len: float, measured: dict[str, float] | None = None
+    cfg: dict[str, Any],
+    clip_len: float,
+    measured: dict[str, float] | None = None,
+    transcript: dict[str, Any] | None = None,
 ) -> str:
     """Volume no padrao das plataformas, entrada curta (sem estalo) e saida suave.
 
@@ -619,6 +622,14 @@ def _audio_fade(
     """
     d = min(float(cfg.get("audio_fade_out_s", 0.6)), clip_len / 4)
     parts = ["afade=t=in:d=0.1"]
+    # palavrao no audio: bipe ou silencio no tempo exato da palavra (pipeline/censor.py)
+    from .censor import audio_filter as censor_audio
+    from .censor import bad_spans
+
+    mode = str(cfg.get("audio_censor") or "bipe")
+    bleep = censor_audio(bad_spans(transcript), mode)
+    if bleep:
+        parts.insert(0, bleep)
     target = cfg.get("loudness_lufs", -14)
     if target is not None:
         norm = f"loudnorm=I={float(target):g}:TP=-1.5:LRA=11"
@@ -822,7 +833,7 @@ def render_clip(
     measured = (
         measure_loudness(source, start_s, clip_len, float(target)) if target is not None else None
     )
-    audio_filter = _audio_fade(cfg, total, measured)
+    audio_filter = _audio_fade(cfg, total, measured, transcript)
     if spliced:
         filt += ";" + _audio_segments(pieces, audio_filter)
         audio_args = ["-map", "[aout]"]

@@ -113,6 +113,8 @@ DEFAULTS: dict[str, Any] = {
         # quanto tempo o gancho fica na tela (s); a chamada do topo entra depois dele
         # gancho por 3s: le-se rapido e libera a tela para o lance (template inicial)
         "hook_s": 3.0,
+        # palavrao no audio: "bipe", "mudo" ou "off" (a legenda segue caption_censor)
+        "audio_censor": "bipe",
         # barra fina embaixo que enche ao longo do clipe
         "progress_bar": True,
         "progress_bar_h": 12,

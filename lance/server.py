@@ -585,6 +585,7 @@ def _sanitize_config(data: dict) -> dict:
         ("branding", "cta_position"): {"auto", "top", "middle", "bottom"},
         ("render", "hook_position"): {"top", "middle", "bottom"},
         ("render", "karaoke_style"): {"contorno", "caixa"},
+        ("render", "audio_censor"): {"bipe", "mudo", "off"},
         ("render", "font"): {"Arial Black", "Anton", "Archivo Black", "Bebas Neue", "Bangers"},
     }
     for (section, key), allowed in enums.items():
