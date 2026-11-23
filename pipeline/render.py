@@ -564,6 +564,26 @@ def _switch_chain(
     return out + f";[{current}]null[v0]"
 
 
+def switches_on_pieces(
+    switches: list[Any], pieces: list[tuple[float, float | None]], clip_len: float
+) -> list[tuple[float, float, str]]:
+    """Trocas de camera no tempo do video emendado (teaser + trechos sem silencio).
+
+    Cada troca vale onde cruza um trecho, deslocada para onde o trecho cai no video final;
+    o teaser repete o climax, entao a troca que cai nele aparece de novo ali.
+    """
+    out: list[tuple[float, float, str]] = []
+    offset = 0.0
+    for a, b in pieces:
+        end = clip_len if b is None else float(b)
+        for s, e, kind in switches:
+            lo, hi = max(float(s), a), min(float(e), end)
+            if hi - lo >= 0.3:
+                out.append((round(offset + lo - a, 3), round(offset + hi - a, 3), str(kind)))
+        offset += end - a
+    return out
+
+
 def end_card_start(branding: dict[str, Any] | None, clip_len: float) -> float:
     """Segundo em que o cartao final entra; 0 = sem cartao.
 
@@ -814,10 +834,11 @@ def render_clip(
     body = sum(e - s for s, e in segments)
     total = lead + body
     spliced = len(pieces) > 1
-    # troca de camera no meio do clipe (pipeline/camswitch.py); com teaser ou corte de
-    # silencio os tempos mudam, entao fica de fora por enquanto
-    if switches and not spliced and layout in ("stack", "pip"):
-        filt = _switch_chain(filt, cfg, face, switches)
+    # troca de camera no meio do clipe (pipeline/camswitch.py); emendado (teaser ou corte
+    # de silencio), os tempos das trocas vao para o tempo do video final
+    if switches and layout in ("stack", "pip"):
+        timed = switches_on_pieces(switches, pieces, clip_len) if spliced else switches
+        filt = _switch_chain(filt, cfg, face, timed)
     if spliced:
         from .silence import remap_transcript
 
