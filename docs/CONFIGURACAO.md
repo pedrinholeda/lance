@@ -369,6 +369,8 @@ O clipe não acaba mais num corte seco:
 | `branding.end_card` | true | nos últimos segundos o vídeo escurece e a chamada aparece grande no meio, com o @ embaixo |
 | `branding.end_card_s` | 1.8 | quanto tempo o cartão fica |
 | `branding.end_card_text` | vazio | frase do cartão; vazio usa a chamada. Trocar a chamada não muda esta |
+| `branding.end_card_font` / `end_card_size` | vazio / 84 | fonte e tamanho da frase do fim (Anton, Archivo Black, Bebas Neue, Bangers; vazio = a dos outros textos). O nome do canal no fim usa a fonte do nome embaixo da imagem (`logo_label_font`) |
+| `branding.end_card_handle` | true | mostra o @ embaixo da frase do fim. Foto, nome e frase ficam num bloco centrado na tela; a imagem do canto some quando o fim entra |
 | `branding.cta_position` | auto | onde fica a chamada pequena: `auto`, `top` (em cima, entra depois do gancho), `middle` (meio) ou `bottom` (embaixo) |
 
 O cartão só aparece com frase: sem frase do final e sem chamada (ou com o cartão desligado

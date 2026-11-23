@@ -194,7 +194,13 @@ def build(
             extra_inputs.append(["-i", str(logo_path)])
             fade = f",format=rgba,colorchannelmixer=aa={opacity:.2f}" if opacity < 1 else ""
             filters.append(f"[{next_input_index}:v]scale={width}:-1{fade}[lg]")
-            filters.append(f"[{current}][lg]overlay={x}:{y}:format=auto[lgd]")
+            # some quando a tela final entra: la o nome ja aparece grande
+            until_end = (
+                f":enable='lt(t,{end_card_at:.2f})'"
+                if end_card_at > 0 and end_text(branding)
+                else ""
+            )
+            filters.append(f"[{current}][lg]overlay={x}:{y}:format=auto{until_end}[lgd]")
             current = "lgd"
             from pipeline.fonts import font_file
 
@@ -216,7 +222,7 @@ def build(
                     f":fontsize={label_size}:fontcolor=white@{opacity:.2f}"
                     f":borderw=2:bordercolor=black@{opacity / 2:.2f}"
                     # centrado na imagem, mas sem sair da tela quando o nome e mais largo
-                    f":x='max(24,min(w-text_w-24,{lx}))':y={ly}[lgn]"
+                    f":x='max(24,min(w-text_w-24,{lx}))':y={ly}{until_end}[lgn]"
                 )
                 current = "lgn"
 
@@ -305,32 +311,55 @@ def build(
             on = f":enable='gte(t,{end_card_at:.2f})'"
             filters.append(f"[{current}]drawbox=x=0:y=0:w=iw:h=ih:color=black@0.55:t=fill{on}[ecb]")
             current = "ecb"
+            from pipeline.fonts import font_file
+
+            def font_for(key: str) -> str:
+                path = font_file(branding.get(key) or "")
+                return f"fontfile='{_esc_path(path)}'" if path else font_arg
+
+            name = (branding.get("end_name") or "").strip()
+            show_handle = bool(handle) and branding.get("end_card_handle", True) is not False
+            phrase_size = _size(branding, "end_card_size", 84)
+            # foto, nome, frase (e o @, se ligado) num bloco so, centrado na altura da tela
+            parts = [(296 + 18) if avatar_label else 0, (60 + 26) if name else 0, phrase_size]
+            if show_handle:
+                parts.append(22 + 56)
+            top = sum(parts) // 2
+            y = 0
             if avatar_label:
                 filters.append(
-                    f"[{current}][{avatar_label}]overlay=(W-w)/2:(H/2)-508:shortest=1"
+                    f"[{current}][{avatar_label}]overlay=(W-w)/2:(H/2)-{top}:shortest=1"
                     f":enable='gte(t,{end_card_at:.2f})'[eca]"
                 )
                 current = "eca"
-            name = (branding.get("end_name") or "").strip()
+                y += 296 + 18
             if name:
+                # mesma fonte do nome embaixo da imagem do canto, para o canal ter uma cara so
+                name_font = (
+                    font_for("end_name_font")
+                    if branding.get("end_name_font")
+                    else font_for("logo_label_font")
+                )
                 filters.append(
-                    f"[{current}]drawtext={font_arg}:text='{_esc_text(name)}'"
+                    f"[{current}]drawtext={name_font}:text='{_esc_text(name)}'"
                     f":fontsize=60:fontcolor=white:borderw=4:bordercolor=black@0.9"
-                    f":x=(w-text_w)/2:y=(h/2)-190{on}[ecn]"
+                    f":x=(w-text_w)/2:y=(h/2)-{top}+{y}{on}[ecn]"
                 )
                 current = "ecn"
+                y += 60 + 26
             filters.append(
-                f"[{current}]drawtext={font_arg}:text='{_esc_text(final.upper())}'"
-                f":fontsize=84:fontcolor={branding.get('accent', '0xFFD400')}"
+                f"[{current}]drawtext={font_for('end_card_font')}:text='{_esc_text(final.upper())}'"
+                f":fontsize={phrase_size}:fontcolor={branding.get('accent', '0xFFD400')}"
                 f":borderw=5:bordercolor=black@0.9"
-                f":x=(w-text_w)/2:y=(h-text_h)/2-40{on}[ecc]"
+                f":x=(w-text_w)/2:y=(h/2)-{top}+{y}{on}[ecc]"
             )
             current = "ecc"
-            if handle:
+            y += phrase_size + 22
+            if show_handle:
                 filters.append(
                     f"[{current}]drawtext={font_arg}:text='{_esc_text(handle)}'"
                     f":fontsize=56:fontcolor=white:borderw=4:bordercolor=black@0.9"
-                    f":x=(w-text_w)/2:y=(h/2)+70{on}[ech]"
+                    f":x=(w-text_w)/2:y=(h/2)-{top}+{y}{on}[ech]"
                 )
                 current = "ech"
 
