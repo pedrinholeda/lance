@@ -54,6 +54,7 @@ const GROUPS: { title: string; fields: Field[] }[] = [
         t: "sel",
         opts: [["bipe", "bipe"], ["mudo", "silêncio"], ["off", "deixar como foi falado"]],
       },
+      { p: "render.garbled_caption", l: "Fala embolada vira piada (árabe ou ???)", t: "bool" },
       { p: "render.progress_bar", l: "Barra de progresso", t: "bool" },
     ],
   },

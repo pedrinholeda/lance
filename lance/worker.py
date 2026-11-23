@@ -88,6 +88,30 @@ def _camera_switches(
         return []
 
 
+def _garbled(
+    render_cfg: Any,
+    verdict: dict[str, Any],
+    transcript: dict[str, Any] | None,
+    ctx_start: float,
+    clip_start: float,
+    clip_len: float,
+) -> dict[str, Any] | None:
+    """Fala ininteligivel vira legenda comica (pipeline/garbled.py), se o template quiser."""
+    if not render_cfg.get("garbled_caption", True) or not transcript:
+        return transcript
+    from pipeline import garbled
+
+    # o juiz da os tempos relativos a janela de contexto; a legenda esta no tempo do clipe
+    raw = [
+        [float(a) + ctx_start - clip_start, float(b) + ctx_start - clip_start]
+        for a, b in (
+            x for x in (verdict.get("garbled") or []) if isinstance(x, list) and len(x) == 2
+        )
+    ]
+    spans = garbled.clean_spans(raw, clip_len) + garbled.local_spans(transcript)
+    return garbled.apply(transcript, spans, seed=int(clip_start * 10))
+
+
 _refs_cache: dict[str, tuple[float, Any]] = {}
 
 
@@ -651,6 +675,9 @@ def process_cycle(
             _log(db, slug, "info", f"repete o clipe #{dup[1]} com nota igual ou maior -> pulando")
             continue
         clip_transcript = _shift(transcript, ctx_start - clip_start)
+        clip_transcript = _garbled(
+            render_cfg, verdict, clip_transcript, ctx_start, clip_start, clip_len
+        )
         # dois niveis: a triagem barata decidiu; a legenda sai do ASR final, so neste trecho
         if asr is not None and asr.two_tier and transcript and transcript.get("tier") == "triage":
             final_path = work_dir / f"asr_{pid}_clip.wav"
