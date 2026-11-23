@@ -676,6 +676,15 @@ def process_cycle(
         )
         clip_start = ctx_start + bounds["start"]
         clip_end = ctx_start + bounds["end"]
+        # frase ainda no ar no fim do corte? espera ela acabar (pipeline/voice.py)
+        guard = float(moments_cfg.get("speech_guard_s", 2.5) or 0)
+        if guard > 0:
+            from pipeline.voice import speech_end
+
+            longer = speech_end(samples, clip_start, clip_end, max_extra=guard)
+            if longer > clip_end:
+                _log(db, slug, "info", f"fala no fim: corte +{longer - clip_end:.1f}s")
+                clip_end = longer
         clip_len = clip_end - clip_start
         # o mesmo momento ja virou clipe? fica o de maior nota (e o repetido nem renderiza)
         dup = _duplicate_of(

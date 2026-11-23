@@ -113,7 +113,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] Juiz sem GTA fixo: jogo lido da Twitch e nota "sobre o canal" por live
 - [x] Gancho teaser: 2–3s do clímax no começo, depois o clipe volta ao início
       (opensource-clipping)
-- [ ] Fim da fala protegido por detector de voz: não corta enquanto ainda há voz (HotClip)
+- [x] Fim da fala protegido por detector de voz: não corta enquanto ainda há voz (HotClip);
+      detector leve em numpy (`pipeline/voice.py`), até `moments.speech_guard_s`
 - [x] Cortar silêncio e "é..." mantendo tiro, explosão e a pausa antes do payoff (ClipMint)
 - [x] Censurar palavrão na legenda queimada, com o áudio igual, para a plataforma não
       limitar o clipe (GTA-Auto-Clipper)
