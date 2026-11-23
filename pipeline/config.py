@@ -72,7 +72,8 @@ DEFAULTS: dict[str, Any] = {
         },
     },
     "pricing": {
-        "asr": {"openai": 0.006, "groq": 0.0004, "local": 0.0},
+        # US$/min; Groq: US$ 0,04/hora no whisper-large-v3-turbo (groq.com/pricing)
+        "asr": {"openai": 0.006, "groq": 0.000667, "local": 0.0},
         "llm": {"default": {"in": 0.50, "out": 2.00}},
         "brl_per_usd": 5.40,
         # aviso no painel quando o gasto do dia passa disto (US$); 0 desliga

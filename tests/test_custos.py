@@ -35,3 +35,21 @@ def test_aviso_de_gasto_diario(db):
     assert out["alert"] is True and out["alert_usd"] == 0.4
     cfg.data["pricing"]["daily_alert_usd"] = 0
     assert report(cfg, db)["alert"] is False
+
+
+def test_groq_custa_quatro_centavos_por_hora():
+    # US$ 0,04/hora no whisper-large-v3-turbo; a tabela dizia 0,0004/min (US$ 0,024/hora)
+    from lance.costs import asr_cost
+    from pipeline.config import DEFAULTS
+
+    hora = asr_cost(DEFAULTS["pricing"], "groq", 3600)
+    assert abs(hora - 0.04) < 0.001
+
+
+def test_groq_cobra_no_minimo_dez_segundos():
+    from lance.costs import asr_cost
+    from pipeline.config import DEFAULTS
+
+    pricing = DEFAULTS["pricing"]
+    assert asr_cost(pricing, "groq", 3) == asr_cost(pricing, "groq", 10)
+    assert asr_cost(pricing, "openai", 3) < asr_cost(pricing, "openai", 10)
