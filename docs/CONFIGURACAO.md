@@ -223,6 +223,7 @@ Na Montagem, cada template escolhe:
 | `render.audio_censor` | bipe (padrão), mudo, off | palavrão no áudio vira bipe de 1 kHz ou silêncio, no tempo exato da palavra. O YouTube limita anúncio em vídeo com palavrão, principalmente no começo |
 | `render.karaoke_color` / `karaoke_accent` | cor | cor do texto e da palavra falada |
 | `branding.cta_size` / `handle_size` | 24 a 120 | tamanho da chamada e do @ |
+| `branding.handle_style` | faixa, marca | o @ numa faixa com tarja, ou como marca d'água translúcida o clipe inteiro (`watermark_position`: centro, baixo, canto; `watermark_opacity`: 0,1 a 0,8) |
 
 A chamada espera o gancho sair quando os dois ficam na mesma faixa da tela (em cima, no
 meio ou embaixo).

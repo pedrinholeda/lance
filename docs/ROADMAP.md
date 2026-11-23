@@ -172,6 +172,7 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Guia de gancho no prompt: específico, lacuna de curiosidade, o que está em jogo, convite
       para compartilhar, formato variado; nada genérico (sem custo a mais)
 - [x] Palavrão no áudio vira bipe (ou silêncio), no tempo exato da palavra (`render.audio_censor`)
+- [x] @ como marca d'água translúcida e discreta, opção do template
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [x] Docker com estágio Node para o build; imagem final só Python (o CI monta a imagem)
