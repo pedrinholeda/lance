@@ -13,6 +13,7 @@ const GROUPS: { title: string; fields: Field[] }[] = [
     fields: [
       { p: "render.cam_layout", l: "Jogo + reação", t: "sel", opts: [["stack", "empilhado"], ["pip", "webcam no canto"]] },
       { p: "render.stack_split", l: "Empilhado: altura da webcam", t: "num", min: 0.25, max: 0.6, step: 0.01 },
+      { p: "render.cam_switch", l: "Trocar câmera no meio (reação na webcam, zoom no lance)", t: "bool" },
       { p: "render.mode", l: "Sem webcam", t: "sel", opts: [["pad_blur", "barras com desfoque"], ["crop", "corte que segue a ação"]] },
       { p: "render.blur_sigma", l: "Desfoque do fundo", t: "num", min: 0, max: 60 },
       { p: "render.pip_scale", l: "Webcam no canto: tamanho", t: "num", min: 0.15, max: 0.6, step: 0.01 },

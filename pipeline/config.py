@@ -115,6 +115,9 @@ DEFAULTS: dict[str, Any] = {
         "hook_s": 3.0,
         # palavrao no audio: "bipe", "mudo" ou "off" (a legenda segue caption_censor)
         "audio_censor": "bipe",
+        # troca de camera no meio do clipe: reacao forte vai para a webcam, lance do jogo
+        # para o jogo em tela cheia (pipeline/camswitch.py, local)
+        "cam_switch": True,
         # barra fina embaixo que enche ao longo do clipe
         "progress_bar": True,
         "progress_bar_h": 12,

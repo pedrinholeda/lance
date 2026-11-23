@@ -173,6 +173,7 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
       para compartilhar, formato variado; nada genérico (sem custo a mais)
 - [x] Palavrão no áudio vira bipe (ou silêncio), no tempo exato da palavra (`render.audio_censor`)
 - [x] @ como marca d'água translúcida e discreta, opção do template
+- [x] Troca de câmera no meio do clipe: reação vai para a webcam, lance do jogo para zoom no jogo
 - [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [x] Docker com estágio Node para o build; imagem final só Python (o CI monta a imagem)
