@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/pedrinholeda/lance/compare/v0.14.0...v0.14.1) (2026-11-23)
+
+
+### Correções
+
+* **render:** bipe no palavrao desligado por padrao ([c1d302e](https://github.com/pedrinholeda/lance/commit/c1d302e0c5e59736a3bb26f9af8d01ea119c0d6a))
+
 ## [0.14.0](https://github.com/pedrinholeda/lance/compare/v0.13.0...v0.14.0) (2026-11-23)
 
 
