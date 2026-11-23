@@ -4,7 +4,6 @@ import { postData, useClips, useLanceState } from "../api";
 import type { ClipTab, Restyle } from "../api";
 import { ClipView } from "../ClipView";
 import { Compilado } from "../Compilado";
-import { ImportVod } from "../ImportVod";
 import { Card, Empty, Page } from "../ui";
 
 const TABS: [ClipTab, string][] = [
@@ -349,14 +348,9 @@ export function Clipes() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Compilado do dia">
-          <Compilado slugs={lives} />
-        </Card>
-        <Card title="Cortar live antiga ou vídeo">
-          <ImportVod />
-        </Card>
-      </div>
+      <Card title="Compilado do dia">
+        <Compilado slugs={lives} />
+      </Card>
     </Page>
   );
 }
