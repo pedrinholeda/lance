@@ -36,6 +36,20 @@ painel mostra isso do jeito que o sistema pensa.
 
 ## Visual
 
+### Marca
+
+O logo é o **Pico**: barras de som, e a do pico (a que vira clipe) em destaque, o mesmo
+medidor da tela Lives. Arquivos em [`assets/brand/`](../assets/brand/):
+
+- `lance-icone.svg` (fundo preto, pico amarelo) e `lance-icone-amarelo.svg` (fundo amarelo,
+  barras pretas, o usado na barra lateral);
+- `lance-favicon.svg`, com 3 barras só, para 32 e 16 px (o ícone da aba, `web/public/favicon.svg`);
+- PNG em 512, 192 e 32 px.
+
+A palavra "lance" e os títulos usam **Space Grotesk** 700 (OFL, empacotada no build pelo
+`@fontsource/space-grotesk`, sem buscar nada de fora); o resto do painel, Inter. As três
+propostas estão na página "Identidade visual" do canvas.
+
 ### Cores
 
 Versão clean (novembro de 2026): mais espaço, menos borda e o claro mais limpo. O tema segue o

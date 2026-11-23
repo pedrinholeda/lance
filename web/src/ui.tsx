@@ -22,7 +22,7 @@ export function Page({ title, children, sub }: { title: string; children: ReactN
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-8 md:px-10">
       <div>
-        <h1 className="text-[28px] font-bold tracking-tight">{title}</h1>
+        <h1 className="font-display text-[30px] font-bold tracking-tight">{title}</h1>
         {sub && <p className="mt-1 text-[15px] text-fg-muted">{sub}</p>}
       </div>
       {children}
