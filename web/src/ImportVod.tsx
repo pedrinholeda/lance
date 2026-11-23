@@ -1,0 +1,96 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { postJson, useVods } from "./api";
+import type { VodJob } from "./api";
+
+const LABEL: Record<string, string> = {
+  "na fila": "na fila",
+  baixando: "baixando",
+  analisando: "procurando os momentos",
+  pronto: "pronto",
+  erro: "falhou",
+};
+
+function Row({ job }: { job: VodJob }) {
+  const pct = Math.round((job.progress || 0) * 100);
+  const running = job.status === "baixando" || job.status === "analisando" || job.status === "na fila";
+  return (
+    <li className="space-y-1 py-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="min-w-0 flex-1 truncate font-medium">{job.title || job.url}</span>
+        <span className={job.status === "erro" ? "text-danger" : "text-fg-muted"}>
+          {LABEL[job.status] || job.status}
+          {running && ` · ${pct}%`}
+        </span>
+      </div>
+      {running && (
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+        </div>
+      )}
+      <p className="text-[12px] text-fg-subtle">
+        {job.channel && `${job.channel} · `}
+        {job.duration ? `${Math.round(job.duration / 60)} min · ` : ""}
+        {job.clips} clipe{job.clips === 1 ? "" : "s"}
+        {job.chat ? " · com o chat gravado" : ""}
+        {job.error && ` · ${job.error}`}
+      </p>
+    </li>
+  );
+}
+
+// cortar uma live que ja passou (VOD da Twitch/Kick) ou um video do YouTube
+export function ImportVod() {
+  const qc = useQueryClient();
+  const vods = useVods();
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function start() {
+    setBusy(true);
+    setErr("");
+    const r = await postJson("/api/vod", { url: url.trim() });
+    setBusy(false);
+    if (!r.ok) return setErr(r.error || "não deu para começar");
+    setUrl("");
+    await qc.invalidateQueries({ queryKey: ["vods"] });
+  }
+
+  const list = vods.data?.vods || [];
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <input
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && url.trim()) start();
+          }}
+          placeholder="link da VOD da Twitch ou do vídeo do YouTube"
+          aria-label="link da VOD ou do vídeo"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 py-2"
+        />
+        <button
+          onClick={start}
+          disabled={busy || !url.trim()}
+          className="rounded-lg bg-accent px-4 py-2 font-semibold text-[#141414] disabled:opacity-50"
+        >
+          {busy ? "Começando…" : "Cortar"}
+        </button>
+      </div>
+      {err && <p className="text-danger">{err}</p>}
+      <p className="text-[12px] text-fg-subtle">
+        O lance baixa o vídeo e procura os momentos bem mais rápido que o tempo real. Os clipes caem na Revisão,
+        com o mesmo juiz, legenda e marca das lives. Cada candidato custa como na live.
+      </p>
+      {list.length > 0 && (
+        <ul className="divide-y divide-line">
+          {list.map((j) => (
+            <Row key={j.id} job={j} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

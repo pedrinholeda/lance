@@ -124,6 +124,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       (AI-Youtube-Shorts-Generator)
 - [x] Rodar a partir de um VOD: parar no fim do arquivo, não recomeçar (no teste, o VOD do
       Speed recomeçou e repetiu clipes)
+- [x] Cortar VOD da Twitch/Kick ou vídeo do YouTube pelo link (painel e `lance.py vod`), mais rápido
+      que o tempo real, com o chat gravado da Twitch
 - [x] Log do candidato diz `keep=True` mesmo quando a nota fica abaixo de `min_score`
 
 ## Fase 5 — aprender com o resultado

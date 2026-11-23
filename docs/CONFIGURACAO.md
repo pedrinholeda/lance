@@ -426,7 +426,25 @@ python lance.py apagar 15
 python lance.py remover canal1
 ```
 
-### Rodar a partir de um VOD
+### Cortar uma live que já passou ou um vídeo do YouTube
+
+No painel, **Clipes → Cortar live antiga ou vídeo**: cole o link de uma VOD da Twitch ou
+da Kick, ou de um vídeo do YouTube. Pela linha de comando:
+
+```bash
+python lance.py vod https://www.twitch.tv/videos/123456789
+```
+
+O lance baixa o vídeo (yt-dlp, até 1080p, em `work/vod/files`) e passa por ele em janelas,
+com um relógio virtual que anda 2 minutos por ciclo: o mesmo ciclo da live (picos, juiz,
+transcrição, montagem, marca, crédito do streamer), sem esperar o tempo real. Numa VOD da
+Twitch o chat gravado entra como sinal. Os clipes ficam numa "live" `vod-<canal>`, que o
+supervisor não acompanha, e caem na Revisão. Se o canal já está cadastrado, a VOD usa as
+opções dele (template, idiomas, duração, "sobre o canal"). Os horários dos clipes contam
+do início da live: importar o mesmo link de novo não repete clipe. Cada candidato custa
+como na live (triagem, juiz, transcrição), e as travas de gasto valem.
+
+### Rodar a partir de um VOD já baixado, no ritmo real
 
 Com um VOD baixado, `--source` faz o worker ler o arquivo no lugar da live, no ritmo real:
 

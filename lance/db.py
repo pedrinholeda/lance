@@ -161,15 +161,19 @@ class DB:
         return c
 
     # -- streams -------------------------------------------------------
-    def add_stream(self, slug: str, url: str, platform: str, title: str = "") -> int:
+    def add_stream(
+        self, slug: str, url: str, platform: str, title: str = "", status: str = "active"
+    ) -> int:
+        """Cadastra (ou reativa) uma live. status 'vod': uma VOD importada, que o supervisor
+        nao acompanha (ja nasce assim, sem passar por 'active')."""
         c = self.conn()
         now = time.time()
         c.execute(
             "INSERT INTO streams (slug,url,platform,title,status,created_at,last_seen)"
-            " VALUES (?,?,?,?,'active',?,?)"
+            " VALUES (?,?,?,?,?,?,?)"
             " ON CONFLICT(slug) DO UPDATE SET url=excluded.url,"
-            " platform=excluded.platform, status='active', last_seen=excluded.last_seen",
-            (slug, url, platform, title, now, now),
+            " platform=excluded.platform, status=excluded.status, last_seen=excluded.last_seen",
+            (slug, url, platform, title, status, now, now),
         )
         row = c.execute("SELECT id FROM streams WHERE slug=?", (slug,)).fetchone()
         return int(row["id"])
