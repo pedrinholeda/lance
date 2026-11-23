@@ -12,6 +12,8 @@ POSITIONS = {
     "tr": ("W-w-40", "40"),
     "bl": ("40", "H-h-200"),
     "br": ("W-w-40", "H-h-200"),
+    # embaixo no centro: a imagem (e o nome dela) no meio, acima do credito
+    "bc": ("(W-w)/2", "H-h-200"),
 }
 
 
@@ -182,24 +184,31 @@ def build(
             if branding.get("handle_style") == "logo":
                 label = (branding.get("end_name") or branding.get("handle") or "").strip()
             label_size = _size(branding, "logo_label_size", 34)
-            if label and pos in ("bl", "br"):
+            # embaixo no centro fica entre a legenda (300px do fundo) e o credito
+            base = 110 if pos == "bc" else 200
+            if pos == "bc":
+                y = f"H-h-{base}"
+            if label and pos in ("bl", "br", "bc"):
                 # sobe a imagem: o nome vai embaixo dela e nao pode sair da tela
-                y = f"H-h-{200 + label_size + LOGO_LABEL_GAP}"
+                y = f"H-h-{base + label_size + LOGO_LABEL_GAP}"
             extra_inputs.append(["-i", str(logo_path)])
             fade = f",format=rgba,colorchannelmixer=aa={opacity:.2f}" if opacity < 1 else ""
             filters.append(f"[{next_input_index}:v]scale={width}:-1{fade}[lg]")
             filters.append(f"[{current}][lg]overlay={x}:{y}:format=auto[lgd]")
             current = "lgd"
-            font = _font(branding)
+            from pipeline.fonts import font_file
+
+            font = font_file(branding.get("logo_label_font")) or _font(branding)
             if label and font:
                 # mesma coluna da imagem: x da imagem + metade da sobra
-                lx = (
-                    f"{x.replace('W', 'w').replace('-w-', f'-{width}-')}+({width}-text_w)/2"
-                    if "W" in x
-                    else f"{x}+({width}-text_w)/2"
-                )
-                if pos in ("bl", "br"):
-                    ly = f"h-{200 + label_size + LOGO_LABEL_GAP}+{LOGO_LABEL_GAP}"
+                if pos == "bc":
+                    lx = "(w-text_w)/2"
+                elif "W" in x:
+                    lx = f"{x.replace('W', 'w').replace('-w-', f'-{width}-')}+({width}-text_w)/2"
+                else:
+                    lx = f"{x}+({width}-text_w)/2"
+                if pos in ("bl", "br", "bc"):
+                    ly = f"h-{base + label_size + LOGO_LABEL_GAP}+{LOGO_LABEL_GAP}"
                 else:
                     ly = f"{y}+{height + LOGO_LABEL_GAP}"
                 filters.append(

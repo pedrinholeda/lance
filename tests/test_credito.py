@@ -70,3 +70,37 @@ def test_nome_do_canal_embaixo_da_imagem_e_sem_o_arroba(tmp_path):
     # no estilo faixa, segue como era: @ na faixa e imagem sem nome
     faixa = _filtro({**marca, "handle_style": "faixa"})
     assert "Zerou Foi Nada" not in faixa and "zeroufoinada" in faixa
+
+
+def test_foto_e_nome_centralizados_embaixo_com_fonte_propria(tmp_path):
+    import struct
+    import zlib
+
+    def chunk(kind, data):
+        return (
+            struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        )
+
+    png = tmp_path / "logo.png"
+    png.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 100, 100, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(b"\x00" * (100 * 4 + 1) * 100))
+        + chunk(b"IEND", b"")
+    )
+    chain = _filtro(
+        {
+            "logo": str(png),
+            "logo_width": 140,
+            "logo_position": "bc",
+            "end_name": "Zerou Foi Nada",
+            "handle_style": "logo",
+            "logo_label_font": "Bebas Neue",
+            "end_card": False,
+        }
+    )
+    assert "overlay=(W-w)/2:" in chain  # imagem no centro
+    from pipeline.fonts import font_file
+
+    arquivo = font_file("Bebas Neue").replace("\\", "/").split("/")[-1]
+    assert "(w-text_w)/2" in chain and arquivo in chain  # nome no centro, fonte dele

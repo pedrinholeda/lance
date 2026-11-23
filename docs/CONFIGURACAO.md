@@ -232,6 +232,8 @@ Na Montagem, cada template escolhe:
 | `branding.cta_size` / `handle_size` | 24 a 120 | tamanho da chamada e do @ |
 | `branding.handle_style` | faixa, marca, logo | o @ numa faixa com tarja, como marca d'água translúcida o clipe inteiro, ou (logo) o **nome do canal embaixo da imagem do canto**, sem o @ (`logo_label_size`: 20 a 80) (`watermark_position`: centro, baixo, canto; `watermark_opacity`: 0,1 a 0,8) |
 | `branding.logo_opacity` | 1.0 | opacidade da imagem do canto (0,1 a 1); o nome embaixo dela segue a mesma |
+| `branding.logo_position` | tr | canto da imagem (tl, tr, bl, br) ou `bc`, embaixo no centro, entre a legenda e o crédito |
+| `branding.logo_label_font` | vazio | fonte só do nome embaixo da imagem: Anton, Archivo Black, Bebas Neue ou Bangers; vazio usa a dos outros textos |
 | `branding.credit` | false | crédito do streamer embaixo no centro, tirado do link da live (`twitch.tv/canal`, `kick.com/canal`, `youtube.com/@canal`); some quando o cartão final entra. `credit_size` (20 a 80) e `credit_offset` (distância do fundo, px) |
 
 A chamada espera o gancho sair quando os dois ficam na mesma faixa da tela (em cima, no

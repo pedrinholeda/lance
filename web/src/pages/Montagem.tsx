@@ -111,10 +111,27 @@ const GROUPS: { title: string; fields: Field[] }[] = [
       { p: "branding.credit", l: "Crédito do streamer (twitch.tv/canal)", t: "bool" },
       { p: "branding.credit_size", l: "Tamanho do crédito", t: "num", min: 20, max: 80 },
       { p: "branding.credit_offset", l: "Crédito: distância do fundo", t: "num", min: 0, max: 800, unit: "px" },
-      { p: "branding.logo_position", l: "Posição do logo", t: "sel", opts: CORNERS },
+      {
+        p: "branding.logo_position",
+        l: "Posição do logo",
+        t: "sel",
+        opts: [...CORNERS, ["bc", "embaixo no centro"]],
+      },
       { p: "branding.logo_width", l: "Largura do logo", t: "num", min: 60, max: 600, unit: "px" },
       { p: "branding.logo_opacity", l: "Opacidade do logo", t: "num", min: 0.1, max: 1, step: 0.05 },
       { p: "branding.logo_label_size", l: "Tamanho do nome embaixo do logo", t: "num", min: 20, max: 80 },
+      {
+        p: "branding.logo_label_font",
+        l: "Fonte do nome embaixo do logo",
+        t: "sel",
+        opts: [
+          ["", "igual aos outros textos"],
+          ["Anton", "Anton"],
+          ["Archivo Black", "Archivo Black"],
+          ["Bebas Neue", "Bebas Neue"],
+          ["Bangers", "Bangers"],
+        ],
+      },
     ],
   },
 ];

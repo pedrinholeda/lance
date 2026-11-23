@@ -199,6 +199,9 @@ DEFAULTS: dict[str, Any] = {
         # 1 = imagem como esta; menos que 1 deixa a imagem do canto translucida
         "logo_opacity": 1.0,
         "logo_label_size": 34,
+        # fonte so do nome embaixo da imagem (Anton, Archivo Black, Bebas Neue, Bangers);
+        # vazio = a mesma dos outros textos
+        "logo_label_font": "",
         "handle": "",
         "cta": "SEGUE PRA MAIS",
         "accent": "0xFFD400",
