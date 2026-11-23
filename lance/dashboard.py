@@ -202,6 +202,8 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
         )
 
     clips = [_clip_row(r, db) for r in db.clips(limit=40)]
+    # a fila da Revisao vem a parte: os 40 recentes escondiam o que esperava ha mais tempo
+    review_queue = [_clip_row(r, db) for r in db.review_queue()]
 
     logs = []
     for r in db.conn().execute("SELECT ts, slug, level, msg FROM log ORDER BY id DESC LIMIT 60"):
@@ -232,6 +234,7 @@ def snapshot(cfg: Any, db: DB) -> dict[str, Any]:
         "now": time.time(),
         "streams": streams,
         "clips": clips,
+        "review_queue": review_queue,
         "logs": logs,
         "candidates": candidates,
         "options": _stream_options(cfg),

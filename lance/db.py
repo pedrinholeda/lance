@@ -271,6 +271,16 @@ class DB:
             raise ValueError("status: approved, rejected ou pending")
         return self.set_feedback(clip_id, votes[status])
 
+    def review_queue(self, limit: int = 200) -> list[sqlite3.Row]:
+        """Clipes esperando revisao, do mais novo ao mais velho (a Revisao do painel)."""
+        return list(
+            self.conn().execute(
+                "SELECT * FROM clips WHERE review IS NULL AND path IS NOT NULL"
+                " ORDER BY created_at DESC LIMIT ?",
+                (limit,),
+            )
+        )
+
     def pending_review(self) -> int:
         row = (
             self.conn()

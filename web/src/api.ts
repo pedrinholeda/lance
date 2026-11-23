@@ -76,6 +76,7 @@ export type Candidate = {
 export type State = {
   streams: Stream[];
   clips: Clip[];
+  review_queue?: Clip[];
   feedback: { good: number; bad: number; rated: number; precision: number | null };
   review_pending: number;
   cost: { hoje: { usd?: number }; brl: number };
