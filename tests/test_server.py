@@ -569,3 +569,19 @@ def test_enderecos_do_painel_antigo_levam_ao_novo(panel):
     assert status == 302 and headers["Location"] == "/app/"
     status, _, headers = panel["request"]("GET", "/settings")
     assert status == 302 and headers["Location"] == "/app/#/configuracoes"
+
+
+def test_rotas_de_vod_e_de_marca_respondem(panel):
+    # as duas entraram juntas no mesmo trecho do servidor: cada uma responde o seu
+    status, body, _ = panel["request"]("GET", "/api/vods")
+    assert status == 200 and "vods" in json.loads(body)
+    status, body, _ = panel["request"]("GET", "/api/rebrand")
+    assert status == 200 and "running" in json.loads(body)
+
+
+def test_importar_vod_com_link_invalido_responde_400(panel):
+    status, body, _ = panel["request"]("POST", "/api/vod", {"url": "nada a ver"}, JSON)
+    assert status == 400 and not json.loads(body)["ok"]
+    # corpo que nao e objeto: responde 400, nao derruba a conexao
+    status, _, _ = panel["request"]("POST", "/api/vod", json.dumps("texto"), JSON)
+    assert status == 400

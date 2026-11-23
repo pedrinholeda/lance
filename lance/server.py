@@ -434,6 +434,8 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
 
                 body = json.dumps({"vods": vod_jobs(cfg.work_dir)[:20]}, ensure_ascii=False)
                 self._send(200, body.encode("utf-8"), "application/json; charset=utf-8")
+                return
+
             if path == "/api/rebrand":
                 from .edit import REBRAND
 
@@ -568,10 +570,15 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
 
                 try:
                     payload = json.loads(body or b"{}")
+                    if not isinstance(payload, dict):
+                        raise ValueError("corpo precisa ser um objeto")
                     job = start_vod(cfg, lambda: db, str(payload.get("url") or ""))
                     code, out = 202, {"ok": True, "job": job}
                 except ValueError as exc:
                     code, out = 400, {"ok": False, "error": str(exc)}
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
+                return
+
             if path == "/api/rebrand":
                 from .edit import rebrand_pending
 
