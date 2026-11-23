@@ -101,7 +101,7 @@ o que o Jev aprovou. É isso que deixa 5 lives em ~US$ 1,80/dia.
 | [`lance/templates.py`](../lance/templates.py), [`lance/branding.py`](../lance/branding.py) | Perfis de render e marca por canal. |
 | [`lance/publish.py`](../lance/publish.py), [`lance/publish_youtube.py`](../lance/publish_youtube.py) | Fila com agendamento e retry exponencial; upload resumível e OAuth do YouTube. |
 | [`lance/db.py`](../lance/db.py) | SQLite em WAL, uma conexão por thread: lives, clipes, log, custo, fila. Migrações leves por `ALTER TABLE`. |
-| [`lance/server.py`](../lance/server.py), [`lance/pages.py`](../lance/pages.py), [`lance/dashboard.py`](../lance/dashboard.py) | Painel: estado, preview ao vivo, mídia, configurações, votos 👍/👎. |
+| [`lance/server.py`](../lance/server.py), [`lance/dashboard.py`](../lance/dashboard.py) | API do painel: estado, preview ao vivo, mídia, configurações; serve o `web/` em `/app`. |
 | [`lance/auth.py`](../lance/auth.py) | Senha PBKDF2, sessão assinada por HMAC, bloqueio por IP após 5 erros. |
 | [`lance/maintenance.py`](../lance/maintenance.py) | Retenção de clipes, log e custo; nunca apaga clipe não publicado. |
 | [`pipeline/config.py`](../pipeline/config.py) | Defaults + `config.json` + overrides `LANCE_*`. |

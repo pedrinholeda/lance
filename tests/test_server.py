@@ -561,3 +561,11 @@ def test_identidade_pelo_painel(panel):
         "POST", "/api/accounts", b"x", {**JSON, "Content-Length": str(9 * 1024 * 1024)}
     )
     assert status == 413
+
+
+def test_enderecos_do_painel_antigo_levam_ao_novo(panel):
+    # o painel antigo saiu: / e /settings redirecionam para o /app
+    status, _, headers = panel["request"]("GET", "/")
+    assert status == 302 and headers["Location"] == "/app/"
+    status, _, headers = panel["request"]("GET", "/settings")
+    assert status == 302 and headers["Location"] == "/app/#/configuracoes"

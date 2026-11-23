@@ -204,6 +204,19 @@ export function AoVivo() {
           </ul>
         )}
       </Card>
+      <Card title="Log" right={<span className="text-fg-subtle">o que o lance fez por último</span>}>
+        {!(state.data?.logs || []).length ? (
+          <Empty>Nada no log ainda.</Empty>
+        ) : (
+          <ul className="max-h-80 space-y-0.5 overflow-y-auto font-mono text-[12px]">
+            {(state.data?.logs || []).map((l, i) => (
+              <li key={i} className={l.level === "error" ? "text-danger" : l.level === "warn" ? "text-warn" : "text-fg-muted"}>
+                <span className="text-fg-subtle">{l.time}</span> {l.slug && <span className="text-fg">[{l.slug}]</span>} {l.msg}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </Page>
   );
 }
