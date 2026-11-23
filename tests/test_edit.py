@@ -234,3 +234,31 @@ def test_fonte_guarda_dez_segundos_de_cada_lado():
     from pipeline.config import DEFAULTS
 
     assert DEFAULTS["render"]["source_pad_s"] == 10.0
+
+
+def test_refazer_usa_a_censura_de_agora(tmp_path, monkeypatch):
+    # clipe saiu com bipe; trocaram para distorcao depois: refazer ja sai com distorcao
+    from pipeline import config as config_mod
+
+    clip = tmp_path / "c.mp4"
+    clip.write_bytes(b"velho")
+    edit.source_path(clip).write_bytes(b"fonte")
+    render = {"width": 1080, "audio_censor": "bipe", "font": "Anton"}
+    state = {**STATE, "render": render, "layout": "game"}
+    (tmp_path / "c.json").write_text(json.dumps({"hook": STATE["hook"], "edit": state}))
+    pedidos = {}
+
+    def fake_render(src, start, end, out, cfg, transcript, hook, **kw):
+        pedidos["cfg"] = cfg
+        out.write_bytes(b"novo")
+
+    agora = json.loads(json.dumps(config_mod.DEFAULTS))
+    agora["render"]["audio_censor"] = "distorcao"
+    agora["render"]["font"] = "Bangers"
+    monkeypatch.setattr(config_mod.Config, "load", classmethod(lambda cls, *a, **k: cls(agora)))
+    monkeypatch.setattr(edit, "render_clip", fake_render)
+    monkeypatch.setattr(edit, "make_thumb", lambda p: None)
+    edit.rerender_file(clip, {"hook": "NOVO"})
+
+    assert pedidos["cfg"]["audio_censor"] == "distorcao"
+    assert pedidos["cfg"]["font"] == "Anton"  # o resto fica como o clipe foi feito

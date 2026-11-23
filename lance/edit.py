@@ -256,6 +256,21 @@ def rerender(db: Any, clip_id: int, changes: dict[str, Any]) -> dict[str, Any]:
     return {"id": clip_id, **plan}
 
 
+# preferencias que valem para todo clipe refeito, mesmo antigo: a censura de agora, nao a
+# do dia em que o clipe saiu. O resto (fonte, cores, posicoes) fica como o clipe foi feito
+CURRENT_RENDER = ("audio_censor", "caption_censor")
+
+
+def _current_render(saved: dict[str, Any]) -> dict[str, Any]:
+    try:
+        from pipeline.config import Config
+
+        now = Config.load()["render"]
+    except Exception:
+        return dict(saved)
+    return {**saved, **{k: now[k] for k in CURRENT_RENDER if k in now}}
+
+
 def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
     """Refaz o .mp4 a partir do .src.mp4 e atualiza miniatura e .json."""
     record = load_json(clip_path.with_suffix(".json"), {}) or {}
@@ -265,7 +280,7 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("clipe sem fonte para editar (gerado antes desta versao)")
 
     plan = plan_edit(state, changes)
-    render_cfg = {**state["render"], "hook_caption": plan["show_hook"]}
+    render_cfg = {**_current_render(state["render"]), "hook_caption": plan["show_hook"]}
     branding = {
         **(state.get("branding") or {}),
         "cta": plan["cta"] if plan["show_cta"] else "",
