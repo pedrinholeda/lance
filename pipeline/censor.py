@@ -119,13 +119,28 @@ def bad_spans(transcript: dict | None, pad: float = 0.04) -> list[tuple[float, f
     return merged
 
 
+MODES = ("bipe", "mudo", "distorcao")
+
+
 def audio_filter(spans: list[tuple[float, float]], mode: str) -> str:
-    """Filtro de audio que cobre os trechos: bipe de 1 kHz ou silencio. Vazio = nada."""
-    if not spans or mode not in ("bipe", "mudo"):
+    """Filtro de audio que cobre os trechos: bipe, silencio ou distorcao. Vazio = nada."""
+    if not spans or mode not in MODES:
         return ""
     cond = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in spans)
     if mode == "mudo":
         return f"volume=volume=0:enable='{cond}'"
+    if mode == "distorcao":
+        # voz tremida, abafada e granulada so na palavra: some o palavrao sem o grito do
+        # bipe. vibrato mexe na altura, acrusher tira resolucao, lowpass abafa
+        on = f":enable='{cond}'"
+        return ",".join(
+            (
+                f"vibrato=f=11:d=1.0{on}",
+                f"acrusher=bits=6:samples=5:mix=0.7:mode=log:aa=1{on}",
+                f"lowpass=f=1400{on}",
+                f"volume=volume=0.85{on}",
+            )
+        )
     beep = "0.3*sin(2*PI*1000*t)"
     return (
         "aformat=channel_layouts=stereo,"

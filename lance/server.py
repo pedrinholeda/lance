@@ -164,7 +164,7 @@ def _sanitize_config(data: dict) -> dict:
         ("branding", "cta_position"): {"auto", "top", "middle", "bottom"},
         ("render", "hook_position"): {"top", "middle", "bottom"},
         ("render", "karaoke_style"): {"contorno", "caixa"},
-        ("render", "audio_censor"): {"bipe", "mudo", "off"},
+        ("render", "audio_censor"): {"bipe", "mudo", "distorcao", "off"},
         ("branding", "handle_style"): {"faixa", "marca"},
         ("branding", "watermark_position"): {"centro", "baixo", "canto"},
         ("render", "font"): {"Arial Black", "Anton", "Archivo Black", "Bebas Neue", "Bangers"},
