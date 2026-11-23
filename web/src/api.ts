@@ -291,3 +291,18 @@ export function useVods() {
     refetchInterval: 3000,
   });
 }
+
+export type ClipTab = "revisar" | "aprovados" | "publicados" | "rejeitados";
+export type ClipList = { clips: Clip[]; counts: Record<ClipTab, number> };
+
+export function useClips(tab: ClipTab, slug: string, order: string) {
+  const q = new URLSearchParams({ tab, order });
+  if (slug) q.set("slug", slug);
+  return useQuery({
+    queryKey: ["clips", tab, slug, order],
+    queryFn: () => getJson<ClipList>(`/api/clips?${q}`),
+    refetchInterval: 5000,
+  });
+}
+
+export type Restyle = { running: boolean; done: number; total: number; failed: number };

@@ -345,25 +345,33 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
     return plan
 
 
-def current_branding(cfg: Any, live: dict[str, Any] | None) -> dict[str, Any]:
-    """A marca de agora para a live do clipe: template, conta (foto, nome, @) e credito."""
+def current_branding(
+    cfg: Any, live: dict[str, Any] | None, template: str | None = None
+) -> dict[str, Any]:
+    """A marca de agora para a live do clipe: template, conta (foto, nome, @) e credito.
+
+    template escolhe outro estilo no lugar do da live (aplicar estilo na tela Clipes).
+    """
     from .accounts import identity
     from .branding import credit_text
     from .templates import resolve
 
     live = live or {}
-    _render, brand = resolve(cfg, live.get("template"))
+    _render, brand = resolve(cfg, template or live.get("template"))
     brand = {**brand, **identity(cfg, live.get("account"))}
     if brand.get("credit"):
         brand["credit_text"] = credit_text(live.get("url"))
     return brand
 
 
-def apply_current_brand(db: Any, cfg: Any, clip_id: int) -> dict[str, Any]:
+def apply_current_brand(
+    db: Any, cfg: Any, clip_id: int, template: str | None = None
+) -> dict[str, Any]:
     """Troca a marca guardada no clipe pela de agora e refaz o video (sem custo de API).
 
     Corte, gancho, layout e legenda ficam como estavam; muda so o que e marca: imagem e
-    nome do canal, @, credito do streamer, chamada e frase do fim.
+    nome do canal, @, credito do streamer, chamada e frase do fim. Com template, aplica
+    aquele estilo inteiro: a marca e o visual dele (fonte, legenda, cores, layout padrao).
     """
     row = db.clip(clip_id)
     if row is None:
@@ -378,7 +386,13 @@ def apply_current_brand(db: Any, cfg: Any, clip_id: int) -> dict[str, Any]:
     state = record.get("edit")
     if not state:
         raise ValueError("clipe sem fonte para editar (gerado antes desta versao)")
-    state["branding"] = current_branding(cfg, dict(live) if live is not None else None)
+    live_d = dict(live) if live is not None else None
+    state["branding"] = current_branding(cfg, live_d, template)
+    if template:
+        from .templates import resolve
+
+        render, _brand = resolve(cfg, template)
+        state["render"] = {**(state.get("render") or {}), **render}
     # chamada some do clipe quando a marca de agora nao tem chamada (so a frase do fim)
     state["show_cta"] = bool((state["branding"].get("cta") or "").strip())
     record["edit"] = state
@@ -390,13 +404,20 @@ def apply_current_brand(db: Any, cfg: Any, clip_id: int) -> dict[str, Any]:
 REBRAND: dict[str, Any] = {"running": False, "done": 0, "total": 0, "failed": 0, "last": None}
 
 
-def rebrand_pending(db: Any, cfg: Any) -> dict[str, Any]:
-    """Comeca a refazer todos os clipes pendentes de revisao. Um lote por vez."""
+def restyle(db: Any, cfg: Any, ids: list[int], template: str | None = None) -> dict[str, Any]:
+    """Refaz os clipes escolhidos com a marca de agora (ou com o estilo `template`).
+
+    Em segundo plano, um por vez; o progresso fica em REBRAND. Um lote por vez.
+    """
     import threading
 
     if REBRAND["running"]:
         raise ValueError("ja esta refazendo os clipes")
-    ids = [int(r["id"]) for r in db.review_queue(limit=1000)]
+    if template is not None:
+        from .templates import names
+
+        if template not in names(cfg):
+            raise ValueError(f"estilo desconhecido: {template}")
     REBRAND.update(running=True, done=0, total=len(ids), failed=0, last=None)
 
     def work() -> None:
@@ -404,7 +425,7 @@ def rebrand_pending(db: Any, cfg: Any) -> dict[str, Any]:
 
         for cid in ids:
             try:
-                apply_current_brand(db, cfg, cid)
+                apply_current_brand(db, cfg, cid, template)
             except Exception as exc:
                 REBRAND["failed"] += 1
                 log(f"[marca] clipe #{cid}: {exc}")

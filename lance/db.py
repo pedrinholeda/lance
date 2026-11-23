@@ -280,6 +280,49 @@ class DB:
             raise ValueError("status: approved, rejected ou pending")
         return self.set_feedback(clip_id, votes[status])
 
+    # situacoes da tela Clipes: o filtro SQL de cada aba
+    CLIP_TABS = {
+        "revisar": "c.review IS NULL",
+        "aprovados": "c.review='approved' AND COALESCE(json_extract(c.published,'$.state'),'')!='done'",
+        "publicados": "json_extract(c.published,'$.state')='done'",
+        "rejeitados": "c.review='rejected'",
+    }
+
+    def clips_by(
+        self, tab: str, slug: str | None = None, order: str = "novos", limit: int = 200
+    ) -> list[sqlite3.Row]:
+        """Clipes de uma aba da tela Clipes (com arquivo), de uma live ou de todas."""
+        if tab not in self.CLIP_TABS:
+            raise ValueError(f"aba: use {', '.join(self.CLIP_TABS)}")
+        sql = (
+            "SELECT c.* FROM clips c JOIN streams s ON s.id = c.stream_id"
+            f" WHERE c.path IS NOT NULL AND {self.CLIP_TABS[tab]}"
+        )
+        args: list[Any] = []
+        if slug:
+            sql += " AND s.slug=?"
+            args.append(slug)
+        sql += " ORDER BY " + (
+            "c.score DESC, c.created_at DESC" if order == "nota" else "c.created_at DESC"
+        )
+        sql += " LIMIT ?"
+        args.append(max(1, min(int(limit), 1000)))
+        return list(self.conn().execute(sql, args))
+
+    def clip_counts(self, slug: str | None = None) -> dict[str, int]:
+        """Quantos clipes em cada aba."""
+        out = {}
+        for tab, where in self.CLIP_TABS.items():
+            sql = (
+                "SELECT COUNT(*) FROM clips c JOIN streams s ON s.id = c.stream_id"
+                f" WHERE c.path IS NOT NULL AND {where}"
+            )
+            args = [slug] if slug else []
+            if slug:
+                sql += " AND s.slug=?"
+            out[tab] = int(self.conn().execute(sql, args).fetchone()[0])
+        return out
+
     def review_queue(self, limit: int = 200) -> list[sqlite3.Row]:
         """Clipes esperando revisao, do mais novo ao mais velho (a Revisao do painel)."""
         return list(

@@ -7,7 +7,7 @@ import { Card, Page } from "../ui";
 const LINKS: Record<string, string> = {
   budget: "#/configuracoes",
   youtube: "#/publicacao",
-  faces: "#/revisao",
+  faces: "#/clipes",
 };
 
 function greeting(): string {
@@ -122,7 +122,7 @@ export function Inicio() {
             ))}
           </span>
         </a>
-        <a href="#/revisao" className="flex flex-col gap-2.5 rounded-2xl bg-accent p-5 text-[#141414] hover:opacity-90">
+        <a href="#/clipes" className="flex flex-col gap-2.5 rounded-2xl bg-accent p-5 text-[#141414] hover:opacity-90">
           <span className="text-[13px] font-medium">Para revisar</span>
           <span className="text-[32px] font-bold tracking-tight">
             {pending} <span className="text-[16px] font-medium">clipe{pending === 1 ? "" : "s"}</span>
@@ -160,7 +160,7 @@ export function Inicio() {
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {recent.map((c) => (
-              <a key={c.id} href="#/revisao" className="space-y-1.5">
+              <a key={c.id} href="#/clipes" className="space-y-1.5">
                 <div className="relative aspect-[9/16] overflow-hidden rounded-xl bg-muted">
                   {c.has_thumb && <img src={c.thumb_url} alt="" loading="lazy" className="h-full w-full object-cover" />}
                   <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 text-[12px] font-bold text-white">
