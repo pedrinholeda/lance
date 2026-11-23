@@ -150,10 +150,11 @@ docker compose run --rm -p 8080:8080 painel python lance.py youtube auth --port 
 
 Não monte o `client_secret.json` na raiz: ele não é necessário lá e sobe junto no build.
 
-## Três coisas que vão te morder
+## Quatro coisas que vão te morder
 
 | problema | causa | saída |
 |---|---|---|
+| vídeo enviado fica **privado e travado** | projeto do Google Cloud criado depois de 28/07/2020 e sem auditoria: todo `videos.insert` sai privado, e não dá para tornar público depois | peça a auditoria no [formulário da API do YouTube](https://support.google.com/youtube/contact/yt_api_form) antes de ligar "publicar sozinho" ([guia](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits)); enquanto isso, suba pelo app do YouTube o `.mp4` da pasta `out/` |
 | token morre em ~7 dias | app em modo **Teste** expira o refresh token | publique o app (verificação) ou reautorize |
 | `quotaExceeded` | desde jun/2026 o upload tem balde próprio: **100 envios/dia por projeto** | espere o reset (meia-noite de Los Angeles) ou divida em mais projetos |
 | `403` na primeira tentativa | API não ativada, ou seu e-mail fora dos usuários de teste | refaça os passos 2 e 3 |
