@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useCosts } from "../api";
 import type { Costs } from "../api";
-import { Card, Empty, Page } from "../ui";
+import { Card, Empty } from "../ui";
 
 function money(usd: number, rate: number) {
   return {
@@ -64,13 +64,15 @@ function Rows({ items, rate }: { items: { name: string; usd: number }[]; rate: n
   );
 }
 
-export function Custos() {
+// o corpo da tela de gastos: mora numa aba de Ajustes
+export function CustosBody() {
   const [days, setDays] = useState(14);
   const q = useCosts(days);
   const c = q.data;
 
   return (
-    <Page title="Custos" sub="Quanto cada parte gasta. Re-render, prévia e edição não gastam API.">
+    <div className="space-y-5">
+      <p className="text-fg-muted">Quanto cada parte gasta. Refazer vídeo, prévia e edição não gastam API.</p>
       <div className="flex gap-1 self-start rounded-lg bg-muted p-1">
         {[7, 14, 30].map((d) => (
           <button
@@ -130,6 +132,6 @@ export function Custos() {
           )}
         </>
       )}
-    </Page>
+    </div>
   );
 }

@@ -51,9 +51,9 @@ diferente do atual. Motivo: quem chegasse no painel poderia mandar a chave de AP
 servidor, ou apontar a limpeza de arquivos órfãos para qualquer pasta do disco.
 
 Números fora da faixa e opções desconhecidas são corrigidos ao salvar (o número vai para o
-limite mais próximo). A tela Configurações do painel novo (`/app/#/configuracoes`) manda só
-os campos que mudaram; templates e a prévia ficam na Montagem, e as opções de cada live
-no Ao vivo (editar).
+limite mais próximo). A tela Ajustes do painel (`/app/#/configuracoes`) manda só
+os campos que mudaram; templates e a prévia ficam em Estilo do vídeo, e as opções de cada live
+em Lives (editar).
 
 ### O que vale sem reiniciar
 
@@ -210,14 +210,14 @@ Sem facecam confirmada no trecho, o clipe sai em `game`, qualquer que seja a esc
 ### Templates
 
 Cada live pode usar um template (`templates` no `config.json`) que muda layout, legenda e
-marca por cima do config. No painel novo, a tela **Montagem** (`/app/#/montagem`) mostra uma
+marca por cima do config. No painel novo, a tela **Estilo do vídeo** (`/app/#/montagem`) mostra uma
 prévia que se refaz a cada ajuste, cria e apaga templates e aplica um template a cada
 live. O template guarda só o que difere do config: mudar o config depois ainda vale nele.
 Nomes: letras minúsculas, números e hífen; valores fora da faixa são corrigidos ao salvar.
 
 #### Textos do clipe
 
-Na Montagem, cada template escolhe:
+Em Estilo do vídeo, cada template escolhe:
 
 | chave | opções | efeito |
 |---|---|---|
@@ -295,7 +295,7 @@ Palavrão na legenda queimada vira primeira letra e asteriscos (`p****`, `C*****
 plataforma não limita o alcance do clipe por isso, e o áudio continua como foi falado.
 Lista curta em português, inglês e espanhol (`pipeline/censor.py`), com plural e as
 variações de "caralhoooo" e "fucking"; palavras comuns como "cuidado", "rola" e "pica"
-não entram. `render.caption_censor: false` (ou o botão em Configurações) desliga.
+não entram. `render.caption_censor: false` (ou o botão em Ajustes) desliga.
 
 `asr.keyterms` enviesa o reconhecimento para nomes e gírias ("GTA", "Trevor",
 "Los Santos"). Se o provedor não aceitar, a chamada é refeita sem.
@@ -362,10 +362,10 @@ O clipe não acaba mais num corte seco:
 | `render.fade_out_s` | 0.35 | o vídeo escurece até o preto no fim (0 desliga) |
 | `render.audio_fade_out_s` | 0.6 | o áudio abaixa no fim; no começo entra em 0,1s, sem estalo |
 | `render.loudness_lufs` | -14 | volume do clipe no padrão de Shorts, TikTok e Reels; duas passadas (mede e corrige), pico até −1,5 dB. `null` desliga |
-| `render.hook_s` | 3 | quanto tempo o gancho fica na tela (1 a 15s); a chamada do topo entra logo depois. Também em Configurações |
-| `render.cut_silence` | false | corta as pausas de silêncio entre falas: dentro de uma pausa de 0,8s ou mais (`silence_min_gap`), só sai o trecho em que o áudio da live inteira fica baixo por 0,6s; tiro, porta ou música no meio ficam. Cada corte deixa 0,25s. Muleta solta ("é", "hã") conta como pausa. Funciona junto com o teaser. Também em Configurações |
-| `render.teaser` | false | gancho teaser: `teaser_s` (2,5s) do clímax abrem o clipe, e depois ele volta ao começo com o contexto. O gancho fica na tela durante o teaser e a legenda começa depois. Só em clipe de 12s ou mais. Também em Configurações |
-| `render.progress_bar` | true | barra fina embaixo, na cor de destaque, que enche ao longo do clipe (`progress_bar_h`: 12 px). Também em Configurações |
+| `render.hook_s` | 3 | quanto tempo o gancho fica na tela (1 a 15s); a chamada do topo entra logo depois. Também em Ajustes |
+| `render.cut_silence` | false | corta as pausas de silêncio entre falas: dentro de uma pausa de 0,8s ou mais (`silence_min_gap`), só sai o trecho em que o áudio da live inteira fica baixo por 0,6s; tiro, porta ou música no meio ficam. Cada corte deixa 0,25s. Muleta solta ("é", "hã") conta como pausa. Funciona junto com o teaser. Também em Ajustes |
+| `render.teaser` | false | gancho teaser: `teaser_s` (2,5s) do clímax abrem o clipe, e depois ele volta ao começo com o contexto. O gancho fica na tela durante o teaser e a legenda começa depois. Só em clipe de 12s ou mais. Também em Ajustes |
+| `render.progress_bar` | true | barra fina embaixo, na cor de destaque, que enche ao longo do clipe (`progress_bar_h`: 12 px). Também em Ajustes |
 | `branding.end_card` | true | nos últimos segundos o vídeo escurece e a chamada aparece grande no meio, com o @ embaixo |
 | `branding.end_card_s` | 1.8 | quanto tempo o cartão fica |
 | `branding.end_card_text` | vazio | frase do cartão; vazio usa a chamada. Trocar a chamada não muda esta |
@@ -541,7 +541,7 @@ Numa live calma de GTA V:
 triagem, não no clipe. Alavancas: triagem no Groq (`GROQ_API_KEY`, veja dois níveis
 acima), `moments.peak_z` mais alto, modelo de visão mais barato. Preços em `config.json` → `pricing`.
 
-A tela Custos do painel novo (`/app/#/custos`) mostra o gasto por dia, etapa e live.
+A aba Gastos, em Ajustes (`/app/#/custos`), mostra o gasto por dia, etapa e live.
 `pricing.daily_alert_usd` (padrão 0, desligado) acende um aviso nela quando o gasto do dia
 passa desse valor em dólares.
 
@@ -554,7 +554,7 @@ passa desse valor em dólares.
 
 A trava entra antes da transcrição de cada candidato, então para de gastar de verdade. O
 clipe que já estava sendo feito termina. O log avisa uma vez a cada 10 min por live, e a
-tela Custos mostra quando o orçamento foi atingido. Mudam em Configurações → Custos.
+aba Gastos mostra quando o orçamento foi atingido. Mudam em Ajustes → Custos.
 
 Fora a API: 5 lives 1080p60 ≈ 20 Mbps ≈ 72 GB/dia de download e ~1,5 GB de buffer.
 
@@ -600,4 +600,4 @@ No painel: *configurações → limpeza de disco*.
 `templates` no `config.json` guarda variações de render e marca (logo, @, cores, posição
 da facecam). Cada live usa o template escolhido no painel (opções da live); sem escolha, usa `default`.
 Os quatro estilos prontos de legenda (`palavra-grande`, `destaque-verde`, `frase-inteira`)
-são templates como os outros: dá para editar ou criar novos em Configurações.
+são templates como os outros: dá para editar ou criar novos em Estilo do vídeo.

@@ -4,7 +4,6 @@ import { useLanceState, useLiveEvents } from "./api";
 import { AoVivo } from "./pages/AoVivo";
 import { Clipes } from "./pages/Clipes";
 import { Configuracoes } from "./pages/Configuracoes";
-import { Custos } from "./pages/Custos";
 import { Inicio } from "./pages/Inicio";
 import { Montagem } from "./pages/Montagem";
 import { Publicacao } from "./pages/Publicacao";
@@ -40,7 +39,6 @@ const ICON: Record<string, ReactNode> = {
       <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
     </>
   ),
-  custos: <path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />,
   configuracoes: (
     <>
       <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
@@ -57,13 +55,12 @@ const NAV = [
   { id: "clipes", label: "Clipes" },
   { id: "montagem", label: "Estilo do vídeo" },
   { id: "publicacao", label: "Canal" },
-  { id: "custos", label: "Gastos" },
   { id: "configuracoes", label: "Ajustes" },
 ] as const;
 type Route = (typeof NAV)[number]["id"];
 
 // enderecos antigos continuam abrindo (a Revisao virou parte de Clipes)
-const ALIAS: Record<string, Route> = { revisao: "clipes" };
+const ALIAS: Record<string, Route> = { revisao: "clipes", custos: "configuracoes" };
 
 function readRoute(): Route {
   const hash = window.location.hash.replace("#/", "");
@@ -93,8 +90,6 @@ function Screen({ route }: { route: Route }) {
       return <Montagem />;
     case "publicacao":
       return <Publicacao />;
-    case "custos":
-      return <Custos />;
     case "configuracoes":
       return <Configuracoes />;
   }
