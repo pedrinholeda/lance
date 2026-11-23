@@ -354,6 +354,7 @@ O clipe não acaba mais num corte seco:
 | chave | padrão | o que faz |
 |---|---|---|
 | `moments.tail_s` | 1.0 | respiro depois da última fala, para não cortar a reação na última sílaba |
+| `moments.speech_guard_s` | 2.5 | se ainda há voz no fim do corte (detector leve, sem modelo), estende até a frase acabar, no máximo isto; 0 desliga |
 | `render.fade_out_s` | 0.35 | o vídeo escurece até o preto no fim (0 desliga) |
 | `render.audio_fade_out_s` | 0.6 | o áudio abaixa no fim; no começo entra em 0,1s, sem estalo |
 | `render.loudness_lufs` | -14 | volume do clipe no padrão de Shorts, TikTok e Reels; duas passadas (mede e corrige), pico até −1,5 dB. `null` desliga |
