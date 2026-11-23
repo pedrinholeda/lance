@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.14.0](https://github.com/pedrinholeda/lance/compare/v0.13.0...v0.14.0) (2026-11-23)
+
+
+### Novidades
+
+* **compilado:** compilado por tema, de varios dias e de todas as lives ([fede547](https://github.com/pedrinholeda/lance/commit/fede5472a0077387b9c89df6f12fbc6c8323ba97))
+* **contas:** identidade por conta na tela final dos clipes ([c9cd374](https://github.com/pedrinholeda/lance/commit/c9cd37402955ee7cccbc771a851d37a14266c1d6))
+* **copy:** guia de gancho no prompt do juiz ([b7950cd](https://github.com/pedrinholeda/lance/commit/b7950cd44422e332d6c7e22b99c0c51f64813d8d))
+* **legenda:** fala embolada vira legenda comica ([be40492](https://github.com/pedrinholeda/lance/commit/be404928c899810cf876167e77755979e80222cb))
+* **marca:** @ como marca d'agua translucida ([1aeb51c](https://github.com/pedrinholeda/lance/commit/1aeb51c5f2863d2ff11ce8943329e85a3f684be4))
+* **montagem:** fonte, posicao do gancho e estilo da legenda ([da5f092](https://github.com/pedrinholeda/lance/commit/da5f0920227c662c14a0834a67a77144eae8d08f))
+* **publicacao:** varias contas do YouTube, uma por live ([b573887](https://github.com/pedrinholeda/lance/commit/b573887f724846f963499aef4f7a5812527ce034))
+* **render:** palavrao no audio vira bipe ([75537ad](https://github.com/pedrinholeda/lance/commit/75537ad5a569dcb69a060b238aa4e477aa8c435e))
+* **render:** troca de camera no meio do clipe ([198ff17](https://github.com/pedrinholeda/lance/commit/198ff1791cd22fac64bd08a051ad8bb686dd66ab))
+
+
+### Correções
+
+* **lives:** aceitar link sem https e nome do canal ao cadastrar ([03c19b4](https://github.com/pedrinholeda/lance/commit/03c19b454ddb21ae2ad5ceeb2b94dc35e4ce845e))
+* **web:** adicionar e remover live pelo Ao vivo a qualquer hora ([d33e2a5](https://github.com/pedrinholeda/lance/commit/d33e2a5604a0c015abbe1dd9932cb829d4d8a8c6))
+
 ## [0.13.0](https://github.com/pedrinholeda/lance/compare/v0.12.0...v0.13.0) (2026-11-22)
 
 
