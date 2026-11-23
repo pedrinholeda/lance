@@ -73,3 +73,41 @@ def votes_from_db(db: Any) -> list[tuple[float, int]]:
         return manual + view_votes(db)
     except Exception:
         return manual
+
+
+JEV_MIN = 30  # candidatos que o Jev passou ao LLM, para a tabela valer alguma coisa
+
+
+def jev_table(db: Any, current: float) -> list[dict[str, Any]]:
+    """Subir a nota minima do Jev: quanto LLM se poupa e quanto clipe aprovado se perde.
+
+    Le so candidatos que o Jev deixou passar e o LLM julgou (com a nota do Jev gravada).
+    """
+    rows = (
+        db.conn()
+        .execute(
+            "SELECT gate_score, keep FROM candidates WHERE judge='llm' AND gate_score IS NOT NULL"
+        )
+        .fetchall()
+    )
+    data = [(float(r["gate_score"]), bool(r["keep"])) for r in rows]
+    total = len(data)
+    kept = sum(1 for _, k in data if k)
+    out = []
+    step = 0
+    while True:
+        t = round(current + 0.5 * step, 1)
+        if t > 9.0:
+            break
+        cut = [(g, k) for g, k in data if g < t]
+        out.append(
+            {
+                "min_score": t,
+                "llm_calls": total - len(cut),
+                "llm_saved": len(cut),
+                "clips_lost": sum(1 for _, k in cut if k),
+                "clips_kept": kept - sum(1 for _, k in cut if k),
+            }
+        )
+        step += 1
+    return out
