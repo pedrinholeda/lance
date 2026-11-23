@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from typing import Any
 
 from .db import DB
 
@@ -115,16 +114,3 @@ def add(
     if opts:
         db.set_stream_options(final_slug, **opts)
     return final_slug, sid
-
-
-def list_all(db: DB) -> list[dict[str, Any]]:
-    return [
-        {
-            "slug": r["slug"],
-            "url": r["url"],
-            "platform": r["platform"],
-            "title": r["title"],
-            "status": r["status"],
-        }
-        for r in db.streams(None)
-    ]

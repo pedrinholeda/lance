@@ -698,10 +698,6 @@ class FacecamCache:
         except Exception:
             pass
 
-    def invalidate(self) -> None:
-        """Forca nova deteccao no proximo ciclo (layout mudou)."""
-        self.checked_at = 0.0
-
     def get(self, window: Path, force: bool = False) -> dict[str, Any] | None:
         if not self.cfg.get("enabled", True):
             return None

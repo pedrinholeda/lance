@@ -1,7 +1,7 @@
 """Fontes dos textos do clipe (legenda, gancho, chamada).
 
 As de assets/fonts vem com o lance (SIL OFL): o clipe sai igual no Windows e no Docker.
-"Arial Black" e a do sistema (o padrao de sempre).
+"Arial Black" (o padrao, render.font) e a do sistema.
 """
 
 from __future__ import annotations
@@ -20,8 +20,6 @@ BUNDLED = {
     "Bebas Neue": "BebasNeue-Regular.ttf",
     "Bangers": "Bangers-Regular.ttf",
 }
-DEFAULT = "Arial Black"
-CHOICES = [DEFAULT, *BUNDLED]
 
 
 def ascii_path(path: Path | str) -> str:

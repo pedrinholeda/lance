@@ -32,7 +32,3 @@ def llm_cost(cfg: dict[str, Any], model: str | None, usage: dict[str, Any] | Non
         + int(usage.get("out", 0)) / 1e6 * float(price.get("out", 0.0)),
         6,
     )
-
-
-def brl(cfg: dict[str, Any], usd: float) -> float:
-    return round(usd * float(cfg.get("brl_per_usd", 5.4)), 2)

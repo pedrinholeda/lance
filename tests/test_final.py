@@ -159,21 +159,14 @@ def test_teaser_pega_o_climax_e_so_quando_ligado():
     assert teaser_window(on, 30.0, None) is None
 
 
-def test_teaser_emenda_o_video_e_atrasa_a_legenda():
-    from pipeline.render import _shift_transcript, _with_teaser
+def test_teaser_emenda_o_video():
+    from pipeline.render import _with_segments
 
     filt = "[0:v]crop=1:1[a];[0:v]scale=2:2[b]"
-    out = _with_teaser(filt, (19.2, 21.7))
+    out = _with_segments(filt, [(19.2, 21.7), (0.0, 30.0)])
     assert "trim=start=19.200:end=21.700" in out and "concat=n=2:v=1:a=0" in out
     assert "[tvcat]split=2[tvs0][tvs1]" in out
     assert "[0:v]" not in out.split(";", 4)[-1]  # a cadeia usa as copias, nao a entrada
-    tr = {
-        "segments": [
-            {"start": 1.0, "end": 2.0, "words": [{"word": "oi", "start": 1.0, "end": 1.5}]}
-        ]
-    }
-    moved = _shift_transcript(tr, 2.5)
-    assert moved["segments"][0]["start"] == 3.5 and moved["segments"][0]["words"][0]["end"] == 4.0
 
 
 def test_gancho_aparece_desde_o_primeiro_frame():

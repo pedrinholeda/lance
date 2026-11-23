@@ -135,11 +135,3 @@ class RingBuffer:
             ]
         )
         return out_path
-
-    def wait_until_ready(self, min_seconds: float, timeout: float = 120) -> bool:
-        deadline = time.time() + timeout
-        while time.time() < deadline:
-            if self.buffer_seconds() >= min_seconds:
-                return True
-            time.sleep(2)
-        return self.buffer_seconds() >= min_seconds

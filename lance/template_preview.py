@@ -16,9 +16,6 @@ from .templates import resolve
 
 _cache: dict[str, tuple[float, Path]] = {}
 _lock = threading.Lock()
-SAMPLE_LABELS = [
-    "CARALHO MANO OLHA ISSO",
-]
 
 
 def _sample_source(cfg: Any) -> tuple[Path, dict[str, Any] | None]:

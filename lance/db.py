@@ -439,14 +439,6 @@ class DB:
             out["note"] = None
         return out
 
-    def pending_publishes(self) -> int:
-        row = (
-            self.conn()
-            .execute("SELECT COUNT(*) n FROM publish_queue WHERE state IN ('queued','uploading')")
-            .fetchone()
-        )
-        return int(row["n"] or 0)
-
     # -- dedupe por tempo ----------------------------------------------
     def overlapping_clip(self, stream_id: int, start_ts: float, end_ts: float) -> int | None:
         """Id de um clipe existente que divide mais da metade do tempo com este intervalo.
