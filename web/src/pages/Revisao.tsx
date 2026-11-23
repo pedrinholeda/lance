@@ -42,6 +42,10 @@ const LAYOUTS: [string, string][] = [
   ["game", "jogo"],
 ];
 
+function secs(s: number) {
+  return `${Math.max(0, s).toFixed(1).replace(".", ",")}s`;
+}
+
 function fmt(d: number) {
   if (Math.abs(d) < 0.05) return "0s";
   return `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1).replace(".", ",")}s`;
@@ -262,14 +266,20 @@ function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
     if (!cut) return;
     const next = cut.start_delta + dStart + step;
     const length = cut.length - (dStart + step) + dEnd;
-    if (next < cut.min_start_delta - 0.01 || length < 5) return;
+    if (length < 5) return setMsg("o clipe precisa de pelo menos 5s");
+    if (next < cut.min_start_delta - 0.01)
+      return setMsg(`chegou no limite: a fonte guardou só ${secs(-cut.min_start_delta)} antes do início`);
+    setMsg("");
     setDStart(dStart + step);
   }
   function moveEnd(step: number) {
     if (!cut) return;
     const next = cut.end_delta + dEnd + step;
     const length = cut.length - dStart + dEnd + step;
-    if (next > cut.max_end_delta + 0.01 || length < 5) return;
+    if (length < 5) return setMsg("o clipe precisa de pelo menos 5s");
+    if (next > cut.max_end_delta + 0.01)
+      return setMsg(`chegou no limite: a fonte guardou só ${secs(cut.max_end_delta)} depois do fim`);
+    setMsg("");
     setDEnd(dEnd + step);
   }
 
@@ -360,6 +370,10 @@ function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
               </button>
             ))}
           </div>
+          <p className="mt-1 text-[11px] text-fg-subtle">
+            Dá para estender mais {secs(-cut.min_start_delta + cut.start_delta + dStart)} antes e{" "}
+            {secs(cut.max_end_delta - cut.end_delta - dEnd)} depois.
+          </p>
           {extended && (
             <p className="mt-1 text-[11px] text-warn">O trecho estendido não tem legenda (não foi transcrito).</p>
           )}

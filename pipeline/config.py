@@ -163,7 +163,8 @@ DEFAULTS: dict[str, Any] = {
         # guarda o trecho limpo (.src.mp4) para trocar gancho e chamada depois
         "keep_source": True,
         # margem da fonte limpa antes e depois do corte: a revisao estende o clipe nela
-        "source_pad_s": 4.0,
+        # (10s de cada lado; o fim tambem para onde a live ainda nao tinha chegado)
+        "source_pad_s": 10.0,
     },
     "publish": {
         "auto": False,

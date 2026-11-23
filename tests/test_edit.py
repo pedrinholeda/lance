@@ -227,3 +227,10 @@ def test_legenda_acompanha_o_corte():
     out = edit._shift_words(tr, -2.0, 10.0)  # comecou 2s depois
     assert [w["word"] for w in out["segments"][0]["words"]] == ["tchau"]
     assert out["segments"][0]["words"][0]["start"] == 0.5
+
+
+def test_fonte_guarda_dez_segundos_de_cada_lado():
+    # com 4s, o editor parava no meio de uma frase que continuava; 10s cobre a reacao
+    from pipeline.config import DEFAULTS
+
+    assert DEFAULTS["render"]["source_pad_s"] == 10.0
