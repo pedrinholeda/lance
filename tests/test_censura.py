@@ -85,3 +85,12 @@ def test_audio_do_clipe_leva_o_bipe():
     t = {"segments": [{"words": [{"word": "porra", "start": 2.0, "end": 2.3}]}]}
     assert _audio_fade({"audio_censor": "bipe"}, 10.0, None, t).startswith("aformat=")
     assert "aeval" not in _audio_fade({"audio_censor": "off"}, 10.0, None, t)
+
+
+def test_bipe_vem_desligado():
+    from pipeline.config import DEFAULTS
+    from pipeline.render import _audio_fade
+
+    t = {"segments": [{"words": [{"word": "porra", "start": 2.0, "end": 2.3}]}]}
+    assert DEFAULTS["render"]["audio_censor"] == "off"
+    assert "aeval" not in _audio_fade({}, 10.0, None, t)  # sem escolher, o audio fica como foi

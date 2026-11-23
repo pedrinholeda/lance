@@ -113,8 +113,8 @@ DEFAULTS: dict[str, Any] = {
         # quanto tempo o gancho fica na tela (s); a chamada do topo entra depois dele
         # gancho por 3s: le-se rapido e libera a tela para o lance (template inicial)
         "hook_s": 3.0,
-        # palavrao no audio: "bipe", "mudo" ou "off" (a legenda segue caption_censor)
-        "audio_censor": "bipe",
+        # palavrao no audio: "off" (padrao), "bipe" ou "mudo"; liga na Montagem
+        "audio_censor": "off",
         # troca de camera no meio do clipe: reacao forte vai para a webcam, lance do jogo
         # para o jogo em tela cheia (pipeline/camswitch.py, local)
         "cam_switch": True,
