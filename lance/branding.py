@@ -45,6 +45,14 @@ def _font(branding: dict[str, Any]) -> str | None:
 POSITIONS_CTA = {"auto", "top", "middle", "bottom"}
 
 
+# marca d'agua: no meio da tela, um pouco abaixo do meio, ou num canto de baixo
+WATERMARK_POS = {
+    "centro": ("(w-text_w)/2", "(h-text_h)/2"),
+    "baixo": ("(w-text_w)/2", "h*0.72"),
+    "canto": ("w-text_w-40", "h-text_h-200"),
+}
+
+
 def _size(branding: dict[str, Any], key: str, default: int) -> int:
     try:
         return max(16, min(160, int(branding.get(key) or default)))
@@ -155,7 +163,20 @@ def build(
             enable = ""
 
         handle = (branding.get("handle") or "").strip()
-        if handle and handle_y:
+        watermark = branding.get("handle_style") == "marca"
+        if handle and watermark:
+            # marca d'agua: o @ translucido e discreto o clipe inteiro, sem tarja
+            alpha = max(0.1, min(0.8, float(branding.get("watermark_opacity") or 0.35)))
+            x, y = WATERMARK_POS.get(
+                str(branding.get("watermark_position") or "centro"), WATERMARK_POS["centro"]
+            )
+            filters.append(
+                f"[{current}]drawtext={font_arg}:text='{_esc_text(handle)}'"
+                f":fontsize={_size(branding, 'handle_size', 46)}:fontcolor=white@{alpha:.2f}"
+                f":borderw=2:bordercolor=black@{alpha / 2:.2f}:x={x}:y={y}[wm]"
+            )
+            current = "wm"
+        elif handle and handle_y:
             filters.append(
                 f"[{current}]drawtext={font_arg}:text='{_esc_text(handle)}'"
                 f":fontsize={_size(branding, 'handle_size', 46)}:fontcolor=white:borderw=3:bordercolor=black@0.8"

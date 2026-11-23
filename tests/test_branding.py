@@ -32,3 +32,18 @@ def test_caixa_da_cam_mantem_a_proporcao_e_o_quadrado_fica_no_meio():
     sq = box_to_pixels(box, 1280, 720)
     assert sq["w"] == sq["h"] == 216.0
     assert sq["x"] == full["x"] + (384 - 216) / 2  # centralizado, nao preso a esquerda
+
+
+def test_arroba_como_marca_dagua():
+    brand = {
+        **BRAND,
+        "handle": "@canal",
+        "handle_style": "marca",
+        "watermark_position": "canto",
+        "watermark_opacity": 0.3,
+    }
+    _inputs, filt = branding.build("v1", "vout", 1, brand, placement="bottom", show_after=6.2)
+    assert "fontcolor=white@0.30" in filt and "x=w-text_w-40" in filt
+    # translucido o clipe todo: sem tarja e sem esperar o gancho
+    wm = next(part for part in filt.split(";") if "@canal" in part)
+    assert "box=1" not in wm and "enable" not in wm

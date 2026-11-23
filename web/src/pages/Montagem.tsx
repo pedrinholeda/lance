@@ -71,6 +71,19 @@ const GROUPS: { title: string; fields: Field[] }[] = [
     title: "Marca",
     fields: [
       { p: "branding.handle", l: "@ do canal", t: "text", ph: "@seucanal" },
+      {
+        p: "branding.handle_style",
+        l: "Como o @ aparece",
+        t: "sel",
+        opts: [["faixa", "faixa (com tarja escura)"], ["marca", "marca d'água (translúcido, o clipe todo)"]],
+      },
+      {
+        p: "branding.watermark_position",
+        l: "Marca d'água: onde",
+        t: "sel",
+        opts: [["centro", "no meio"], ["baixo", "um pouco abaixo do meio"], ["canto", "canto de baixo"]],
+      },
+      { p: "branding.watermark_opacity", l: "Marca d'água: opacidade", t: "num", min: 0.1, max: 0.8, step: 0.05 },
       { p: "branding.cta", l: "Chamada", t: "text", ph: "SEGUE PRA MAIS" },
       { p: "branding.cta_size", l: "Tamanho da chamada", t: "num", min: 24, max: 120 },
       { p: "branding.handle_size", l: "Tamanho do @", t: "num", min: 24, max: 120 },
