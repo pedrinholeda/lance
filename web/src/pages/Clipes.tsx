@@ -49,13 +49,14 @@ export function Clipes() {
   const [tab, setTab] = useState<ClipTab>("revisar");
   const [slug, setSlug] = useState("");
   const [order, setOrder] = useState("novos");
+  const [fav, setFav] = useState(false);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [openId, setOpenId] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string; url?: string } | null>(null);
   const [restyle, pollRestyle] = useRestyle();
-  const q = useClips(tab, slug, order);
+  const q = useClips(tab, slug, order, fav);
   const clips = useMemo(() => q.data?.clips || [], [q.data]);
   const counts = q.data?.counts;
   const lives = (state.data?.streams || []).map((s) => s.slug);
@@ -63,7 +64,7 @@ export function Clipes() {
   const fb = state.data?.feedback;
 
   // trocar de aba, live ou ordem desmarca tudo (o que estava marcado sumiu da lista)
-  useEffect(() => setSel(new Set()), [tab, slug, order]);
+  useEffect(() => setSel(new Set()), [tab, slug, order, fav]);
 
   const openIdx = clips.findIndex((c) => c.id === openId);
   if (openId !== null && openIdx >= 0) {
@@ -117,6 +118,8 @@ export function Clipes() {
         reject: "rejeitados",
         pending: "de volta para revisar",
         delete: "apagados",
+        favorite: "nos favoritos",
+        unfavorite: "fora dos favoritos",
       };
       const errs = r.data?.errors?.length ? ` · ${r.data.errors.length} não: ${r.data.errors[0]}` : "";
       setNote({ ok: true, text: `${r.data?.done ?? n} ${labels[action]}${errs}` });
@@ -163,6 +166,13 @@ export function Clipes() {
           ))}
         </div>
         <span className="flex-1" />
+        <button
+          onClick={() => setFav(!fav)}
+          aria-pressed={fav}
+          className={`${field} font-medium ${fav ? "border-accent text-accent-text" : ""}`}
+        >
+          {fav ? "★ Só favoritos" : "☆ Só favoritos"}
+        </button>
         <label className="flex items-center gap-2 text-[13px] text-fg-muted">
           Live
           <select value={slug} onChange={(e) => setSlug(e.target.value)} className={field}>
@@ -212,7 +222,11 @@ export function Clipes() {
         <Empty>Carregando…</Empty>
       ) : clips.length === 0 ? (
         <Empty>
-          {tab === "revisar" ? "Nada esperando revisão. Quando um clipe sair, ele aparece aqui." : "Nenhum clipe aqui."}
+          {fav
+            ? "Nenhum favorito aqui. Toque na estrela de um clipe para favoritar."
+            : tab === "revisar"
+              ? "Nada esperando revisão. Quando um clipe sair, ele aparece aqui."
+              : "Nenhum clipe aqui."}
         </Empty>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -238,6 +252,20 @@ export function Clipes() {
                   }`}
                 >
                   ✓
+                </button>
+                <button
+                  onClick={async () => {
+                    await postData("/api/clips/bulk", { ids: [c.id], action: c.favorite ? "unfavorite" : "favorite" });
+                    qc.invalidateQueries({ queryKey: ["clips"] });
+                  }}
+                  aria-pressed={!!c.favorite}
+                  aria-label={c.favorite ? `Tirar #${c.id} dos favoritos` : `Favoritar #${c.id}`}
+                  title={c.favorite ? "Tirar dos favoritos" : "Favoritar"}
+                  className={`absolute right-2.5 top-10 flex size-8 items-center justify-center rounded-full text-[18px] leading-none ${
+                    c.favorite ? "bg-accent text-[#141414]" : "bg-black/45 text-white"
+                  }`}
+                >
+                  {c.favorite ? "★" : "☆"}
                 </button>
                 <span
                   className={`absolute right-2.5 top-2.5 rounded-full px-2 text-[12px] font-bold ${
@@ -285,6 +313,14 @@ export function Clipes() {
           {tab !== "revisar" && tab !== "publicados" && (
             <button onClick={() => bulk("pending")} disabled={busy} className="rounded-lg border border-bg/30 px-3.5 py-2">
               Voltar para revisar
+            </button>
+          )}
+          <button onClick={() => bulk("favorite")} disabled={busy} className="rounded-lg border border-bg/30 px-3.5 py-2">
+            ★ Favoritar
+          </button>
+          {fav && (
+            <button onClick={() => bulk("unfavorite")} disabled={busy} className="rounded-lg border border-bg/30 px-3.5 py-2">
+              Tirar dos favoritos
             </button>
           )}
           <div className="relative">

@@ -128,6 +128,9 @@ class DB:
                 # views do YouTube (lance/views.py): o que performa ensina a nota
                 if col not in cols:
                     c.execute(f"ALTER TABLE clips ADD COLUMN {col} {kind}")
+            if "favorite" not in cols:
+                # estrela do usuario: "esse e dos bons", separado de aprovar
+                c.execute("ALTER TABLE clips ADD COLUMN favorite INTEGER DEFAULT 0")
             if "review" not in cols:
                 # revisao humana (painel novo): vazio = pendente. Voto antigo vira decisao
                 c.execute("ALTER TABLE clips ADD COLUMN review TEXT")
@@ -289,7 +292,12 @@ class DB:
     }
 
     def clips_by(
-        self, tab: str, slug: str | None = None, order: str = "novos", limit: int = 200
+        self,
+        tab: str,
+        slug: str | None = None,
+        order: str = "novos",
+        limit: int = 200,
+        favorites: bool = False,
     ) -> list[sqlite3.Row]:
         """Clipes de uma aba da tela Clipes (com arquivo), de uma live ou de todas."""
         if tab not in self.CLIP_TABS:
@@ -302,6 +310,8 @@ class DB:
         if slug:
             sql += " AND s.slug=?"
             args.append(slug)
+        if favorites:
+            sql += " AND COALESCE(c.favorite, 0)=1"
         sql += " ORDER BY " + (
             "c.score DESC, c.created_at DESC" if order == "nota" else "c.created_at DESC"
         )
@@ -322,6 +332,13 @@ class DB:
                 sql += " AND s.slug=?"
             out[tab] = int(self.conn().execute(sql, args).fetchone()[0])
         return out
+
+    def set_favorite(self, clip_id: int, on: bool) -> bool:
+        """Marca ou desmarca o clipe como favorito."""
+        cur = self.conn().execute(
+            "UPDATE clips SET favorite=? WHERE id=?", (1 if on else 0, int(clip_id))
+        )
+        return cur.rowcount > 0
 
     def review_queue(self, limit: int = 200) -> list[sqlite3.Row]:
         """Clipes esperando revisao, do mais novo ao mais velho (a Revisao do painel)."""

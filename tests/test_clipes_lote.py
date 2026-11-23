@@ -76,3 +76,19 @@ def test_compilado_dos_escolhidos_segue_a_ordem_da_live(db, stream_id, tmp_path,
     escolhidos = compilation.pick_ids(db, [c, a])
     assert [x["id"] for x in escolhidos] == [a, c]  # na ordem em que aconteceram
     assert all(x["duration"] == 20.0 for x in escolhidos)
+
+
+def test_favoritar_varios_e_filtrar_so_favoritos(panel, db, stream_id, tmp_path):  # noqa: F811
+    a, b, c = _clips(db, stream_id, tmp_path, 3)
+    status, body, _ = panel["request"](
+        "POST", "/api/clips/bulk", {"ids": [a, c], "action": "favorite"}, JSON
+    )
+    assert status == 200 and json.loads(body)["done"] == 2
+    status, body, _ = panel["request"]("GET", "/api/clips?tab=revisar&fav=1")
+    data = json.loads(body)
+    assert {x["id"] for x in data["clips"]} == {a, c}
+    assert all(x["favorite"] for x in data["clips"])
+    panel["request"]("POST", "/api/clips/bulk", {"ids": [a], "action": "unfavorite"}, JSON)
+    assert [r["id"] for r in db.clips_by("revisar", favorites=True)] == [c]
+    # favoritar nao muda a revisao
+    assert {r["id"] for r in db.clips_by("revisar")} == {a, b, c}
