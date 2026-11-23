@@ -220,6 +220,7 @@ Na Montagem, cada template escolhe:
 | `render.hook_position` | top, middle, bottom | onde fica o gancho; `render.hook_margin_v` (px) é a distância da borda |
 | `render.hook_color` | cor | cor do gancho (padrão amarelo) |
 | `render.karaoke_style` | contorno, caixa | legenda com borda preta ou com tarja escura atrás |
+| `render.audio_censor` | bipe (padrão), mudo, off | palavrão no áudio vira bipe de 1 kHz ou silêncio, no tempo exato da palavra. O YouTube limita anúncio em vídeo com palavrão, principalmente no começo |
 | `render.karaoke_color` / `karaoke_accent` | cor | cor do texto e da palavra falada |
 | `branding.cta_size` / `handle_size` | 24 a 120 | tamanho da chamada e do @ |
 

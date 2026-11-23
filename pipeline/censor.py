@@ -1,6 +1,7 @@
-"""Palavrao na legenda queimada vira p***: a plataforma nao limita o alcance do clipe.
+"""Palavrao na legenda queimada vira p***, e no audio vira bipe (ou silencio).
 
-So o texto da legenda muda; o audio fica como foi falado. Lista curta e direta em
+O YouTube limita anuncio em video com palavrao, principalmente no comeco: a legenda e o
+audio censurados deixam o clipe mais facil de monetizar (render.audio_censor). Lista curta e direta em
 portugues, ingles e espanhol (os idiomas das lives). Palavras exatas, e algumas raizes
 que so aparecem em palavrao ("caralh", "fuck"), para pegar as variacoes.
 """
@@ -96,6 +97,40 @@ def is_bad(word: str) -> bool:
 
 def _mask(token: str) -> str:
     return token[0] + "*" * (len(token) - 1) if len(token) > 1 else "*"
+
+
+def bad_spans(transcript: dict | None, pad: float = 0.04) -> list[tuple[float, float]]:
+    """Trechos (inicio, fim) das palavras proibidas na fala, ja juntando as coladas."""
+    spans: list[tuple[float, float]] = []
+    for seg in (transcript or {}).get("segments") or []:
+        for w in seg.get("words") or []:
+            if any(is_bad(tok) for tok in _TOKEN.findall(str(w.get("word") or ""))):
+                a = max(0.0, float(w.get("start") or 0) - pad)
+                b = float(w.get("end") or 0) + pad
+                if b > a:
+                    spans.append((a, b))
+    spans.sort()
+    merged: list[tuple[float, float]] = []
+    for a, b in spans:
+        if merged and a <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+        else:
+            merged.append((a, b))
+    return merged
+
+
+def audio_filter(spans: list[tuple[float, float]], mode: str) -> str:
+    """Filtro de audio que cobre os trechos: bipe de 1 kHz ou silencio. Vazio = nada."""
+    if not spans or mode not in ("bipe", "mudo"):
+        return ""
+    cond = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in spans)
+    if mode == "mudo":
+        return f"volume=volume=0:enable='{cond}'"
+    beep = "0.3*sin(2*PI*1000*t)"
+    return (
+        "aformat=channel_layouts=stereo,"
+        f"aeval=exprs='if({cond},{beep},val(0))|if({cond},{beep},val(1))':c=same"
+    )
 
 
 def censor(text: str) -> str:
