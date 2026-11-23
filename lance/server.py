@@ -130,6 +130,8 @@ LIMITS: dict[str, tuple[float, float]] = {
     "branding.cta_size": (24, 120),
     "branding.handle_size": (24, 120),
     "branding.watermark_opacity": (0.1, 0.8),
+    "branding.credit_size": (20, 80),
+    "branding.credit_offset": (0, 800),
     "pricing.daily_budget_usd": (0, 1000),
     "pricing.max_candidates_per_hour": (0, 10000),
     "pricing.brl_per_usd": (0.1, 100),

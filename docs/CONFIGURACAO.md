@@ -231,6 +231,7 @@ Na Montagem, cada template escolhe:
 | `render.karaoke_color` / `karaoke_accent` | cor | cor do texto e da palavra falada |
 | `branding.cta_size` / `handle_size` | 24 a 120 | tamanho da chamada e do @ |
 | `branding.handle_style` | faixa, marca | o @ numa faixa com tarja, ou como marca d'água translúcida o clipe inteiro (`watermark_position`: centro, baixo, canto; `watermark_opacity`: 0,1 a 0,8) |
+| `branding.credit` | false | crédito do streamer embaixo no centro, tirado do link da live (`twitch.tv/canal`, `kick.com/canal`, `youtube.com/@canal`); some quando o cartão final entra. `credit_size` (20 a 80) e `credit_offset` (distância do fundo, px) |
 
 A chamada espera o gancho sair quando os dois ficam na mesma faixa da tela (em cima, no
 meio ou embaixo).

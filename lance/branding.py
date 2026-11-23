@@ -65,6 +65,37 @@ def end_text(branding: dict[str, Any]) -> str:
     return (branding.get("end_card_text") or "").strip() or (branding.get("cta") or "").strip()
 
 
+def credit_text(url: str | None) -> str:
+    """Credito do streamer a partir do link da live: twitch.tv/canal, kick.com/canal...
+
+    Sem https e sem www, so o caminho do canal (nada de ?query). Link estranho: vazio.
+    """
+    import re
+
+    raw = (url or "").strip()
+    if not raw:
+        return ""
+    m = re.match(r"^(?:https?://)?(?:www\.|m\.)?([^/?#\s]+)(/[^?#\s]*)?", raw, re.IGNORECASE)
+    if not m:
+        return ""
+    host = m.group(1).lower()
+    parts = [p for p in (m.group(2) or "").split("/") if p]
+    if host.endswith("twitch.tv") and parts:
+        return f"twitch.tv/{parts[0].lower()}"
+    if host.endswith("kick.com") and parts:
+        return f"kick.com/{parts[0].lower()}"
+    if host.endswith("youtube.com") and parts:
+        first = parts[0]
+        if first.startswith("@"):
+            return f"youtube.com/{first}"
+        if first in ("c", "channel", "user") and len(parts) > 1:
+            return f"youtube.com/{first}/{parts[1]}"
+        return ""  # link de video (watch?v=...) nao diz o canal
+    if "." in host and parts:
+        return f"{host}/{parts[0]}"
+    return ""
+
+
 def text_positions(
     branding: dict[str, Any], placement: str = "bottom"
 ) -> tuple[str | None, str | None]:
@@ -193,6 +224,19 @@ def build(
                 f":x=(w-text_w)/2:y={cta_y}{enable}[ct]"
             )
             current = "ct"
+
+        credit = (branding.get("credit_text") or "").strip()
+        if credit and branding.get("credit"):
+            # credito do streamer: pequeno, embaixo no centro, ate o cartao final entrar
+            off = int(branding.get("credit_offset", 70))
+            until_end = f":enable='lt(t,{end_card_at:.2f})'" if end_card_at > 0 else ""
+            filters.append(
+                f"[{current}]drawtext={font_arg}:text='{_esc_text(credit)}'"
+                f":fontsize={_size(branding, 'credit_size', 34)}:fontcolor=white@0.85"
+                f":borderw=2:bordercolor=black@0.7"
+                f":x=(w-text_w)/2:y=h-{off}-text_h{until_end}[cr]"
+            )
+            current = "cr"
 
         if end_card_at > 0 and final:
             on = f":enable='gte(t,{end_card_at:.2f})'"
