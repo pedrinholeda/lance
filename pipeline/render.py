@@ -7,7 +7,11 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .fonts import FONTS_DIR, ascii_path, ass_color
 from .util import find_exe, log, run
+
+# gancho: em cima (8), no meio (5) ou embaixo (2), no alinhamento do ASS
+HOOK_ALIGN = {"top": 8, "middle": 5, "bottom": 2}
 
 ASS_HEADER = """[Script Info]
 ScriptType: v4.00+
@@ -19,12 +23,21 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Sub,{font},{sub_size},&H00FFFFFF,&H0000FFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,6,3,2,64,64,{sub_mv},1
-Style: Karaoke,{font},{karaoke_size},&H00FFFFFF,&H0000FFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,4,2,48,48,{karaoke_mv},1
-Style: Hook,{font},{hook_size},&H0000FFFF,&H0000FFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,4,8,56,56,140,1
+Style: Karaoke,{font},{karaoke_size},{karaoke_color},&H0000FFFF,{karaoke_outline},&H64000000,-1,0,0,0,100,100,0,0,{karaoke_border},{karaoke_ow},4,2,48,48,{karaoke_mv},1
+Style: Hook,{font},{hook_size},{hook_color},&H0000FFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,4,{hook_align},56,56,{hook_mv},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
+
+
+def _fontsdir() -> str:
+    """As fontes que vem com o lance, para o libass achar pelo nome."""
+    if not FONTS_DIR.is_dir():
+        return ""
+    # sem resolve(): ele devolveria o caminho longo, com acento, de novo
+    short = ascii_path(FONTS_DIR).replace("\\", "/").replace(":", r"\:")
+    return f":fontsdir='{short}'"
 
 
 def _ass_time(t: float) -> str:
@@ -88,7 +101,15 @@ def build_ass(
             sub_size=sub_size,
             karaoke_size=int(cfg.get("karaoke_size") or 96),
             karaoke_mv=int(cfg.get("karaoke_margin_v") or 300),
+            karaoke_color=ass_color(cfg.get("karaoke_color"), "&H00FFFFFF"),
+            # "caixa": tarja escura atras do texto (BorderStyle 3); "contorno": borda preta
+            karaoke_border=3 if cfg.get("karaoke_style") == "caixa" else 1,
+            karaoke_outline="&H99000000" if cfg.get("karaoke_style") == "caixa" else "&H00000000",
+            karaoke_ow=14 if cfg.get("karaoke_style") == "caixa" else 7,
             hook_size=int(cfg.get("hook_size") or 92),
+            hook_color=ass_color(cfg.get("hook_color"), "&H0000FFFF"),
+            hook_align=HOOK_ALIGN.get(str(cfg.get("hook_position") or "top"), 8),
+            hook_mv=int(cfg.get("hook_margin_v") or 140),
             sub_mv=int(cfg.get("sub_margin_v") or 300),
         )
     ]
@@ -226,7 +247,8 @@ def _word_events(
     max_words = int(cfg.get("karaoke_words") or 3)
     usable = width - 128
     max_chars = max(10, int(usable / (size * 0.58)))
-    accent = cfg.get("karaoke_accent") or "&H0000FFFF"  # amarelo (AABBGGRR)
+    accent = ass_color(cfg.get("karaoke_accent"), "&H0000FFFF")  # amarelo (AABBGGRR)
+    base = ass_color(cfg.get("karaoke_color"), "&H00FFFFFF")
 
     words = [w for w in words if w["start"] < clip_len]
     if not words:
@@ -251,7 +273,7 @@ def _word_events(
             parts = []
             for xi, other in enumerate(card):
                 txt = _ass_escape(other["word"])
-                parts.append(f"{{\\c{accent}&}}{txt}{{\\c&HFFFFFF&}}" if xi == wi else txt)
+                parts.append(f"{{\\c{accent}&}}{txt}{{\\c{base}&}}" if xi == wi else txt)
             body = " ".join(parts)
             events.append(
                 f"Dialogue: 1,{_ass_time(start)},{_ass_time(end)},Karaoke,,0,0,0,,{{\\fs{size}}}{body}"
@@ -450,19 +472,18 @@ def _brand_placement(
 
     branding.cta_position escolhe: top, middle, bottom ou auto. No auto, no empilhado o
     rodape e a faixa do jogo, e la a chamada caia em cima da legenda do proprio jogo: ela
-    sobe para o alto da webcam. No topo, entra quando o gancho sai (o gancho ocupa o
-    topo nos primeiros segundos).
+    sobe para o alto da webcam. Na mesma faixa do gancho (render.hook_position, em cima
+    por padrao), entra quando o gancho sai.
     """
     hook_on = bool(hook and cfg.get("hook_caption", True))
     after_hook = round(min(hook_s(cfg), clip_len) + 0.2, 2) if hook_on else 0.0
+    # a chamada espera o gancho sair quando os dois ficam na mesma faixa da tela
+    hook_zone = str(cfg.get("hook_position") or "top")
     chosen = str((branding or {}).get("cta_position") or "auto")
-    if chosen == "top":
-        return "top", after_hook
-    if chosen in ("middle", "bottom"):
-        return chosen, 0.0
-    if layout != "stack" or not face or not cfg.get("stack_brand_top", True):
-        return "bottom", 0.0
-    return "top", after_hook
+    if chosen not in ("top", "middle", "bottom"):
+        use_top = layout == "stack" and face and cfg.get("stack_brand_top", True)
+        chosen = "top" if use_top else "bottom"
+    return chosen, after_hook if chosen == hook_zone else 0.0
 
 
 def _caption_at_seam(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -777,12 +798,13 @@ def render_clip(
         ass_path.write_text(
             build_ass(transcript, hook, total, cfg, captions_until=until), encoding="utf-8"
         )
-        filt += f";[v0]ass=filename='{_escape_filter_path(ass_path)}'[v1]"
+        filt += f";[v0]ass=filename='{_escape_filter_path(ass_path)}'{_fontsdir()}[v1]"
     else:
         filt += ";[v0]null[v1]"
 
     from lance.branding import build as build_branding
 
+    branding = {**(branding or {}), "font_family": cfg.get("font")} if branding else branding
     placement, show_after = _brand_placement(cfg, layout, face, hook, total, branding)
     extra_inputs, brand_filter = build_branding(
         "v1",
@@ -872,12 +894,13 @@ def render_still(
     if cfg.get("burn_subs", True):
         ass_path = out_path.with_suffix(".ass")
         ass_path.write_text(build_ass(transcript, hook, 10.0, cfg), encoding="utf-8")
-        filt += f";[v0]ass=filename='{_escape_filter_path(ass_path)}'[v1]"
+        filt += f";[v0]ass=filename='{_escape_filter_path(ass_path)}'{_fontsdir()}[v1]"
     else:
         filt += ";[v0]null[v1]"
     from lance.branding import build as build_branding
 
     # previa de um quadro: mostra a marca onde ela vai ficar, sem esperar o gancho sair
+    branding = {**(branding or {}), "font_family": cfg.get("font")} if branding else branding
     placement, _ = _brand_placement(cfg, layout, face, hook, 0.0, branding)
     extra_inputs, brand_filter = build_branding("v1", "vout", 1, branding, placement=placement)
     filt += ";" + brand_filter

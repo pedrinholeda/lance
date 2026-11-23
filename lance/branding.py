@@ -27,6 +27,11 @@ def _font(branding: dict[str, Any]) -> str | None:
     explicit = branding.get("font")
     if explicit and Path(explicit).exists():
         return explicit
+    from pipeline.fonts import font_file
+
+    bundled = font_file(branding.get("font_family"))
+    if bundled:
+        return bundled
     for cand in (
         r"C:\Windows\Fonts\arialbd.ttf",
         r"C:\Windows\Fonts\arial.ttf",
@@ -38,6 +43,13 @@ def _font(branding: dict[str, Any]) -> str | None:
 
 
 POSITIONS_CTA = {"auto", "top", "middle", "bottom"}
+
+
+def _size(branding: dict[str, Any], key: str, default: int) -> int:
+    try:
+        return max(16, min(160, int(branding.get(key) or default)))
+    except (TypeError, ValueError):
+        return default
 
 
 def end_text(branding: dict[str, Any]) -> str:
@@ -146,7 +158,7 @@ def build(
         if handle and handle_y:
             filters.append(
                 f"[{current}]drawtext={font_arg}:text='{_esc_text(handle)}'"
-                f":fontsize=46:fontcolor=white:borderw=3:bordercolor=black@0.8"
+                f":fontsize={_size(branding, 'handle_size', 46)}:fontcolor=white:borderw=3:bordercolor=black@0.8"
                 f":box=1:boxcolor=black@0.35:boxborderw=16"
                 f":x=(w-text_w)/2:y={handle_y}{enable}[hd]"
             )
@@ -155,7 +167,7 @@ def build(
         if cta and cta_y:
             filters.append(
                 f"[{current}]drawtext={font_arg}:text='{_esc_text(cta.upper())}'"
-                f":fontsize=40:fontcolor={branding.get('accent', '0xFFD400')}"
+                f":fontsize={_size(branding, 'cta_size', 40)}:fontcolor={branding.get('accent', '0xFFD400')}"
                 f":borderw=3:bordercolor=black@0.85"
                 f":x=(w-text_w)/2:y={cta_y}{enable}[ct]"
             )

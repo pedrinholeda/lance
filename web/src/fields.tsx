@@ -8,7 +8,7 @@ export type Field =
   | { p: string; l: string; t: "bool" }
   | { p: string; l: string; t: "sel"; opts: Opt[] }
   | { p: string; l: string; t: "text"; ph?: string }
-  | { p: string; l: string; t: "color" }
+  | { p: string; l: string; t: "color"; ass?: boolean; fallback?: string }
   | { p: string; l: string; t: "list"; ph?: string }
   | { p: string; l: string; t: "hours" };
 
@@ -41,6 +41,14 @@ export function nest(changes: Record<string, unknown>): Config {
 // vazio e ausente contam como iguais: apagar um texto que nao existia nao e mudanca
 export const blank = (v: unknown) => (v == null ? "" : v);
 export const same = (a: unknown, b: unknown) => JSON.stringify(blank(a)) === JSON.stringify(blank(b));
+// cor da legenda no formato do ASS (&HAABBGGRR) -> #RRGGBB; ja em #RRGGBB, igual
+export function assToHex(v: unknown, fallback = "#FFFFFF"): string {
+  const s = String(v || "");
+  const m = /^&H(?:[0-9a-f]{2})?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(s);
+  if (m) return `#${m[3]}${m[2]}${m[1]}`.toUpperCase();
+  return /^#[0-9a-f]{6}$/i.test(s) ? s.toUpperCase() : fallback;
+}
+
 export const toHex = (v: unknown) => "#" + String(v || "0xFFD400").replace(/^0x/i, "").slice(-6);
 export const fromHex = (h: string) => "0x" + h.replace("#", "").toUpperCase();
 
@@ -104,11 +112,13 @@ export function Control({ f, value, onChange }: { f: Field; value: unknown; onCh
           <input
             type="color"
             className="h-9 w-12 cursor-pointer rounded-lg border border-line bg-bg"
-            value={toHex(value)}
+            value={f.ass ? assToHex(value, f.fallback) : toHex(value)}
             aria-label={f.l}
-            onChange={(e) => onChange(fromHex(e.target.value))}
+            onChange={(e) => onChange(f.ass ? e.target.value.toUpperCase() : fromHex(e.target.value))}
           />
-          <span className="text-fg-muted tabular-nums">{toHex(value).toUpperCase()}</span>
+          <span className="text-fg-muted tabular-nums">
+            {(f.ass ? assToHex(value, f.fallback) : toHex(value)).toUpperCase()}
+          </span>
         </div>
       );
     case "list":

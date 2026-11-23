@@ -192,3 +192,16 @@ def test_template_inicial_e_o_padrao():
     assert r["cam_layout"] == "stack" and r["stack_split"] == 0.4
     assert r["stack_caption_at_seam"] is True and r["progress_bar"] is True
     assert r["hook_s"] == 3.0
+
+
+def test_chamada_espera_o_gancho_na_mesma_faixa():
+    from pipeline.render import _brand_placement
+
+    cfg = {"hook_caption": True, "hook_s": 3.0, "hook_position": "bottom"}
+    # gancho embaixo e chamada embaixo: a chamada so entra quando o gancho sai
+    assert _brand_placement(cfg, "game", None, "GANCHO", 20.0) == ("bottom", 3.2)
+    # chamada em cima, gancho embaixo: nao disputam lugar, entra ja
+    assert _brand_placement(cfg, "game", None, "GANCHO", 20.0, {"cta_position": "top"}) == (
+        "top",
+        0.0,
+    )
