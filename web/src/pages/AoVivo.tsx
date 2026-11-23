@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { postData, postJson, useCandidates, useLanceState } from "../api";
 import { AddLive } from "../AddLive";
+import { EditLive } from "../EditLive";
 import { Meter } from "../Meter";
 import { Card, Empty, Page, Score } from "../ui";
 
@@ -107,6 +108,7 @@ function RemoveLive({ slug }: { slug: string }) {
 export function AoVivo() {
   const state = useLanceState();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const cands = useCandidates(40);
   const streams = (state.data?.streams || []).filter((s) => s.status === "active");
   const list = cands.data?.candidates || [];
@@ -158,7 +160,15 @@ export function AoVivo() {
                 </span>
                 <span className="ml-auto text-fg-muted">{s.clips} clipes</span>
                 <CutNow slug={s.slug} live={s.live} />
+                <button
+                  onClick={() => setEditing(editing === s.slug ? null : s.slug)}
+                  aria-label={`editar ${s.slug}`}
+                  className="rounded-lg px-2 py-1 text-[12px] text-fg-subtle hover:bg-muted hover:text-fg"
+                >
+                  editar
+                </button>
                 <RemoveLive slug={s.slug} />
+                {editing === s.slug && <EditLive stream={s} onClose={() => setEditing(null)} />}
                 <div className="flex w-full items-center gap-3">
                   <Meter signal={s.signal} candidates={list.filter((c) => c.slug === s.slug)} />
                 </div>
