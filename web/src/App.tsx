@@ -7,6 +7,7 @@ import { Configuracoes } from "./pages/Configuracoes";
 import { Inicio } from "./pages/Inicio";
 import { Montagem } from "./pages/Montagem";
 import { Publicacao } from "./pages/Publicacao";
+import { Logo } from "./Logo";
 import { applyTheme, savedTheme } from "./theme";
 import type { ThemeChoice } from "./theme";
 
@@ -134,12 +135,9 @@ export function App() {
   return (
     <div className="flex h-full flex-col md:flex-row">
       <nav className="flex shrink-0 flex-col border-line bg-sidebar md:w-60 md:border-r">
-        <div className="flex items-center gap-2.5 px-5 py-5">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-accent text-[14px] font-bold text-[#141414]">
-            L
-          </span>
-          <span className="text-[16px] font-bold">lance</span>
-        </div>
+        <a href="#/inicio" className="px-5 py-5">
+          <Logo />
+        </a>
         <ul className="flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col md:pb-0">
           {NAV.map((n) => (
             <li key={n.id}>
