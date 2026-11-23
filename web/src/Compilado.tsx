@@ -14,6 +14,8 @@ export function Compilado({ slugs }: { slugs: string[] }) {
   const [slug, setSlug] = useState(slugs[0] || "");
   const [day, setDay] = useState(today());
   const [top, setTop] = useState(5);
+  const [theme, setTheme] = useState("");
+  const [days, setDays] = useState(1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [res, setRes] = useState<Result | null>(null);
@@ -22,7 +24,13 @@ export function Compilado({ slugs }: { slugs: string[] }) {
     setBusy(true);
     setErr("");
     setRes(null);
-    const r = await postData<Result>("/api/compilation", { slug: slug || slugs[0], day, top });
+    const r = await postData<Result>("/api/compilation", {
+      slug: slug || slugs[0],
+      day,
+      top,
+      theme: theme || null,
+      days,
+    });
     setBusy(false);
     if (!r.ok || !r.data) return setErr(r.error || "não deu para montar");
     setRes(r.data);
@@ -37,6 +45,29 @@ export function Compilado({ slugs }: { slugs: string[] }) {
           {slugs.map((s) => (
             <option key={s}>{s}</option>
           ))}
+          <option value="todas">todas as lives</option>
+        </select>
+        <select value={theme} onChange={(e) => setTheme(e.target.value)} aria-label="tema" className={field}>
+          {(
+            [
+              ["", "melhores de tudo"],
+              ["bug", "bugs e glitches"],
+              ["acidente", "acidentes e batidas"],
+              ["susto", "sustos"],
+              ["raiva", "raiva"],
+              ["risada", "risadas"],
+              ["jogada", "jogadas"],
+            ] as [string, string][]
+          ).map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="período" className={field}>
+          <option value={1}>do dia</option>
+          <option value={7}>dos últimos 7 dias</option>
+          <option value={30}>dos últimos 30 dias</option>
         </select>
         <input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="dia" className={field} />
         <select value={top} onChange={(e) => setTop(Number(e.target.value))} aria-label="quantos clipes" className={field}>
@@ -69,7 +100,7 @@ export function Compilado({ slugs }: { slugs: string[] }) {
       )}
       <p className="text-[12px] text-fg-subtle">
         Escolhe pela nota (aprovado na Revisão vem antes, rejeitado nunca entra), até 3 minutos, na ordem em que
-        aconteceu. Não gasta API.
+        aconteceu. O tema vem do juiz em cada clipe novo (clipes antigos não têm). Não gasta API.
       </p>
     </div>
   );

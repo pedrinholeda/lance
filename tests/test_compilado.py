@@ -61,3 +61,48 @@ def test_com_um_clipe_so_nao_monta(db, stream_id, tmp_path, dur):
     _clip(db, stream_id, tmp_path, "so", 9.0, 100)
     with pytest.raises(ValueError, match="2 clipes"):
         compilation.build(db, Config({**DEFAULTS, "out_dir": str(tmp_path)}), "canal")
+
+
+def _themed(db, stream_id, tmp_path, name, score, start, theme, created=None):
+    p = tmp_path / f"{name}.mp4"
+    p.write_bytes(b"x")
+    fields = {"created_at": created} if created else {}
+    return db.add_clip(
+        stream_id,
+        score=score,
+        path=str(p),
+        title=name,
+        start_ts=start,
+        meta={"theme": theme},
+        **fields,
+    )
+
+
+def test_compilado_so_de_um_tema_e_de_varios_dias(db, stream_id, tmp_path, dur):
+    day = time.strftime("%Y-%m-%d")
+    _themed(db, stream_id, tmp_path, "bug1", 7.0, 100, "bug")
+    _themed(db, stream_id, tmp_path, "susto", 9.0, 200, "susto")
+    _themed(db, stream_id, tmp_path, "bug-velho", 8.0, 50, "bug", created=time.time() - 3 * 86400)
+    assert [c["title"] for c in compilation.pick(db, "canal", day, theme="bug")] == ["bug1"]
+    semana = compilation.pick(db, "canal", day, theme="bug", days=7)
+    assert [c["title"] for c in semana] == ["bug-velho", "bug1"]
+
+
+def test_todas_as_lives(db, stream_id, tmp_path, dur):
+    outra = db.add_stream("outra", "https://www.twitch.tv/outra", "twitch")
+    _themed(db, stream_id, tmp_path, "a", 7.0, 100, "bug")
+    _themed(db, outra, tmp_path, "b", 8.0, 200, "bug")
+    day = time.strftime("%Y-%m-%d")
+    assert len(compilation.pick(db, "todas", day, theme="bug")) == 2
+
+
+def test_tema_validado_e_nome_do_arquivo(db, stream_id, tmp_path, dur):
+    from pipeline.config import DEFAULTS, Config
+
+    assert compilation.clean_theme("BUG") == "bug" and compilation.clean_theme("politica") is None
+    path = compilation.output_path(tmp_path, "canal", "2026-11-23", "bug")
+    assert path.name == "compilado_canal_2026-11-23_bug.mp4"
+    with pytest.raises(ValueError, match="tema desconhecido"):
+        compilation.build(db, Config({**DEFAULTS, "out_dir": str(tmp_path)}), "canal", theme="x")
+    with pytest.raises(ValueError, match="bugs e glitches"):
+        compilation.build(db, Config({**DEFAULTS, "out_dir": str(tmp_path)}), "canal", theme="bug")

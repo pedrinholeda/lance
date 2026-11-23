@@ -112,6 +112,12 @@ def _garbled(
     return garbled.apply(transcript, spans, seed=int(clip_start * 10))
 
 
+def _theme(raw: Any) -> str | None:
+    from .compilation import clean_theme
+
+    return clean_theme(raw)
+
+
 _refs_cache: dict[str, tuple[float, Any]] = {}
 
 
@@ -847,6 +853,8 @@ def process_cycle(
                 "peak_s": peak_s,
                 # nota por parte (gancho, momento, visual, energia, ritmo), mesma chamada
                 "parts": verdict.get("parts") or {},
+                # tema do momento (bug, acidente...): o compilado tematico junta por ele
+                "theme": _theme(verdict.get("tema")),
                 "window_s": round(dur, 1),
                 "layout": layout,
                 "facecam": {

@@ -19,26 +19,57 @@ from pipeline.util import find_exe, log, run
 
 _lock = threading.Lock()
 
+# tema que o juiz da a cada clipe (campo "tema"): o compilado pode juntar so um tema
+THEMES = {
+    "bug": "bugs e glitches",
+    "acidente": "acidentes e batidas",
+    "susto": "sustos",
+    "raiva": "raiva",
+    "risada": "risadas",
+    "jogada": "jogadas",
+}
+
+
+def clean_theme(raw: Any) -> str | None:
+    text = str(raw or "").strip().lower()
+    return text if text in THEMES else None
+
 
 def _day_bounds(day: str) -> tuple[float, float]:
     start = datetime.strptime(day, "%Y-%m-%d").timestamp()
     return start, start + 86400
 
 
-def pick(db: Any, slug: str, day: str, top: int = 5, max_s: float = 180.0) -> list[dict[str, Any]]:
-    """Os clipes do compilado, ja na ordem em que aconteceram."""
+def pick(
+    db: Any,
+    slug: str,
+    day: str,
+    top: int = 5,
+    max_s: float = 180.0,
+    theme: str | None = None,
+    days: int = 1,
+) -> list[dict[str, Any]]:
+    """Os clipes do compilado, ja na ordem em que aconteceram.
+
+    theme junta so um tema (bugs, acidentes...); days olha mais dias para tras (um
+    compilado de bugs da semana). slug "todas" pega todas as lives.
+    """
     start, end = _day_bounds(day)
-    rows = (
-        db.conn()
-        .execute(
-            "SELECT c.id, c.title, c.hook, c.score, c.path, c.review, c.start_ts, c.created_at"
-            " FROM clips c JOIN streams s ON s.id = c.stream_id"
-            " WHERE s.slug=? AND c.created_at >= ? AND c.created_at < ?"
-            " AND COALESCE(c.review, '') != 'rejected' AND c.path IS NOT NULL",
-            (slug, start, end),
-        )
-        .fetchall()
+    start -= 86400 * (max(1, min(31, days)) - 1)
+    sql = (
+        "SELECT c.id, c.title, c.hook, c.score, c.path, c.review, c.start_ts, c.created_at"
+        " FROM clips c JOIN streams s ON s.id = c.stream_id"
+        " WHERE c.created_at >= ? AND c.created_at < ?"
+        " AND COALESCE(c.review, '') != 'rejected' AND c.path IS NOT NULL"
     )
+    args: list[Any] = [start, end]
+    if slug != "todas":
+        sql += " AND s.slug=?"
+        args.append(slug)
+    if theme:
+        sql += " AND json_extract(c.meta, '$.theme') = ?"
+        args.append(theme)
+    rows = db.conn().execute(sql, args).fetchall()
     ranked = sorted(
         (dict(r) for r in rows if Path(r["path"]).exists()),
         key=lambda r: (r["review"] == "approved", float(r["score"] or 0)),
@@ -66,8 +97,9 @@ def chapters(clips: list[dict[str, Any]]) -> list[str]:
     return out
 
 
-def output_path(out_dir: Path, slug: str, day: str) -> Path:
-    return Path(out_dir) / day / slug / f"compilado_{slug}_{day}.mp4"
+def output_path(out_dir: Path, slug: str, day: str, theme: str | None = None) -> Path:
+    suffix = f"_{theme}" if theme else ""
+    return Path(out_dir) / day / slug / f"compilado_{slug}_{day}{suffix}.mp4"
 
 
 def build(
@@ -77,13 +109,18 @@ def build(
     day: str | None = None,
     top: int = 5,
     max_s: float = 180.0,
+    theme: str | None = None,
+    days: int = 1,
 ) -> dict[str, Any]:
     day = day or time.strftime("%Y-%m-%d")
     _day_bounds(day)  # valida a data
-    clips = pick(db, slug, day, top, max_s)
+    if theme is not None and clean_theme(theme) is None:
+        raise ValueError(f"tema desconhecido: use {', '.join(THEMES)}")
+    clips = pick(db, slug, day, top, max_s, theme=theme, days=days)
     if len(clips) < 2:
-        raise ValueError("precisa de pelo menos 2 clipes do dia para um compilado")
-    out = output_path(cfg.out_dir, slug, day)
+        what = f"de {THEMES[theme]} " if theme else ""
+        raise ValueError(f"precisa de pelo menos 2 clipes {what}no periodo para um compilado")
+    out = output_path(cfg.out_dir, slug, day, theme)
     out.parent.mkdir(parents=True, exist_ok=True)
     render = cfg["render"]
     w, h, fps = int(render["width"]), int(render["height"]), int(render.get("fps") or 30)
@@ -142,13 +179,17 @@ def build(
         tmp.unlink(missing_ok=True)
     marks = chapters(clips)
     out.with_suffix(".txt").write_text(
-        f"Melhores da live de {slug} ({day})\n\n" + "\n".join(marks) + "\n", encoding="utf-8"
+        f"{THEMES[theme].capitalize() if theme else 'Melhores'} da live de {slug} ({day})\n\n"
+        + "\n".join(marks)
+        + "\n",
+        encoding="utf-8",
     )
     dur = probe_duration(out)
     log(f"[compilado] {out.name}: {len(clips)} clipes, {dur:.0f}s")
     return {
         "slug": slug,
         "day": day,
+        "theme": theme,
         "path": str(out),
         "duration": round(dur, 1),
         "clips": [c["id"] for c in clips],

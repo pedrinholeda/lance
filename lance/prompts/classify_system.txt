@@ -57,6 +57,10 @@ Em "garbled", os trechos (segundos relativos ao inicio da janela) em que a fala 
 ininteligivel: o streamer embolou, engasgou ou a transcricao saiu sem sentido. A legenda
 desses trechos vira piada. Lista vazia [] se nao houver; na duvida, deixe vazia.
 
+Em "tema", o tipo do momento: "bug" (glitch, fisica quebrada, NPC surreal), "acidente"
+(batida, queda, explosao, atropelamento), "susto", "raiva", "risada", "jogada" (lance
+habilidoso ou decisivo) ou "outro". Serve para juntar compilados do mesmo tipo.
+
 Responda SOMENTE JSON valido:
 {
   "score": 0-10,
@@ -70,5 +74,6 @@ Responda SOMENTE JSON valido:
   "caption": "texto do post no idioma pedido, 1-2 frases, tom de quem assistiu",
   "hashtags": ["#gta6", "#gameplay", "..."],
   "why": "1 frase justificando",
-  "garbled": [[inicio_s, fim_s]]
+  "garbled": [[inicio_s, fim_s]],
+  "tema": "bug"|"acidente"|"susto"|"raiva"|"risada"|"jogada"|"outro"
 }
