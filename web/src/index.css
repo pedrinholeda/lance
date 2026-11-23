@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
-/* Tokens do docs/DESIGN.md: zinc neutro e uma cor de destaque so, o amarelo da legenda. */
+/* Tokens do docs/DESIGN.md (versao clean): zinc neutro e uma cor de destaque so, o amarelo
+   da legenda. Tema: segue o sistema; data-theme="light" ou "dark" na raiz fixa um dos dois
+   (botao no rodape da barra lateral). */
 :root {
   --bg: #09090b;
-  --sidebar: #111113;
-  --surface: #18181b;
-  --muted: #27272a;
-  --border: #27272a;
+  --sidebar: #0f0f11;
+  --surface: #141416;
+  --muted: #26262a;
+  --border: #232327;
   --fg: #fafafa;
   --fg-muted: #a1a1aa;
   --fg-subtle: #8f8f99;
@@ -20,14 +22,14 @@
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f4f4f5;
-    --sidebar: #fafafa;
+    --bg: #fafafa;
+    --sidebar: #ffffff;
     --surface: #ffffff;
-    --muted: #e4e4e7;
-    --border: #e4e4e7;
-    --fg: #09090b;
-    --fg-muted: #52525b;
-    --fg-subtle: #63636c;
+    --muted: #f0f0f2;
+    --border: #ececef;
+    --fg: #0b0b0d;
+    --fg-muted: #55555e;
+    --fg-subtle: #6b6b74;
     --accent-text: #7a5c00;
     --live: #15803d;
     --warn: #b45309;
@@ -37,20 +39,37 @@
   }
 }
 :root[data-theme="light"] {
-  --bg: #f4f4f5;
-  --sidebar: #fafafa;
+  --bg: #fafafa;
+  --sidebar: #ffffff;
   --surface: #ffffff;
-  --muted: #e4e4e7;
-  --border: #e4e4e7;
-  --fg: #09090b;
-  --fg-muted: #52525b;
-  --fg-subtle: #63636c;
+  --muted: #f0f0f2;
+  --border: #ececef;
+  --fg: #0b0b0d;
+  --fg-muted: #55555e;
+  --fg-subtle: #6b6b74;
   --accent-text: #7a5c00;
   --live: #15803d;
   --warn: #b45309;
   --danger: #b91c1c;
   --info: #0369a1;
   color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #09090b;
+  --sidebar: #0f0f11;
+  --surface: #141416;
+  --muted: #26262a;
+  --border: #232327;
+  --fg: #fafafa;
+  --fg-muted: #a1a1aa;
+  --fg-subtle: #8f8f99;
+  --accent: #ffd400;
+  --accent-text: #ffd400;
+  --live: #4ade80;
+  --warn: #fb923c;
+  --danger: #fca5a5;
+  --info: #7dd3fc;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -79,6 +98,7 @@ body,
 body {
   background: var(--bg);
   color: var(--fg);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.5;
   font-feature-settings: "tnum";
 }

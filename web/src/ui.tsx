@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 
 export function Card({ title, children, right }: { title?: string; children: ReactNode; right?: ReactNode }) {
   return (
-    <section className="rounded-xl border border-line bg-surface">
+    <section className="rounded-2xl border border-line bg-surface">
       {title && (
-        <header className="flex items-center justify-between border-b border-line px-4 py-3">
-          <h2 className="text-[13px] font-semibold">{title}</h2>
+        <header className="flex items-center justify-between gap-3 px-5 pt-5">
+          <h2 className="text-[16px] font-semibold">{title}</h2>
           {right}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -20,10 +20,10 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Page({ title, children, sub }: { title: string; children: ReactNode; sub?: string }) {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6 md:px-8">
+    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-8 md:px-10">
       <div>
-        <h1 className="text-[22px] font-bold">{title}</h1>
-        {sub && <p className="mt-1 text-fg-muted">{sub}</p>}
+        <h1 className="text-[28px] font-bold tracking-tight">{title}</h1>
+        {sub && <p className="mt-1 text-[15px] text-fg-muted">{sub}</p>}
       </div>
       {children}
     </div>
