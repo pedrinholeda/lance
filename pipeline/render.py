@@ -675,7 +675,7 @@ def _audio_fade(
     from .censor import audio_filter as censor_audio
     from .censor import bad_spans
 
-    mode = str(cfg.get("audio_censor") or "bipe")
+    mode = str(cfg.get("audio_censor") or "off")
     bleep = censor_audio(bad_spans(transcript), mode)
     if bleep:
         parts.insert(0, bleep)
