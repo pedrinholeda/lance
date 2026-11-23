@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.15.0](https://github.com/pedrinholeda/lance/compare/v0.14.1...v0.15.0) (2026-11-23)
+
+
+### Novidades
+
+* iniciar --host abre o painel no celular ([4a77826](https://github.com/pedrinholeda/lance/commit/4a77826a6d0f6635a2e01b3e306707e47f394453))
+* **painel:** revisao no celular e fila com todos os clipes ([79f3416](https://github.com/pedrinholeda/lance/commit/79f3416ff7ed6c409873cfe81b4a9f08b5bb880f))
+
+
+### Documentação
+
+* painel no celular no roadmap ([32e9c96](https://github.com/pedrinholeda/lance/commit/32e9c9624f08e64aca19703a2ace3f8e82a0dac8))
+* video travado como privado sem auditoria da API ([ee08279](https://github.com/pedrinholeda/lance/commit/ee082798e5184d50c635a6e694ba70ad62a2b180))
+
 ## [0.14.1](https://github.com/pedrinholeda/lance/compare/v0.14.0...v0.14.1) (2026-11-23)
 
 
