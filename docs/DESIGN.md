@@ -38,19 +38,23 @@ painel mostra isso do jeito que o sistema pensa.
 
 ### Cores
 
+Versão clean (novembro de 2026): mais espaço, menos borda e o claro mais limpo. O tema segue o
+sistema; o rodapé da barra lateral tem **Sistema / Claro / Escuro**, guardado no navegador
+(`web/src/theme.ts`). O protótipo da versão clean está na página "Versão clean" do canvas.
+
 Cinza neutro (escala zinc, como no PrimeClip) e **uma cor de destaque só: o amarelo da
 legenda karaokê**. A cor que marca a palavra falada no clipe é a cor do produto.
 
 | token | escuro | claro | uso |
 |---|---|---|---|
-| `bg` | `#09090b` | `#f4f4f5` | fundo da página |
-| `sidebar` | `#111113` | `#fafafa` | barra lateral |
-| `surface` | `#18181b` | `#ffffff` | cartões |
-| `muted` | `#27272a` | `#e4e4e7` | trilhos, item ativo, segmentados |
-| `border` | `#27272a` | `#e4e4e7` | bordas |
-| `fg` | `#fafafa` | `#09090b` | texto |
-| `fg-muted` | `#a1a1aa` | `#52525b` | texto secundário |
-| `fg-subtle` | `#8f8f99` | `#63636c` | rótulos pequenos (passa 4,5:1) |
+| `bg` | `#09090b` | `#fafafa` | fundo da página |
+| `sidebar` | `#0f0f11` | `#ffffff` | barra lateral |
+| `surface` | `#141416` | `#ffffff` | cartões |
+| `muted` | `#26262a` | `#f0f0f2` | trilhos, item ativo, segmentados |
+| `border` | `#232327` | `#ececef` | bordas |
+| `fg` | `#fafafa` | `#0b0b0d` | texto |
+| `fg-muted` | `#a1a1aa` | `#55555e` | texto secundário |
+| `fg-subtle` | `#8f8f99` | `#6b6b74` | rótulos pequenos (passa 4,5:1) |
 | `accent` | `#FFD400` | `#FFD400` | destaque, sempre com texto `#141414` por cima |
 | `accent-text` | `#FFD400` | `#7a5c00` | destaque usado como cor de texto |
 | `live` / ok | `#4ade80` | `#15803d` | no ar, sucesso |
