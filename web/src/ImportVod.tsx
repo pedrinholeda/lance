@@ -11,9 +11,10 @@ const LABEL: Record<string, string> = {
   erro: "falhou",
 };
 
-function Row({ job }: { job: VodJob }) {
+function Row({ job, onAct }: { job: VodJob; onAct: (id: string, action: "retry" | "remove") => void }) {
   const pct = Math.round((job.progress || 0) * 100);
   const running = job.status === "baixando" || job.status === "analisando" || job.status === "na fila";
+  const small = "rounded-lg border border-line px-2.5 py-1 text-[12px] hover:bg-muted";
   return (
     <li className="space-y-1 py-2.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -22,6 +23,18 @@ function Row({ job }: { job: VodJob }) {
           {LABEL[job.status] || job.status}
           {running && ` · ${pct}%`}
         </span>
+        {!running && (
+          <span className="flex gap-1.5">
+            {job.status === "erro" && (
+              <button className={small} onClick={() => onAct(job.id, "retry")}>
+                Tentar de novo
+              </button>
+            )}
+            <button className={`${small} text-fg-muted`} onClick={() => onAct(job.id, "remove")}>
+              Remover
+            </button>
+          </span>
+        )}
       </div>
       {running && (
         <div className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -57,7 +70,23 @@ export function ImportVod() {
     await qc.invalidateQueries({ queryKey: ["vods"] });
   }
 
+  async function act(id: string, action: "retry" | "remove") {
+    if (action === "remove" && !window.confirm("Tirar da lista e apagar o vídeo baixado? Os clipes ficam.")) return;
+    setErr("");
+    const r = await postJson(`/api/vod/${id}/${action}`, {});
+    if (!r.ok) setErr(r.error || "não deu");
+    await qc.invalidateQueries({ queryKey: ["vods"] });
+  }
+
+  async function removeFailed() {
+    const failed = list.filter((j) => j.status === "erro");
+    if (!window.confirm(`Tirar da lista as ${failed.length} importações que falharam?`)) return;
+    for (const j of failed) await postJson(`/api/vod/${j.id}/remove`, {});
+    await qc.invalidateQueries({ queryKey: ["vods"] });
+  }
+
   const list = vods.data?.vods || [];
+  const failedCount = list.filter((j) => j.status === "erro").length;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
@@ -84,10 +113,15 @@ export function ImportVod() {
         O lance baixa o vídeo e procura os momentos bem mais rápido que o tempo real. Os clipes caem na Revisão,
         com o mesmo juiz, legenda e marca das lives. Cada candidato custa como na live.
       </p>
+      {failedCount > 1 && (
+        <button onClick={removeFailed} className="text-[12px] text-fg-muted underline">
+          Remover as {failedCount} que falharam
+        </button>
+      )}
       {list.length > 0 && (
         <ul className="divide-y divide-line">
           {list.map((j) => (
-            <Row key={j.id} job={j} />
+            <Row key={j.id} job={j} onAct={act} />
           ))}
         </ul>
       )}

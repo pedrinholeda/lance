@@ -20,6 +20,15 @@ Usage = namedtuple("Usage", "total used free")
 GB = 1024**3
 
 
+@pytest.fixture(autouse=True)
+def _sem_importacoes_de_outros_testes():
+    with vod._LOCK:
+        vod.JOBS.clear()
+    yield
+    with vod._LOCK:
+        vod.JOBS.clear()
+
+
 class Cfg:
     def __init__(self, work: Path, data: dict | None = None):
         self.work_dir = work
@@ -113,9 +122,9 @@ def _setup(tmp_path):
     (work / "vod" / "files" / "v2.mp4.part").write_bytes(b"v" * 300)
     # importacao rodando: o arquivo dela fica
     (work / "vod" / "files" / "v3.mp4.part").write_bytes(b"v" * 200)
-    (work / "vod" / "9.json").write_text(
-        json.dumps({"id": "9", "status": "baixando", "file_id": "v3"})
-    )
+    running = {"id": "9", "status": "baixando", "file_id": "v3", "url": "u", "created": 1}
+    (work / "vod" / "9.json").write_text(json.dumps(running))
+    vod.JOBS["9"] = running  # rodando neste processo
     live = work / "alanzoka"
     live.mkdir()
     old, new = live / "seg_old.ts", live / "seg_new.ts"
@@ -166,3 +175,58 @@ def test_liberar_apaga_so_aquele_tipo(tmp_path, monkeypatch):
     assert sorted(f.name for f in live.iterdir()) == ["facecam.json", "seg_new.ts"]
     with pytest.raises(ValueError):
         storage.clean(cfg, db, "tudo")
+
+
+def _job(work, job_id, status, file_id=""):
+    (work / "vod").mkdir(parents=True, exist_ok=True)
+    (work / "vod" / f"{job_id}.json").write_text(
+        json.dumps(
+            {
+                "id": job_id,
+                "url": "https://www.twitch.tv/videos/1",
+                "status": status,
+                "file_id": file_id,
+                "created": 1,
+            }
+        )
+    )
+
+
+def test_importacao_que_parou_com_o_lance_fechado_vira_falha(tmp_path):
+    _job(tmp_path, "1", "analisando")
+    (job,) = vod.jobs(tmp_path)
+    assert job["status"] == "erro" and "fechou" in job["error"]
+
+
+def test_remover_tira_da_lista_e_apaga_o_video(tmp_path):
+    _job(tmp_path, "1", "erro", file_id="v7")
+    files = tmp_path / "vod" / "files"
+    files.mkdir()
+    (files / "v7.mp4.part").write_bytes(b"x" * 50)
+    out = vod.remove(Cfg(tmp_path), "1")
+    assert out["bytes_freed"] == 50 and vod.jobs(tmp_path) == []
+    with pytest.raises(ValueError):
+        vod.remove(Cfg(tmp_path), "1")
+
+
+def test_tentar_de_novo_reusa_o_link_e_nao_mexe_na_que_roda(tmp_path, monkeypatch):
+    _job(tmp_path, "1", "erro")
+    chamadas = []
+    monkeypatch.setattr(
+        vod, "run_import", lambda cfg, db, url, job: chamadas.append((url, job["id"]))
+    )
+    job = vod.retry(Cfg(tmp_path), lambda: None, "1")
+    assert job["status"] == "na fila" and job["error"] is None
+    for _ in range(50):
+        if chamadas:
+            break
+        time.sleep(0.02)
+    assert chamadas == [("https://www.twitch.tv/videos/1", "1")]
+    with vod._LOCK:
+        vod.JOBS["1"]["status"] = "baixando"
+    try:
+        with pytest.raises(ValueError, match="rodando"):
+            vod.retry(Cfg(tmp_path), lambda: None, "1")
+    finally:
+        with vod._LOCK:
+            vod.JOBS.pop("1", None)

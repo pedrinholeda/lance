@@ -453,6 +453,11 @@ fila") e **apaga o vídeo baixado quando termina**, porque cada clipe já guardo
 trecho para editar; download que falhou também é apagado. `vod.keep_source: true` guarda o
 vídeo. As três opções ficam em Ajustes → Como o lance trabalha → Limpeza.
 
+Na lista das importações, a que falhou tem **Tentar de novo** (mesmo link) e qualquer uma
+que não esteja rodando tem **Remover** (tira da lista e apaga o vídeo baixado; os clipes
+ficam). A que estava rodando quando o lance fechou aparece como falha ("parou quando o
+lance fechou"), porque ela não volta sozinha.
+
 ### Rodar a partir de um VOD já baixado, no ritmo real
 
 Com um VOD baixado, `--source` faz o worker ler o arquivo no lugar da live, no ritmo real:

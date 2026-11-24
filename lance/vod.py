@@ -223,16 +223,59 @@ def _save(job: dict[str, Any], work: Path) -> None:
     save_json(work / "vod" / f"{job['id']}.json", job)
 
 
+RUNNING = ("na fila", "baixando", "analisando")
+
+
 def jobs(work_dir: Path) -> list[dict[str, Any]]:
-    """Importacoes, da mais nova para a mais velha (as de antes de reiniciar tambem)."""
+    """Importacoes, da mais nova para a mais velha (as de antes de reiniciar tambem).
+
+    A que estava rodando quando o lance fechou nao volta sozinha: aparece como falha
+    ("parou quando o lance fechou"), com tentar de novo e remover.
+    """
     seen = {}
     for f in sorted((work_dir / "vod").glob("*.json")):
         data = load_json(f, None)
         if isinstance(data, dict) and data.get("id"):
             seen[data["id"]] = data
     with _LOCK:
-        seen.update(JOBS)
+        live = dict(JOBS)
+    for job_id, data in seen.items():
+        if job_id not in live and data.get("status") in RUNNING:
+            data.update(status="erro", error="parou quando o lance fechou")
+    seen.update(live)
     return sorted(seen.values(), key=lambda j: j.get("created", 0), reverse=True)
+
+
+def _find(work: Path, job_id: str) -> dict[str, Any]:
+    job = next((j for j in jobs(work) if str(j.get("id")) == str(job_id)), None)
+    if job is None:
+        raise ValueError("importacao nao existe")
+    if job.get("status") in RUNNING:
+        raise ValueError("essa importacao ainda esta rodando")
+    return job
+
+
+def retry(cfg: Any, db_factory: Callable[[], Any], job_id: str) -> dict[str, Any]:
+    """Tenta de novo uma importacao que falhou (ou ja terminou), com o mesmo link."""
+    work = Path(cfg.work_dir)
+    job = _find(work, job_id)
+    job.update(status="na fila", progress=0.0, clips=0, error=None)
+    _save(job, work)
+    threading.Thread(
+        target=lambda: run_import(cfg, db_factory(), job["url"], job), daemon=True, name="vod"
+    ).start()
+    return job
+
+
+def remove(cfg: Any, job_id: str) -> dict[str, Any]:
+    """Tira a importacao da lista e apaga o video baixado dela. Os clipes ficam."""
+    work = Path(cfg.work_dir)
+    job = _find(work, job_id)
+    freed = remove_download(work / "vod" / "files", str(job.get("file_id") or ""))
+    (work / "vod" / f"{job['id']}.json").unlink(missing_ok=True)
+    with _LOCK:
+        JOBS.pop(job["id"], None)
+    return {"id": job["id"], "bytes_freed": freed}
 
 
 def run_import(cfg: Any, db: Any, url: str, job: dict[str, Any] | None = None) -> dict:
