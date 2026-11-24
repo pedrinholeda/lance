@@ -100,7 +100,9 @@ def test_distorcao_so_na_palavra_e_sem_bipe():
     from pipeline.censor import audio_filter
 
     filt = audio_filter([(1.0, 1.4), (3.2, 3.5)], "distorcao")
-    assert "vibrato" in filt and "lowpass" in filt and "sin(" not in filt
+    assert "tremolo" in filt and "lowpass" in filt and "sin(" not in filt
+    # vibrato soltava NaN no meio do audio e o render parava no encoder AAC
+    assert "vibrato" not in filt
     assert filt.count("enable='between(t,1.000,1.400)+between(t,3.200,3.500)'") == 4
 
 
@@ -137,3 +139,43 @@ def test_distorcao_roda_no_ffmpeg(tmp_path):
     )
     assert r.returncode == 0, r.stderr
     assert out.stat().st_size > 1000
+
+
+def test_distorcao_nunca_solta_nan_no_aac():
+    """Antes falhava ~1 em 10 renders ("Input contains (near) NaN"): 60 seguidos pegam."""
+    import subprocess
+
+    import pytest
+
+    from pipeline.censor import audio_filter
+    from pipeline.util import find_exe
+
+    try:
+        ffmpeg = find_exe("ffmpeg")
+    except FileNotFoundError:
+        pytest.skip("sem ffmpeg (o job de testes Python do CI nao tem; o selftest tem)")
+    filt = audio_filter([(1.3, 1.6), (3.4, 4.1)], "distorcao")
+    falhas = []
+    for _ in range(60):
+        r = subprocess.run(
+            [
+                ffmpeg,
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "anoisesrc=d=6:c=pink:a=0.3:r=48000",
+                "-af",
+                filt,
+                "-c:a",
+                "aac",
+                "-f",
+                "null",
+                "-",
+            ],
+            capture_output=True,
+        )
+        if r.returncode != 0:
+            falhas.append(r.stderr.decode("utf-8", "replace")[-200:])
+    assert not falhas, falhas[0]
