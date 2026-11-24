@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -70,6 +71,44 @@ def run(cmd: Sequence[str], quiet: bool = True) -> str:
     if not quiet and proc.stderr:
         log(proc.stderr)
     return proc.stdout
+
+
+def run_progress(cmd: Sequence[str], duration: float, on_progress: Any = None) -> str:
+    """ffmpeg informando o andamento: on_progress(fracao) conforme o video sai.
+
+    Usa -progress pipe:1 (linhas out_time_us=...). Sem duracao ou sem callback, vira run().
+    """
+    if not on_progress or duration <= 0:
+        return run(cmd)
+    cmd = [str(c) for c in cmd]
+    full = [cmd[0], "-progress", "pipe:1", "-nostats", *cmd[1:]]
+    proc = subprocess.Popen(
+        full,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    err: list[str] = []
+    reader = threading.Thread(target=lambda: err.append(proc.stderr.read()), daemon=True)
+    reader.start()
+    for line in proc.stdout:
+        if line.startswith(("out_time_us=", "out_time_ms=")):
+            try:
+                secs = int(line.split("=", 1)[1]) / 1e6
+            except ValueError:
+                continue
+            on_progress(secs / duration)
+    proc.wait()
+    reader.join(timeout=5)
+    if proc.returncode != 0:
+        tail = "".join(err).strip().splitlines()[-25:]
+        raise RuntimeError(
+            f"comando falhou ({proc.returncode}): {' '.join(cmd[:4])} ...\n" + "\n".join(tail)
+        )
+    on_progress(1.0)
+    return ""
 
 
 def load_json(path: Path, default: Any = None) -> Any:

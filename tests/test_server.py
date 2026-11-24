@@ -585,3 +585,11 @@ def test_importar_vod_com_link_invalido_responde_400(panel):
     # corpo que nao e objeto: responde 400, nao derruba a conexao
     status, _, _ = panel["request"]("POST", "/api/vod", json.dumps("texto"), JSON)
     assert status == 400
+
+
+def test_andamento_das_tarefas_e_o_estado_respondem(panel):
+    # a rota de andamento nao pode esconder o estado do painel (mesmo nome, snapshot)
+    status, body, _ = panel["request"]("GET", "/api/progress")
+    assert status == 200 and json.loads(body) == {"tasks": []}
+    status, _, _ = panel["request"]("GET", "/api/state")
+    assert status == 200

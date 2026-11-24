@@ -4,7 +4,7 @@ import { postData, useClips, useLanceState } from "../api";
 import type { ClipTab, Restyle } from "../api";
 import { ClipView } from "../ClipView";
 import { Compilado } from "../Compilado";
-import { Card, Empty, Page } from "../ui";
+import { Card, Empty, Page, TaskBar } from "../ui";
 
 const TABS: [ClipTab, string][] = [
   ["revisar", "Para revisar"],
@@ -54,6 +54,7 @@ export function Clipes() {
   const [openId, setOpenId] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string; url?: string } | null>(null);
   const [restyle, pollRestyle] = useRestyle();
   const q = useClips(tab, slug, order, fav);
@@ -101,6 +102,7 @@ export function Clipes() {
     )
       return;
     setBusy(true);
+    setBusyAction(action);
     setMenu(false);
     setNote(null);
     const r = await postData<Bulk>("/api/clips/bulk", { ids, action, ...extra });
@@ -199,11 +201,28 @@ export function Clipes() {
       </div>
 
       {restyle?.running && (
-        <p role="status" className="rounded-xl bg-muted px-4 py-2.5 text-[13px]">
-          Refazendo com o estilo: {restyle.done} de {restyle.total}
-          {restyle.failed ? ` · ${restyle.failed} falharam` : ""}
-        </p>
+        <div className="space-y-2 rounded-xl bg-muted px-4 py-3">
+          <p role="status" className="text-[13px]">
+            Refazendo com o estilo: {restyle.done} de {restyle.total}
+            {restyle.failed ? ` · ${restyle.failed} falharam` : ""}
+          </p>
+          <div
+            className="h-2 overflow-hidden rounded-full bg-surface"
+            role="progressbar"
+            aria-valuenow={restyle.done}
+            aria-valuemax={restyle.total}
+          >
+            <div
+              className="h-full rounded-full bg-accent transition-[width] duration-500"
+              style={{ width: `${(restyle.done / Math.max(1, restyle.total)) * 100}%` }}
+            />
+          </div>
+          {restyle.current && (
+            <TaskBar taskKey={`clip:${restyle.current}`} active label={`clipe #${restyle.current}`} />
+          )}
+        </div>
       )}
+      {busy && busyAction === "compile" && <TaskBar taskKey="compilado" active label="montando o compilado" />}
       {note && (
         <p
           role={note.ok ? "status" : "alert"}

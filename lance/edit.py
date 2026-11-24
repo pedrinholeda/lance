@@ -248,7 +248,11 @@ def rerender(db: Any, clip_id: int, changes: dict[str, Any]) -> dict[str, Any]:
         published = {}
     if (published or {}).get("state") in ("done", "uploading"):
         raise ValueError("clipe ja publicado: edite antes de publicar")
-    plan = rerender_file(Path(row["path"] or ""), changes)
+    from pipeline.progress import task
+
+    # o painel acompanha pela chave clip:<id> (GET /api/progress)
+    with task(f"clip:{clip_id}", f"refazendo o clipe #{clip_id}"):
+        plan = rerender_file(Path(row["path"] or ""), changes)
     fields: dict[str, Any] = {"hook": plan["hook"]}
     if "start_ts" in plan:
         fields.update(start_ts=plan["start_ts"], end_ts=plan["end_ts"])
@@ -401,7 +405,14 @@ def apply_current_brand(
 
 
 # refazer em lote os clipes da Revisao com a marca nova, um de cada vez, em segundo plano
-REBRAND: dict[str, Any] = {"running": False, "done": 0, "total": 0, "failed": 0, "last": None}
+REBRAND: dict[str, Any] = {
+    "running": False,
+    "done": 0,
+    "total": 0,
+    "failed": 0,
+    "last": None,
+    "current": None,
+}
 
 
 def restyle(db: Any, cfg: Any, ids: list[int], template: str | None = None) -> dict[str, Any]:
@@ -418,12 +429,13 @@ def restyle(db: Any, cfg: Any, ids: list[int], template: str | None = None) -> d
 
         if template not in names(cfg):
             raise ValueError(f"estilo desconhecido: {template}")
-    REBRAND.update(running=True, done=0, total=len(ids), failed=0, last=None)
+    REBRAND.update(running=True, done=0, total=len(ids), failed=0, last=None, current=None)
 
     def work() -> None:
         from pipeline.util import log
 
         for cid in ids:
+            REBRAND["current"] = cid
             try:
                 apply_current_brand(db, cfg, cid, template)
             except Exception as exc:
@@ -432,6 +444,7 @@ def restyle(db: Any, cfg: Any, ids: list[int], template: str | None = None) -> d
             REBRAND["done"] += 1
             REBRAND["last"] = cid
         REBRAND["running"] = False
+        REBRAND["current"] = None
         log(f"[marca] {REBRAND['done'] - REBRAND['failed']} clipe(s) refeitos com a marca nova")
 
     threading.Thread(target=work, daemon=True, name="rebrand").start()
