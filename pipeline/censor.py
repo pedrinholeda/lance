@@ -131,11 +131,13 @@ def audio_filter(spans: list[tuple[float, float]], mode: str) -> str:
         return f"volume=volume=0:enable='{cond}'"
     if mode == "distorcao":
         # voz tremida, abafada e granulada so na palavra: some o palavrao sem o grito do
-        # bipe. vibrato mexe na altura, acrusher tira resolucao, lowpass abafa
+        # bipe. tremolo faz a voz tremer, acrusher tira resolucao, lowpass abafa. Sem
+        # vibrato: no ffmpeg ele solta NaN de vez em quando (~1 em 10 renders) e o
+        # encoder AAC para com "Input contains (near) NaN"
         on = f":enable='{cond}'"
         return ",".join(
             (
-                f"vibrato=f=11:d=1.0{on}",
+                f"tremolo=f=11:d=0.8{on}",
                 f"acrusher=bits=6:samples=5:mix=0.7:mode=log:aa=1{on}",
                 f"lowpass=f=1400{on}",
                 f"volume=volume=0.85{on}",
