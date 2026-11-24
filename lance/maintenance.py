@@ -41,6 +41,13 @@ def _size(path: Path) -> int:
         return 0
 
 
+def _mtime(path: Path) -> float | None:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return None
+
+
 def clip_files(path: Path) -> list[Path]:
     """O .mp4 do clipe e tudo o que vive e morre com ele."""
     return [path] + [
@@ -161,14 +168,31 @@ def purge(cfg: Any, db: DB, dry_run: bool = False) -> dict[str, Any]:
             db.conn().execute("DELETE FROM candidates WHERE ts < ?", (cutoff,))
             db.conn().execute("DELETE FROM usage WHERE ts < ?", (cutoff,))
 
+    # sobra de importacao de VOD (download que caiu, video de antes da limpeza no fim):
+    # ninguem usa um arquivo parado ha mais de 1 dia na pasta de downloads
+    report["vod_files_removed"] = 0
+    from .storage import _vod_files
+
+    for f in _vod_files(Path(cfg.work_dir)):
+        if _age_days(_mtime(f)) < 1:
+            continue
+        report["vod_files_removed"] += 1
+        report["bytes_freed"] += _size(f)
+        if not dry_run:
+            try:
+                f.unlink()
+            except OSError:
+                pass
+
     if not dry_run:
         msg = (
             f"{report['clips_removed']} clipes, {report['orphans_removed']} orfaos, "
+            f"{report['vod_files_removed']} arquivos de VOD, "
             f"{report['log_rows']} logs, {report['usage_rows']} custos, "
             f"{report['bytes_freed'] / 1e6:.1f} MB"
         )
         log(f"[purge] {msg}")
-        if report["clips_removed"] or report["orphans_removed"]:
+        if report["clips_removed"] or report["orphans_removed"] or report["vod_files_removed"]:
             db.log(None, "info", f"limpeza: {msg}")
 
     return report

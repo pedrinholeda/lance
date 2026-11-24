@@ -4,6 +4,7 @@ import { postData, postJson, useConfig } from "../api";
 import { Control, CORNERS, get, nest, same } from "../fields";
 import type { Field } from "../fields";
 import { Card, Empty, Page } from "../ui";
+import { ArmazenamentoBody } from "./Armazenamento";
 import { CustosBody } from "./Custos";
 
 // limpar agora: simular mostra o que sairia; limpar aplica a retencao de verdade
@@ -174,6 +175,18 @@ const SECTIONS: Section[] = [
       { p: "maintenance.keep_unpublished_days", l: "Guardar não publicado por (0 = sempre)", t: "num", min: 0, max: 3650, unit: "dias" },
       { p: "maintenance.db_retention_days", l: "Apagar log e custo depois de", t: "num", min: 7, max: 3650, unit: "dias" },
       { p: "maintenance.run_every_hours", l: "Rodar a cada", t: "num", min: 1, max: 168, unit: "h" },
+      {
+        p: "vod.max_height",
+        l: "Qualidade ao baixar VOD",
+        t: "sel",
+        opts: [
+          ["480", "480p (menor)"],
+          ["720", "720p (padrão)"],
+          ["1080", "1080p (ocupa o dobro)"],
+        ],
+      },
+      { p: "vod.min_free_gb", l: "Sempre deixar livre no disco", t: "num", min: 1, max: 500, unit: "GB" },
+      { p: "vod.keep_source", l: "Guardar o VOD depois de cortar", t: "bool" },
     ],
   },
   {
@@ -191,7 +204,7 @@ const SECTIONS: Section[] = [
 
 export function Configuracoes() {
   // #/custos (endereco antigo e o cartao do Inicio) abre direto nos gastos
-  const [view, setView] = useState<"gastos" | "ajustes">(
+  const [view, setView] = useState<"gastos" | "ajustes" | "armazenamento">(
     window.location.hash.startsWith("#/custos") ? "gastos" : "ajustes",
   );
   const q = useConfig();
@@ -235,6 +248,7 @@ export function Configuracoes() {
           [
             ["gastos", "Gastos"],
             ["ajustes", "Como o lance trabalha"],
+            ["armazenamento", "Armazenamento"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -250,6 +264,8 @@ export function Configuracoes() {
       </div>
       {view === "gastos" ? (
         <CustosBody />
+      ) : view === "armazenamento" ? (
+        <ArmazenamentoBody />
       ) : !cfg ? (
         <Empty>{q.isError ? "Não deu para ler a configuração." : "Carregando…"}</Empty>
       ) : (
