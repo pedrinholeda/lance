@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.2](https://github.com/pedrinholeda/lance/compare/v0.25.1...v0.25.2) (2026-11-24)
+
+
+### Correções
+
+* **censura:** distorcao sem vibrato, que soltava NaN e parava o render ([73f6627](https://github.com/pedrinholeda/lance/commit/73f66278940825bac30bf04e74b5ec965d25de80))
+
 ## [0.25.1](https://github.com/pedrinholeda/lance/compare/v0.25.0...v0.25.1) (2026-11-24)
 
 
