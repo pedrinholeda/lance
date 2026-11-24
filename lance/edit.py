@@ -232,13 +232,49 @@ def apply_lines(
     return {**transcript, "segments": segs, "text": " ".join(s.get("text") or "" for s in segs)}
 
 
+# estilo que da para trocar so no clipe aberto (o padrao dos novos fica na Montagem)
+STYLE_CHOICES = {
+    "hook_style": {"destaque", "classico"},
+    "karaoke_style": {"contorno", "caixa"},
+    "font": {"Arial Black", "Anton", "Archivo Black", "Bebas Neue", "Bangers"},
+}
+
+
+def _style(raw: Any) -> dict[str, str]:
+    """{"hook_style": "destaque", "karaoke_style": "caixa", "font": "Anton"}, validado."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError("style precisa ser um objeto")
+    out = {}
+    for key, value in raw.items():
+        allowed = STYLE_CHOICES.get(key)
+        if allowed is None:
+            raise ValueError(f"style: campo desconhecido {key}")
+        if value not in allowed:
+            raise ValueError(f"style.{key}: use {', '.join(sorted(allowed))}")
+        out[key] = value
+    return out
+
+
+def current_style(render: dict[str, Any] | None) -> dict[str, str]:
+    """O estilo com que o clipe esta feito (clipe antigo, sem a chave: gancho classico)."""
+    render = render or {}
+    return {
+        "hook_style": "destaque" if render.get("hook_style") == "destaque" else "classico",
+        "karaoke_style": "caixa" if render.get("karaoke_style") == "caixa" else "contorno",
+        "font": str(render.get("font") or "Arial Black"),
+    }
+
+
 def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
     """Junta o estado salvo do clipe com o que o usuario pediu. Valida tudo antes do render.
 
     changes aceita: hook (texto), show_hook (bool), cta (texto), show_cta (bool),
     cta_position (auto, top, middle, bottom), end_text (texto do cartao final; vazio usa a
-    chamada), show_end (bool, liga o cartao final) e fixes (lista de [errada, certa] para
-    corrigir palavras da legenda).
+    chamada), show_end (bool, liga o cartao final), fixes (lista de [errada, certa] para
+    corrigir palavras da legenda) e style (estilo do gancho, da legenda e a fonte, so neste
+    clipe).
     """
     from .branding import POSITIONS_CTA
 
@@ -255,6 +291,7 @@ def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
         "cut_start",
         "cut_end",
         "layout",
+        "style",
     }
     extra = set(changes) - known
     if extra:
@@ -272,6 +309,7 @@ def plan_edit(state: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
         "lines": _lines(changes.get("lines")),
         "cut": _cut(state, changes.get("cut_start", 0), changes.get("cut_end", 0)),
         "layout": _layout(state, changes.get("layout")),
+        "style": _style(changes.get("style")),
     }
     for key in ("hook", "cta", "end_text"):
         if key in changes:
@@ -344,6 +382,8 @@ def rerender_file(clip_path: Path, changes: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("clipe sem fonte para editar (gerado antes desta versao)")
 
     plan = plan_edit(state, changes)
+    # o estilo escolhido no clipe fica salvo nele: a proxima edicao parte dele
+    state["render"] = {**state["render"], **plan["style"]}
     render_cfg = {**_current_render(state["render"]), "hook_caption": plan["show_hook"]}
     branding = {
         **(state.get("branding") or {}),

@@ -148,6 +148,9 @@ def clip_phrases(path: Path | None) -> dict[str, Any]:
         }
         out["edit_layout"] = str(edit.get("layout") or "game")
         out["has_face"] = bool(edit.get("face"))
+        from .edit import current_style
+
+        out["style"] = current_style(edit.get("render"))
         # linhas da legenda, com o inicio no tempo do clipe como ele esta agora
         shift = info["start"] - info["offset"]
         out["captions"] = [

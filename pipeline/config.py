@@ -116,6 +116,17 @@ DEFAULTS: dict[str, Any] = {
         # quanto tempo o gancho fica na tela (s); a chamada do topo entra depois dele
         # gancho por 3s: le-se rapido e libera a tela para o lance (template inicial)
         "hook_s": 3.0,
+        # gancho "destaque": frase amarela em 2 linhas logo abaixo da webcam, complemento
+        # entre parenteses em branco, jogo escurecido (hook_dim) e saida em fade;
+        # "classico": o texto amarelo no alto de antes
+        "hook_style": "destaque",
+        "hook_font": "Archivo Black",
+        "hook_destaque_color": "&H0024C8FF",
+        "hook_destaque_size": 96,
+        "hook_dim": 0.5,
+        "hook_fade_s": 0.45,
+        # a fala entra quando o gancho destaque sai (os dois disputariam a emenda)
+        "hook_hides_captions": True,
         # palavrao no audio: "off" (padrao), "distorcao" (voz tremida e abafada), "bipe" ou
         # "mudo"; liga na Montagem
         "audio_censor": "off",

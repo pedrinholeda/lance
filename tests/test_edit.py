@@ -24,6 +24,7 @@ def test_sem_mudanca_mantem_o_que_saiu():
         "lines": [],
         "cut": [0.0, 20.0],
         "layout": "game",
+        "style": {},
     }
 
 

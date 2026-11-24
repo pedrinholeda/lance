@@ -52,6 +52,7 @@ export type Clip = {
   editable: boolean;
   edit_layout?: string;
   has_face?: boolean;
+  style?: ClipStyle;
   captions?: { i: number; text: string; start: number }[];
   cut?: {
     start_delta: number;
@@ -322,3 +323,6 @@ export function useTask(key: string, active: boolean) {
   });
   return q.data?.tasks.find((t) => t.key === key) || null;
 }
+
+// estilo com que o clipe esta feito; muda so nele em Ajustes do video -> Estilo
+export type ClipStyle = { hook_style: string; karaoke_style: string; font: string };

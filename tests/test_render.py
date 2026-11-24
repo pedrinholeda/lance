@@ -65,9 +65,11 @@ def test_legenda_fica_centrada_na_divisao():
     seam_from_bottom = CFG["height"] - (top + border / 2)
     # a margem de baixo do ASS deixa o meio da linha na divisao
     assert abs(out["karaoke_margin_v"] + CFG["karaoke_size"] * 0.55 - seam_from_bottom) < 1
+    # desligado, a legenda fica onde estava; so a emenda vai para o gancho destaque
     assert _caption_at_seam({**CFG, "stack_caption_at_seam": False}) == {
         **CFG,
         "stack_caption_at_seam": False,
+        "hook_seam_y": top + border,
     }
 
 
@@ -93,7 +95,9 @@ def test_sem_caixa_usa_o_quadrado_do_rosto():
 
 
 def test_marca_no_empilhado_vai_para_o_topo_depois_do_gancho():
-    assert _brand_placement(CFG, "stack", FACE, "gancho", 30.0) == ("top", 3.2)
+    # gancho classico, no alto: a marca espera ele sair (o destaque fica no jogo e nao espera)
+    classico = {**CFG, "hook_style": "classico"}
+    assert _brand_placement(classico, "stack", FACE, "gancho", 30.0) == ("top", 3.2)
     assert _brand_placement(CFG, "stack", FACE, "", 30.0) == ("top", 0.0)
     assert _brand_placement(CFG, "game", FACE, "gancho", 30.0) == ("bottom", 0.0)
     off = {**CFG, "stack_brand_top": False}

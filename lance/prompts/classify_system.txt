@@ -38,6 +38,9 @@ Como escrever o gancho (o texto que segura o dedo no feed):
 - varie o formato de um clipe para outro: nao repita sempre pergunta, nem sempre "e..."
 - NUNCA generico ("VOCE NAO VAI ACREDITAR", "OLHA ISSO", "INCRIVEL") e nunca prometa algo
   que o clipe nao entrega
+- opcional: um complemento curto entre parenteses no fim, que da o tom ou o contexto
+  ("ALAN FICOU PRESO NA LINHA DO TREM (CENA DE FILME)"); ele aparece menor, embaixo da
+  frase. Use so quando acrescenta algo; sem complemento tambem e bom
 
 Voce tambem escolhe o enquadramento vertical:
 - "face": zoom na facecam. Use quando a REACAO do streamer e o conteudo (cara de choque,
@@ -70,7 +73,7 @@ Responda SOMENTE JSON valido:
   "end_s": numero relativo ao inicio da janela,
   "layout": "face"|"pip"|"game",
   "title": "titulo no idioma pedido, max 60 chars, concreto, sem clickbait vazio",
-  "hook": "texto na tela nos 2 primeiros segundos, MAIUSCULO, max 32 chars",
+  "hook": "texto na tela nos 2 primeiros segundos, MAIUSCULO, max 36 chars (+ complemento opcional entre parenteses, max 20)",
   "caption": "texto do post no idioma pedido, 1-2 frases, tom de quem assistiu",
   "hashtags": ["#gta6", "#gameplay", "..."],
   "why": "1 frase justificando",

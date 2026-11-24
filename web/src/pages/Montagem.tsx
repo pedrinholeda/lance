@@ -67,6 +67,28 @@ const GROUPS: { title: string; fields: Field[] }[] = [
     title: "Gancho",
     fields: [
       { p: "render.hook_caption", l: "Mostrar gancho", t: "bool" },
+      {
+        p: "render.hook_style",
+        l: "Estilo",
+        t: "sel",
+        opts: [
+          ["destaque", "destaque (2 linhas abaixo da webcam, jogo escurecido)"],
+          ["classico", "clássico (texto no alto)"],
+        ],
+      },
+      {
+        p: "render.hook_font",
+        l: "Fonte do destaque",
+        t: "sel",
+        opts: [
+          ["Archivo Black", "Archivo Black (larga)"],
+          ["Anton", "Anton (alta e estreita)"],
+          ["Bebas Neue", "Bebas Neue (fina)"],
+          ["Bangers", "Bangers (quadrinho)"],
+        ],
+      },
+      { p: "render.hook_destaque_color", l: "Cor do destaque", t: "color", ass: true, fallback: "#FFC824" },
+      { p: "render.hook_dim", l: "Escurecer o jogo (destaque)", t: "num", min: 0, max: 0.85, step: 0.05 },
       { p: "render.hook_position", l: "Posição", t: "sel", opts: [["top", "em cima"], ["middle", "no meio"], ["bottom", "embaixo"]] },
       { p: "render.hook_margin_v", l: "Distância da borda", t: "num", min: 20, max: 1700, step: 10, unit: "px" },
       { p: "render.hook_color", l: "Cor", t: "color", ass: true, fallback: "#FFFF00" },

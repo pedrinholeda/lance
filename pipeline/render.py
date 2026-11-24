@@ -24,6 +24,9 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
 Style: Sub,{font},{sub_size},&H00FFFFFF,&H0000FFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,6,3,2,64,64,{sub_mv},1
 Style: Karaoke,{font},{karaoke_size},{karaoke_color},&H0000FFFF,{karaoke_outline},&H64000000,-1,0,0,0,100,100,0,0,{karaoke_border},{karaoke_ow},4,2,48,48,{karaoke_mv},1
 Style: Hook,{font},{hook_size},{hook_color},&H0000FFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,4,{hook_align},56,56,{hook_mv},1
+Style: HookMain,{hook_font},{hook_size},{hook_main_color},&H0000FFFF,&H00000000,&H96000000,0,0,0,0,100,100,0,0,1,3,6,8,60,60,0,1
+Style: HookSub,{hook_font},{hook_size},&H00FFFFFF,&H0000FFFF,&H00000000,&H96000000,0,0,0,0,100,100,0,0,1,3,5,8,60,60,0,1
+Style: HookDim,Arial,10,&H00000000,&H00000000,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -69,6 +72,73 @@ def _wrap(text: str, max_chars: int, max_lines: int = 2) -> list[str]:
     return lines
 
 
+# gancho "destaque": largura media de cada letra (fracao do tamanho) nas fontes do lance,
+# para quebrar em ate 2 linhas que enchem a largura sem passar dela
+HOOK_FONT_WIDTH = {"Archivo Black": 0.55, "Anton": 0.30, "Bebas Neue": 0.32, "Bangers": 0.42}
+_HOOK_SUB = re.compile(r"^(.*?)\s*(\([^()]*\))\s*$")
+
+
+def hook_style(cfg: dict[str, Any]) -> str:
+    """ "destaque" (2 linhas na emenda, jogo escurecido, sai em fade) ou "classico" (no alto).
+
+    Sem a chave, classico: clipe feito antes desta versao refaz igual ao que saiu.
+    """
+    return "destaque" if str(cfg.get("hook_style") or "classico") == "destaque" else "classico"
+
+
+def split_hook(text: str) -> tuple[str, str]:
+    """ "ALAN FICOU PRESO (CENA DE FILME)" -> ("ALAN FICOU PRESO", "(CENA DE FILME)")."""
+    m = _HOOK_SUB.match(text.strip())
+    if not m or not m.group(1).strip():
+        return text.strip(), ""
+    return m.group(1).strip(), m.group(2).strip()
+
+
+def _hook_destaque(text: str, clip_len: float, cfg: dict[str, Any]) -> list[str]:
+    """Gancho em destaque: frase grande em 2 linhas logo abaixo da webcam, complemento
+    menor em branco embaixo, a faixa do jogo escurecida atras e tudo saindo em fade."""
+    w, h = int(cfg["width"]), int(cfg["height"])
+    font = str(cfg.get("hook_font") or "Archivo Black")
+    k = HOOK_FONT_WIDTH.get(font, 0.6)
+    main, sub = split_hook(text.upper())
+    usable = w - 120
+    lines: list[str] = []
+    start = int(cfg.get("hook_destaque_size") or 96)
+    size = start
+    # o maior tamanho em que a frase inteira cabe em 2 linhas
+    for size in range(start, 40, -4):
+        lines = _wrap(main, max(6, int(usable / (size * k))), 2)
+        if " ".join(lines) == main:
+            break
+    end = _ass_time(min(hook_s(cfg), clip_len))
+    seam = int(cfg.get("hook_seam_y") or 0)
+    # sem webcam em cima (jogo em tela cheia), o gancho fica no alto e escurece tudo
+    y = seam + 60 if seam else int(cfg.get("hook_margin_v") or 140)
+    dim = min(0.85, max(0.0, float(cfg.get("hook_dim", 0.5))))
+    alpha = format(int(round(255 * (1 - dim))), "02X")
+    fade = int(float(cfg.get("hook_fade_s", 0.45)) * 1000)
+    cx = w // 2
+    out = []
+    if dim > 0:
+        rect = f"m 0 {seam} l {w} {seam} l {w} {h} l 0 {h}"
+        out.append(
+            f"Dialogue: 0,{_ass_time(0.0)},{end},HookDim,,0,0,0,,"
+            f"{{\\pos(0,0)\\1a&H{alpha}&\\fad(0,{fade})\\p1}}{rect}"
+        )
+    body = "\\N".join(_ass_escape(line) for line in lines)
+    out.append(
+        f"Dialogue: 1,{_ass_time(0.0)},{end},HookMain,,0,0,0,,"
+        f"{{\\an8\\pos({cx},{y})\\fs{size}\\fad(0,{fade})}}{body}"
+    )
+    if sub:
+        sub_y = y + len(lines) * int(size * 1.12) + 6
+        out.append(
+            f"Dialogue: 1,{_ass_time(0.0)},{end},HookSub,,0,0,0,,"
+            f"{{\\an8\\pos({cx},{sub_y})\\fs{int(size * 0.58)}\\fad(0,{fade})}}{_ass_escape(sub)}"
+        )
+    return out
+
+
 def hook_s(cfg: dict[str, Any]) -> float:
     """Quanto tempo o gancho fica na tela (render.hook_s, padrao 3s; antes fixo em 6s)."""
     try:
@@ -106,6 +176,9 @@ def build_ass(
             karaoke_outline="&H99000000" if cfg.get("karaoke_style") == "caixa" else "&H00000000",
             karaoke_ow=14 if cfg.get("karaoke_style") == "caixa" else 7,
             hook_size=int(cfg.get("hook_size") or 92),
+            hook_font=cfg.get("hook_font") or "Archivo Black",
+            # amarelo dourado do destaque (o classico segue em render.hook_color)
+            hook_main_color=ass_color(cfg.get("hook_destaque_color"), "&H0024C8FF"),
             hook_color=ass_color(cfg.get("hook_color"), "&H0000FFFF"),
             hook_align=HOOK_ALIGN.get(str(cfg.get("hook_position") or "top"), 8),
             hook_mv=int(cfg.get("hook_margin_v") or 140),
@@ -113,7 +186,13 @@ def build_ass(
         )
     ]
 
-    if hook and cfg.get("hook_caption", True):
+    captions_from = 0.0
+    if hook and cfg.get("hook_caption", True) and hook_style(cfg) == "destaque":
+        out.extend(_hook_destaque(hook, clip_len, cfg))
+        # a fala entra quando o gancho sai: os dois ficariam um em cima do outro na emenda
+        if cfg.get("hook_hides_captions", True):
+            captions_from = min(hook_s(cfg), clip_len)
+    elif hook and cfg.get("hook_caption", True):
         text = hook.upper().strip()
         margin = 56
         usable = w - 2 * margin
@@ -153,6 +232,7 @@ def build_ass(
             from .censor import censor
 
             words = [wd if wd.get("comic") else {**wd, "word": censor(wd["word"])} for wd in words]
+        words = [wd for wd in words if wd["start"] >= captions_from]
         if words:
             out.extend(_word_events(words, speech_len, cfg, w))
         else:
@@ -162,13 +242,13 @@ def build_ass(
                     text = strip_sound_tags(text)
                 if censor_on:
                     text = censor(text)
-                if not text or seg["end"] <= 0.05 or seg["start"] >= speech_len:
+                if not text or seg["end"] <= max(0.05, captions_from) or seg["start"] >= speech_len:
                     continue
                 lines = _wrap(text, max_chars)
                 if not lines:
                     continue
                 body = "\\N".join(_ass_escape(line) for line in lines)
-                start = max(0.0, seg["start"])
+                start = max(captions_from, seg["start"])
                 end = min(speech_len, seg["end"])
                 if end - start < 0.25:
                     end = min(speech_len, start + 0.25)
@@ -491,6 +571,9 @@ def _brand_placement(
     after_hook = round(min(hook_s(cfg), clip_len) + 0.2, 2) if hook_on else 0.0
     # a chamada espera o gancho sair quando os dois ficam na mesma faixa da tela
     hook_zone = str(cfg.get("hook_position") or "top")
+    # o destaque fica na faixa do jogo: a chamada no alto da webcam nao precisa esperar
+    if hook_style(cfg) == "destaque":
+        hook_zone = "middle" if layout == "stack" and face else "top"
     chosen = str((branding or {}).get("cta_position") or "auto")
     if chosen not in ("top", "middle", "bottom"):
         use_top = layout == "stack" and face and cfg.get("stack_brand_top", True)
@@ -500,11 +583,12 @@ def _brand_placement(
 
 def _caption_at_seam(cfg: dict[str, Any]) -> dict[str, Any]:
     """No empilhado, a legenda fica centrada na divisao entre webcam e jogo (ASS mede a
-    margem a partir de baixo)."""
+    margem a partir de baixo). O gancho destaque comeca logo abaixo dela (hook_seam_y)."""
+    top, border, _bottom = stack_geometry(cfg)
+    cfg = {**cfg, "hook_seam_y": top + border}
     if not cfg.get("stack_caption_at_seam", True):
         return cfg
     h = int(cfg["height"])
-    top, border, _bottom = stack_geometry(cfg)
     seam = top + border / 2
     out = dict(cfg)
     for size_key, margin_key in (

@@ -1,7 +1,7 @@
 // pecas do clipe aberto (tela Clipes): notas do juiz, ajustes do video e o post
 import { useEffect, useState } from "react";
 import { postData, postJson } from "./api";
-import type { Clip, ClipFaces, Parts } from "./api";
+import type { Clip, ClipFaces, ClipStyle, Parts } from "./api";
 import { TaskBar } from "./ui";
 
 const PARTS: (keyof Parts)[] = ["gancho", "momento", "visual", "energia", "ritmo"];
@@ -30,6 +30,50 @@ export function Parts({ parts }: { parts: Parts }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+const HOOK_STYLES: [string, string][] = [
+  ["destaque", "destaque"],
+  ["classico", "clássico"],
+];
+const CAPTION_STYLES: [string, string][] = [
+  ["contorno", "contorno"],
+  ["caixa", "tarja escura"],
+];
+const FONTS = ["Arial Black", "Archivo Black", "Anton", "Bebas Neue", "Bangers"];
+const STYLE_DEFAULT: ClipStyle = { hook_style: "classico", karaoke_style: "contorno", font: "Arial Black" };
+
+function Choice({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: [string, string][];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div>
+      <span className="text-[12px] text-fg-muted">{label}</span>
+      <div
+        className="mt-1 grid gap-1 rounded-lg bg-muted p-1"
+        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      >
+        {options.map(([v, l]) => (
+          <button
+            key={v}
+            onClick={() => onChange(v)}
+            aria-pressed={value === v}
+            className={`rounded-md py-1.5 text-[12px] ${value === v ? "bg-surface font-semibold" : "text-fg-muted"}`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -243,6 +287,8 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
   const [dStart, setDStart] = useState(0);
   const [dEnd, setDEnd] = useState(0);
   const [layout, setLayout] = useState(clip.edit_layout || clip.layout);
+  const saved = clip.style || STYLE_DEFAULT;
+  const [style, setStyle] = useState<ClipStyle>(saved);
   // linhas da legenda que a pessoa mudou: indice -> texto novo ("" apaga a linha)
   const [lines, setLines] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
@@ -253,9 +299,11 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
     setDStart(0);
     setDEnd(0);
     setLayout(clip.edit_layout || clip.layout);
+    setStyle(clip.style || STYLE_DEFAULT);
     setLines({});
     setMsg("");
-  }, [clip.id, clip.hook, clip.cta, clip.edit_layout, clip.layout]);
+  }, [clip.id, clip.hook, clip.cta, clip.edit_layout, clip.layout, clip.style]);
+  const styleChanged = (Object.keys(style) as (keyof ClipStyle)[]).filter((k) => style[k] !== saved[k]);
 
   const cut = clip.cut;
   const changed =
@@ -264,6 +312,7 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
     dStart !== 0 ||
     dEnd !== 0 ||
     Object.keys(lines).length > 0 ||
+    styleChanged.length > 0 ||
     layout !== (clip.edit_layout || clip.layout);
 
   // passo de 0,5s, sem sair da margem guardada na fonte e com clipe de pelo menos 5s
@@ -297,6 +346,7 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
     if (layout !== (clip.edit_layout || clip.layout)) body.layout = layout;
     const edited = Object.entries(lines).map(([i, text]) => ({ i: Number(i), text }));
     if (edited.length) body.lines = edited;
+    if (styleChanged.length) body.style = Object.fromEntries(styleChanged.map((k) => [k, style[k]]));
     const r = await postJson(`/api/clip/${clip.id}/edit`, body);
     setBusy(false);
     setMsg(r.ok ? "pronto" : r.error || "falhou");
@@ -316,7 +366,8 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
     <div className="space-y-3">
       <label className="block">
         <span className="flex justify-between text-[12px] text-fg-muted">
-          Gancho na tela <span className="text-fg-subtle">{hook.length}/32</span>
+          Gancho na tela
+          <span className="text-fg-subtle">complemento opcional entre parênteses no fim · {hook.length}/56</span>
         </span>
         <input
           value={hook}
@@ -354,6 +405,37 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
       )}
 
       <CameraPicker clip={clip} onSaved={onSaved} />
+
+      <div className="space-y-2 rounded-xl border border-line p-3">
+        <span className="text-[13px] font-semibold">Estilo deste clipe</span>
+        <Choice
+          label="Gancho"
+          options={HOOK_STYLES}
+          value={style.hook_style}
+          onChange={(v) => setStyle({ ...style, hook_style: v })}
+        />
+        <Choice
+          label="Legenda"
+          options={CAPTION_STYLES}
+          value={style.karaoke_style}
+          onChange={(v) => setStyle({ ...style, karaoke_style: v })}
+        />
+        <label className="block">
+          <span className="text-[12px] text-fg-muted">Fonte da legenda</span>
+          <select
+            value={style.font}
+            onChange={(e) => setStyle({ ...style, font: e.target.value })}
+            className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2"
+          >
+            {FONTS.map((f) => (
+              <option key={f} value={f} style={{ fontFamily: f }}>
+                {f}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-[12px] text-fg-subtle">Vale só para este clipe. O padrão dos novos fica em Estilo do vídeo.</p>
+      </div>
 
       {!!clip.captions?.length && (
         <div>
