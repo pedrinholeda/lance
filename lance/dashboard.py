@@ -306,7 +306,7 @@ def _auto_publish(cfg: Any) -> dict[str, Any]:
     pub = cfg.data.get("publish") or {}
     return {
         "enabled": bool(pub.get("auto")),
-        "min_score": float(pub.get("auto_min_score") or 0.0),
+        "daily_max": int(pub.get("daily_max") or 6),
         "privacy": str(pub.get("privacy") or "unlisted"),
     }
 

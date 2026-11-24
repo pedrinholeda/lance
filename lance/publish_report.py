@@ -13,7 +13,7 @@ from typing import Any
 from . import publish_youtube as yt
 from .accounts import summary as accounts_summary
 from .db import DB
-from .publish import _data, next_slot
+from .publish import _data, auto_hours, next_in_line, next_slot
 
 # cota padrao de um projeto no Google Cloud: 10.000 unidades/dia, cada envio custa 1.600
 DAILY_QUOTA_UNITS = 10_000
@@ -87,7 +87,7 @@ def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
     rows = conn.execute(
         "SELECT c.*, s.slug FROM clips c LEFT JOIN streams s ON s.id = c.stream_id"
         " WHERE c.review = 'approved' AND c.path IS NOT NULL"
-        " ORDER BY c.created_at DESC LIMIT 100"
+        " ORDER BY COALESCE(c.score,0) DESC, c.created_at ASC LIMIT 200"
     ).fetchall()
     ready = []
     for r in rows:
@@ -118,16 +118,18 @@ def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
             }
         )
 
-    hours = sorted({int(h) for h in pub.get("schedule_hours") or [] if 0 <= int(h) <= 23})
+    hours = auto_hours(data)
     return {
         "account": yt.status() | {"token_path": None, "client_secret_path": None},
         "accounts": accounts_summary(cfg, db),
         "auto": {
             "on": bool(pub.get("auto")),
-            "min_score": float(pub.get("auto_min_score") or 0),
+            "daily_max": int(pub.get("daily_max") or len(hours)),
             "privacy": str(pub.get("privacy") or "unlisted"),
             "hours": hours,
             "next_slot": next_slot(data, now),
+            # a ordem em que os aprovados vao sair (nota mais alta antes)
+            "next_ids": [int(r["id"]) for r in next_in_line(db, 6)],
         },
         "quota": {
             "used_today": used_today,

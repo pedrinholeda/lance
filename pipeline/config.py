@@ -178,8 +178,10 @@ DEFAULTS: dict[str, Any] = {
         "source_pad_s": 10.0,
     },
     "publish": {
+        # publicar sozinho: fila de aprovados, 1 por horario de schedule_hours (vazio =
+        # 9, 12, 15, 18, 20 e 22h), nota mais alta antes, ate daily_max por dia
         "auto": False,
-        "auto_min_score": 7.5,
+        "daily_max": 6,
         "privacy": "unlisted",
         "category_id": "20",
         "description_footer": "",

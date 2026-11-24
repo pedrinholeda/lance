@@ -9,7 +9,7 @@ from lance.publish_report import report
 
 
 def _cfg(**publish):
-    return {"publish": {"auto": False, "auto_min_score": 8, "privacy": "unlisted", **publish}}
+    return {"publish": {"auto": False, "privacy": "unlisted", **publish}}
 
 
 def test_relatorio_separa_prontos_fila_e_publicados(db, stream_id):
@@ -26,7 +26,7 @@ def test_relatorio_separa_prontos_fila_e_publicados(db, stream_id):
     )
     db.enqueue_publish(na_fila, "unlisted", None)
 
-    out = report(_cfg(schedule_hours=[21, 12, 99]), db)
+    out = report(_cfg(auto=True, schedule_hours=[21, 12, 99]), db)
     assert [c["id"] for c in out["ready"]] == [pronto]
     assert [q["clip"] for q in out["queue"]] == [na_fila]
     assert out["queue"][0]["slug"] == "canal"
