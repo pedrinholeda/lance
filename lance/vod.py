@@ -7,11 +7,16 @@ entra como sinal, como na live.
 
 Os horarios dos clipes contam a partir de quando a live comecou (o "timestamp" do
 video): importar o mesmo link de novo nao repete clipe, o dedupe ja reconhece o momento.
+
+Disco: baixa em ate vod.max_height (720p), confere antes se o video cabe deixando
+vod.min_free_gb livres, faz uma importacao por vez e apaga o video no fim (cada clipe
+ja guardou o proprio trecho). vod.keep_source = true guarda o video.
 """
 
 from __future__ import annotations
 
 import re
+import shutil
 import threading
 import time
 from collections.abc import Callable
@@ -26,6 +31,53 @@ from .streams import detect_platform, normalize_url
 STEP_S = 120.0  # quanto o relogio virtual anda por ciclo (abaixo do max_catchup de 180s)
 JOBS: dict[str, dict[str, Any]] = {}
 _LOCK = threading.Lock()
+# uma importacao por vez: dez lives de 20 GB baixando juntas enchem o disco
+_RUN = threading.Lock()
+GB = 1024**3
+
+
+def vod_options(cfg: Any) -> dict[str, Any]:
+    raw = (getattr(cfg, "data", None) or {}).get("vod") or {}
+    return {
+        "max_height": int(raw.get("max_height") or 720),
+        "min_free_gb": float(raw.get("min_free_gb", 10)),
+        "keep_source": bool(raw.get("keep_source", False)),
+    }
+
+
+def estimate_bytes(info: dict[str, Any]) -> int:
+    """Tamanho do download: o que o site informa, ou duracao x taxa (720p ~ 3 Mbps)."""
+    formats = info.get("requested_formats") or [info]
+    total = sum(int(f.get("filesize") or f.get("filesize_approx") or 0) for f in formats)
+    if total:
+        return total
+    duration = float(info.get("duration") or 0)
+    kbps = float(info.get("tbr") or 0) or 3000.0
+    return int(duration * kbps * 1000 / 8)
+
+
+def check_space(dest: Path, need: int, min_free_gb: float) -> None:
+    free = shutil.disk_usage(dest).free
+    if free - need < min_free_gb * GB:
+        raise RuntimeError(
+            f"sem espaco no disco: o video tem ~{need / GB:.1f} GB e sobram {free / GB:.1f} GB "
+            f"(o lance deixa {min_free_gb:.0f} GB livres). Libere espaco em Ajustes > Armazenamento"
+        )
+
+
+def remove_download(dest: Path, file_id: str) -> int:
+    """Apaga o video baixado e as sobras do yt-dlp (.part, .temp, fragmentos)."""
+    freed = 0
+    if not file_id or not dest.is_dir():
+        return 0
+    for f in dest.glob(f"{file_id}.*"):
+        try:
+            size = f.stat().st_size
+            f.unlink()
+            freed += size
+        except OSError:
+            continue
+    return freed
 
 
 class FileRing:
@@ -117,11 +169,22 @@ def channel_of(info: dict[str, Any], platform: str) -> tuple[str, str]:
     return clean, url
 
 
-def download(url: str, dest: Path, progress: Callable[[float], None]) -> tuple[Path, dict]:
-    """Baixa o video (ate 1080p, mp4) e devolve o arquivo e os dados do yt-dlp."""
+def download(
+    url: str,
+    dest: Path,
+    progress: Callable[[float], None],
+    max_height: int = 720,
+    min_free_gb: float = 10.0,
+    on_info: Callable[[dict[str, Any]], None] | None = None,
+) -> tuple[Path, dict]:
+    """Baixa o video (ate max_height, mp4) e devolve o arquivo e os dados do yt-dlp.
+
+    Antes de baixar le o tamanho e recusa se o disco ficaria com menos de min_free_gb.
+    """
     import yt_dlp
 
     dest.mkdir(parents=True, exist_ok=True)
+    h = int(max_height)
 
     def hook(d: dict[str, Any]) -> None:
         if d.get("status") == "downloading":
@@ -130,7 +193,7 @@ def download(url: str, dest: Path, progress: Callable[[float], None]) -> tuple[P
                 progress(min(0.99, float(d.get("downloaded_bytes") or 0) / float(total)))
 
     opts = {
-        "format": "bv*[height<=1080]+ba/b[height<=1080]/b",
+        "format": f"bv*[height<={h}]+ba/b[height<={h}]/wv*+ba/w",
         "merge_output_format": "mp4",
         "outtmpl": str(dest / "%(id)s.%(ext)s"),
         "quiet": True,
@@ -140,7 +203,11 @@ def download(url: str, dest: Path, progress: Callable[[float], None]) -> tuple[P
         "ffmpeg_location": str(Path(find_exe("ffmpeg")).parent),
     }
     with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=True)
+        info = ydl.extract_info(url, download=False)
+        if on_info:
+            on_info(info)
+        check_space(dest, estimate_bytes(info), min_free_gb)
+        info = ydl.process_ie_result(info, download=True)
         path = Path(ydl.prepare_filename(info)).with_suffix(".mp4")
     if not path.exists():
         found = sorted(dest.glob(f"{info.get('id')}.*"))
@@ -169,7 +236,17 @@ def jobs(work_dir: Path) -> list[dict[str, Any]]:
 
 
 def run_import(cfg: Any, db: Any, url: str, job: dict[str, Any] | None = None) -> dict:
-    """Baixa e corta um VOD/video. Atualiza `job` (status, progresso, clipes) pelo caminho."""
+    """Baixa e corta um VOD/video. Atualiza `job` (status, progresso, clipes) pelo caminho.
+
+    Uma por vez: a proxima espera "na fila" ate esta terminar."""
+    work = Path(cfg.work_dir)
+    url = normalize_url(url)
+    job = job or {"id": f"{int(time.time())}", "url": url, "created": time.time()}
+    with _RUN:
+        return _run_import(cfg, db, url, job, work)
+
+
+def _run_import(cfg: Any, db: Any, url: str, job: dict[str, Any], work: Path) -> dict:
     from pipeline import moments as moments_mod
     from pipeline.ingest import probe_duration
 
@@ -178,12 +255,15 @@ def run_import(cfg: Any, db: Any, url: str, job: dict[str, Any] | None = None) -
     from .llm import router_from_config
     from .worker import process_cycle
 
-    work = Path(cfg.work_dir)
-    url = normalize_url(url)
     platform = detect_platform(url)
-    job = job or {"id": f"{int(time.time())}", "url": url, "created": time.time()}
+    vopts = vod_options(cfg)
+    files = work / "vod" / "files"
     job.update(status="baixando", progress=0.0, clips=0, error=None)
     _save(job, work)
+
+    def got_info(info: dict[str, Any]) -> None:
+        job["file_id"] = str(info.get("id") or "")
+        _save(job, work)
 
     def dl_progress(p: float) -> None:
         job["progress"] = round(p, 3)
@@ -191,7 +271,14 @@ def run_import(cfg: Any, db: Any, url: str, job: dict[str, Any] | None = None) -
             _save(job, work)
 
     try:
-        video, info = download(url, work / "vod" / "files", dl_progress)
+        video, info = download(
+            url,
+            files,
+            dl_progress,
+            max_height=vopts["max_height"],
+            min_free_gb=vopts["min_free_gb"],
+            on_info=got_info,
+        )
         duration = float(info.get("duration") or 0) or probe_duration(video)
         channel, channel_url = channel_of(info, platform)
         base = float(info.get("timestamp") or (time.time() - duration))
@@ -265,6 +352,13 @@ def run_import(cfg: Any, db: Any, url: str, job: dict[str, Any] | None = None) -
     except Exception as exc:
         job.update(status="erro", error=str(exc)[:300])
         log(f"[vod] falhou: {exc}")
+    # o video nao serve mais: cada clipe guardou o proprio trecho (e o que falhou no meio
+    # do download so ocupa espaco)
+    if not vopts["keep_source"] or job.get("status") == "erro":
+        freed = remove_download(files, str(job.get("file_id") or ""))
+        if freed:
+            job["freed_bytes"] = freed
+            log(f"[vod] apagou o video baixado ({freed / GB:.1f} GB)")
     _save(job, work)
     return job
 

@@ -94,7 +94,7 @@ def test_importacao_anda_com_o_relogio_virtual_e_nao_repete(tmp_path, monkeypatc
     monkeypatch.setattr(
         vod,
         "download",
-        lambda url, dest, progress: (
+        lambda url, dest, progress, **kw: (
             video,
             {
                 "id": "1",

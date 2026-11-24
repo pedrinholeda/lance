@@ -117,6 +117,8 @@ LIMITS: dict[str, tuple[float, float]] = {
     "maintenance.keep_unpublished_days": (0, 3650),
     "maintenance.db_retention_days": (7, 3650),
     "maintenance.run_every_hours": (1, 168),
+    "vod.min_free_gb": (1, 500),
+    "vod.max_height": (360, 2160),
     "classify.jev.min_score": (0, 10),
     "classify.jev.min_event": (0, 1),
     "render.hook_s": (1, 15),
@@ -457,6 +459,13 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(code, body, "application/json; charset=utf-8")
                 return
 
+            if path == "/api/storage":
+                from .storage import usage as storage_usage
+
+                body = json.dumps(storage_usage(cfg, db), ensure_ascii=False)
+                self._send(200, body.encode("utf-8"), "application/json; charset=utf-8")
+                return
+
             if path == "/api/vods":
                 from .vod import jobs as vod_jobs
 
@@ -562,6 +571,21 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
 
             if path == "/api/preview":
                 self._handle_preview(body)
+                return
+
+            if path == "/api/storage/clean":
+                from .storage import clean as storage_clean
+
+                try:
+                    payload = json.loads(body or b"{}")
+                    code, out = 200, storage_clean(cfg, db, str(payload.get("key") or ""))
+                except ValueError as exc:
+                    code, out = 400, {"error": str(exc)}
+                self._send(
+                    code,
+                    json.dumps(out, ensure_ascii=False).encode("utf-8"),
+                    "application/json; charset=utf-8",
+                )
                 return
 
             if path == "/api/purge":

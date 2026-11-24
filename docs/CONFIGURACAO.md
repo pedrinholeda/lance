@@ -438,7 +438,7 @@ da Kick, ou de um vídeo do YouTube. Pela linha de comando:
 python lance.py vod https://www.twitch.tv/videos/123456789
 ```
 
-O lance baixa o vídeo (yt-dlp, até 1080p, em `work/vod/files`) e passa por ele em janelas,
+O lance baixa o vídeo (yt-dlp, até `vod.max_height`, 720p, em `work/vod/files`) e passa por ele em janelas,
 com um relógio virtual que anda 2 minutos por ciclo: o mesmo ciclo da live (picos, juiz,
 transcrição, montagem, marca, crédito do streamer), sem esperar o tempo real. Numa VOD da
 Twitch o chat gravado entra como sinal. Os clipes ficam numa "live" `vod-<canal>`, que o
@@ -446,6 +446,12 @@ supervisor não acompanha, e caem em Clipes, para revisar. Se o canal já está 
 opções dele (template, idiomas, duração, "sobre o canal"). Os horários dos clipes contam
 do início da live: importar o mesmo link de novo não repete clipe. Cada candidato custa
 como na live (triagem, juiz, transcrição), e as travas de gasto valem.
+
+Disco: antes de baixar, o lance lê o tamanho do vídeo e recusa se o disco ficaria com menos
+de `vod.min_free_gb` (10 GB) livres. Faz **uma importação por vez** (as outras esperam "na
+fila") e **apaga o vídeo baixado quando termina**, porque cada clipe já guardou o próprio
+trecho para editar; download que falhou também é apagado. `vod.keep_source: true` guarda o
+vídeo. As três opções ficam em Ajustes → Como o lance trabalha → Limpeza.
 
 ### Rodar a partir de um VOD já baixado, no ritmo real
 
@@ -596,7 +602,24 @@ python lance.py purge --dry-run   # mostra o que sairia
 python lance.py purge
 ```
 
+Também apaga sobras na pasta de downloads de VOD (`work/vod/files`) paradas há mais de 1 dia.
+
 No painel: *configurações → limpeza de disco*.
+
+### Armazenamento
+
+Em **Ajustes → Armazenamento** o painel mostra o espaço livre no disco (fica vermelho abaixo
+de 20 GB) e quanto ocupa cada tipo de arquivo, com um botão **Liberar** para cada um:
+
+| tipo | o que sai |
+|---|---|
+| VODs baixados | vídeos inteiros de importações que já terminaram (o da importação rodando fica) |
+| Clipes rejeitados | vídeo, fonte e registro dos clipes rejeitados |
+| Fontes de clipes publicados | o `.src.mp4` de clipe já publicado (que não é mais editado) |
+| Capturas antigas das lives | `.ts`/`.mp4`/`.wav` em `work/<live>` sem mudança há mais de 6h |
+
+Clipe aprovado ou na revisão nunca sai por aí. Pelo terminal: `GET /api/storage` e
+`POST /api/storage/clean` com `{"key": "vods"}` (ou `rejeitados`, `fontes`, `capturas`).
 
 ## Templates por canal
 

@@ -326,3 +326,14 @@ export function useTask(key: string, active: boolean) {
 
 // estilo com que o clipe esta feito; muda so nele em Ajustes do video -> Estilo
 export type ClipStyle = { hook_style: string; karaoke_style: string; font: string };
+
+export type Storage = {
+  free: number;
+  total: number;
+  items: { key: string; label: string; hint: string; bytes: number; count: number }[];
+};
+
+// espaco no disco e o que o lance guarda (Ajustes -> Armazenamento)
+export function useStorage() {
+  return useQuery({ queryKey: ["storage"], queryFn: () => getJson<Storage>("/api/storage"), refetchInterval: 60000 });
+}
