@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.1](https://github.com/pedrinholeda/lance/compare/v0.25.0...v0.25.1) (2026-11-24)
+
+
+### Correções
+
+* **gancho:** quebra de linha equilibrada no destaque ([aa14c7e](https://github.com/pedrinholeda/lance/commit/aa14c7e789a628e17302147dd12675171676a349))
+
 ## [0.25.0](https://github.com/pedrinholeda/lance/compare/v0.24.0...v0.25.0) (2026-11-24)
 
 
