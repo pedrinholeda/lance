@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/pedrinholeda/lance/compare/v0.24.0...v0.25.0) (2026-11-24)
+
+
+### Novidades
+
+* **gancho:** estilo destaque e troca de estilo no clipe aberto ([ac6156f](https://github.com/pedrinholeda/lance/commit/ac6156fe5cb6cd8ab53659dfcbb3ec67e46a95de))
+
 ## [0.24.0](https://github.com/pedrinholeda/lance/compare/v0.23.0...v0.24.0) (2026-11-24)
 
 
