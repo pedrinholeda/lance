@@ -132,7 +132,7 @@ def test_duracao_do_gancho_configuravel():
     from pipeline.config import DEFAULTS
     from pipeline.render import _brand_placement, build_ass, hook_s
 
-    cfg = {**DEFAULTS["render"], "hook_s": 3.0}
+    cfg = {**DEFAULTS["render"], "hook_s": 3.0, "hook_style": "classico"}
     assert "0:00:03.00,Hook" in build_ass(None, "OLHA ISSO", 20.0, cfg)
     assert _brand_placement(cfg, "stack", {"x": 1}, "OLHA ISSO", 20.0) == ("top", 3.2)
     assert hook_s({}) == 3.0 and hook_s({"hook_s": 99}) == 15.0 and hook_s({"hook_s": "x"}) == 3.0
@@ -173,8 +173,12 @@ def test_gancho_aparece_desde_o_primeiro_frame():
     from pipeline.config import DEFAULTS
     from pipeline.render import build_ass
 
-    ass = build_ass(None, "OLHA ISSO", 20.0, dict(DEFAULTS["render"]))
+    ass = build_ass(None, "OLHA ISSO", 20.0, {**DEFAULTS["render"], "hook_style": "classico"})
     assert "Dialogue: 0,0:00:00.00," in ass and ",Hook," in ass
+    # o destaque tambem: o escurecido e a frase ja estao no primeiro frame (o do feed)
+    ass = build_ass(None, "OLHA ISSO", 20.0, dict(DEFAULTS["render"]))
+    assert "Dialogue: 0,0:00:00.00,0:00:03.00,HookDim" in ass
+    assert "Dialogue: 1,0:00:00.00,0:00:03.00,HookMain" in ass
 
 
 def test_template_inicial_e_o_padrao():

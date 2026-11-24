@@ -170,12 +170,15 @@ def test_nota_por_parte_validada():
 
 
 def test_exemplos_de_gancho_cabem_no_limite():
-    # os exemplos do prompt viram modelo: se passarem de 32 caracteres, o modelo copia
+    # os exemplos do prompt viram modelo: se passarem do limite, o modelo copia. O limite
+    # vale para a frase; o complemento entre parenteses vai em outra linha, menor
     import re
 
     from lance.classify import SYSTEM
+    from pipeline.render import split_hook
 
     guia = SYSTEM.split("Como escrever o gancho")[1].split("Voce tambem escolhe")[0]
     exemplos = re.findall(r'"([A-Z0-9][^"]+)"', guia)
     assert len(exemplos) >= 6
-    assert all(len(e) <= 32 for e in exemplos), [e for e in exemplos if len(e) > 32]
+    frases = [split_hook(e) for e in exemplos]
+    assert all(len(f) <= 36 and len(c) <= 20 for f, c in frases), frases
