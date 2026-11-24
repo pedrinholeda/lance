@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.24.0](https://github.com/pedrinholeda/lance/compare/v0.23.0...v0.24.0) (2026-11-24)
+
+
+### Novidades
+
+* **clipes:** favoritos com estrela, filtro e em lote ([1bb7b72](https://github.com/pedrinholeda/lance/commit/1bb7b72dd980f7fd4f24bfd4462a280c9045f82d))
+* **edit:** editar e apagar linhas da legenda no clipe aberto ([3cfa863](https://github.com/pedrinholeda/lance/commit/3cfa8639f939eb2f102089f577b7c0c743bdd6f8))
+* **painel:** barra de progresso ao refazer clipe, aplicar estilo e montar compilado ([26a3c01](https://github.com/pedrinholeda/lance/commit/26a3c01f7d2faf00935185053fcc07ba00f5348b))
+
 ## [0.23.0](https://github.com/pedrinholeda/lance/compare/v0.22.0...v0.23.0) (2026-11-23)
 
 
