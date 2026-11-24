@@ -180,3 +180,29 @@ def test_destaque_usa_o_amarelo_dourado_e_o_classico_a_cor_de_antes():
     ass = build_ass(None, "ERA SO PEGAR O CARRO", 20.0, CFG)
     assert "Style: HookMain,Archivo Black,92,&H0024C8FF," in ass
     assert "Style: Hook,Arial Black,92,&H0000FFFF," in ass
+
+
+def test_quebra_equilibrada_sem_pendurar_artigo_e_sem_separar_gta_6():
+    from pipeline.render import balanced_lines
+
+    assert balanced_lines("ALAN FICOU PRESO NA LINHA DO TREM", 18) == [
+        "ALAN FICOU PRESO",
+        "NA LINHA DO TREM",
+    ]
+    # antes: "PERGUNTEI E O GTA / 6 RESPONDEU" (o 6 longe do GTA)
+    assert balanced_lines("PERGUNTEI E O GTA 6 RESPONDEU", 18) == [
+        "PERGUNTEI E",
+        "O GTA 6 RESPONDEU",
+    ]
+    assert balanced_lines("ESSA CENA DO GTA VI E ASSIM??", 18) == [
+        "ESSA CENA DO",
+        "GTA VI E ASSIM??",
+    ]
+    assert balanced_lines("ALIENS NO GTA 6", 18) == ["ALIENS NO GTA 6"]
+    assert balanced_lines("UMA FRASE QUE NAO CABE DE JEITO NENHUM AQUI", 10) is None
+
+
+def test_gancho_real_sai_em_linhas_equilibradas():
+    ass = build_ass(None, "PERGUNTEI E O GTA 6 RESPONDEU", 20.0, CFG)
+    (main,) = _events(ass, "HookMain")
+    assert main.endswith(r"PERGUNTEI E\NO GTA 6 RESPONDEU")

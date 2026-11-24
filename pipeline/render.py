@@ -78,6 +78,86 @@ HOOK_FONT_WIDTH = {"Archivo Black": 0.55, "Anton": 0.30, "Bebas Neue": 0.32, "Ba
 _HOOK_SUB = re.compile(r"^(.*?)\s*(\([^()]*\))\s*$")
 
 
+# palavras que pedem a seguinte: no fim da linha 1 deixam a frase "pendurada"
+# ("PERGUNTEI E O / GTA 6"): artigo, preposicao e contracao
+_HANG = {
+    "O",
+    "A",
+    "OS",
+    "AS",
+    "UM",
+    "UMA",
+    "DE",
+    "DO",
+    "DA",
+    "DOS",
+    "DAS",
+    "NO",
+    "NA",
+    "NOS",
+    "NAS",
+    "EM",
+    "AO",
+    "AOS",
+    "PRA",
+    "PRO",
+    "PARA",
+    "COM",
+    "POR",
+    "PELO",
+    "PELA",
+    "SEU",
+    "SUA",
+    "MEU",
+    "MINHA",
+    "THE",
+    "OF",
+    "TO",
+    "EL",
+    "LA",
+    "LOS",
+    "LAS",
+    "DEL",
+    "AL",
+}
+# numero ou algarismo romano fica junto da palavra de antes ("GTA 6", "GTA VI")
+_GLUED = re.compile(r"^(\d+[%Kk]?|[IVX]{1,4})[!?.,]*$")
+
+
+def _hook_tokens(text: str) -> list[str]:
+    tokens: list[str] = []
+    for word in text.split():
+        if tokens and _GLUED.match(word):
+            tokens[-1] = f"{tokens[-1]} {word}"
+        else:
+            tokens.append(word)
+    return tokens
+
+
+def balanced_lines(text: str, max_chars: int) -> list[str] | None:
+    """A frase em 1 linha, se couber; senao em 2 linhas de largura parecida, sem deixar
+    artigo ou preposicao no fim da primeira e sem separar "GTA 6". None se nao couber."""
+    text = " ".join(text.split())
+    if len(text) <= max_chars:
+        return [text]
+    tokens = _hook_tokens(text)
+    best: tuple[float, list[str]] | None = None
+    for i in range(1, len(tokens)):
+        top, bottom = " ".join(tokens[:i]), " ".join(tokens[i:])
+        if max(len(top), len(bottom)) > max_chars:
+            continue
+        last = tokens[i - 1].split()[-1].strip("!?.,").upper()
+        cost = max(len(top), len(bottom)) + 0.5 * abs(len(top) - len(bottom))
+        cost += 8 if last in _HANG else 0
+        if best is None or cost < best[0]:
+            best = (cost, [top, bottom])
+    return best[1] if best else None
+
+
+def _hangs(lines: list[str]) -> bool:
+    return len(lines) > 1 and lines[0].split()[-1].strip("!?.,").upper() in _HANG
+
+
 def hook_style(cfg: dict[str, Any]) -> str:
     """ "destaque" (2 linhas na emenda, jogo escurecido, sai em fade) ou "classico" (no alto).
 
@@ -105,11 +185,23 @@ def _hook_destaque(text: str, clip_len: float, cfg: dict[str, Any]) -> list[str]
     lines: list[str] = []
     start = int(cfg.get("hook_destaque_size") or 96)
     size = start
-    # o maior tamanho em que a frase inteira cabe em 2 linhas
+    # o maior tamanho em que a frase inteira cabe em ate 2 linhas equilibradas; se ali a
+    # linha 1 termina pendurada ("IA ASSALTAR O"), ate 2 tamanhos menores para soltar
+    first = 0
     for size in range(start, 40, -4):
-        lines = _wrap(main, max(6, int(usable / (size * k))), 2)
-        if " ".join(lines) == main:
+        found = balanced_lines(main, max(6, int(usable / (size * k))))
+        if not found:
+            continue
+        if not lines:
+            lines, first = found, size
+        if not _hangs(found):
+            lines, first = found, size
             break
+        if first - size >= 8:
+            break
+    size = first or size
+    if not lines:
+        lines = _wrap(main, max(6, int(usable / (size * k))), 2)
     end = _ass_time(min(hook_s(cfg), clip_len))
     seam = int(cfg.get("hook_seam_y") or 0)
     # sem webcam em cima (jogo em tela cheia), o gancho fica no alto e escurece tudo
