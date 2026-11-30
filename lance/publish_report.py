@@ -14,7 +14,7 @@ from . import publish_youtube as yt
 from .accounts import summary as accounts_summary
 from .db import DB
 from .post_suggest import needs_title
-from .publish import _data, auto_hours, next_in_line, next_slot
+from .publish import _data, auto_hours, next_in_line, next_slot, sent_today, upcoming_slots
 
 # cota padrao de um projeto no Google Cloud: 10.000 unidades/dia, cada envio custa 1.600
 DAILY_QUOTA_UNITS = 10_000
@@ -139,6 +139,8 @@ def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
             "next_slot": next_slot(data, now),
             # a ordem em que os aprovados vao sair (nota mais alta antes)
             "next_ids": [int(r["id"]) for r in next_in_line(db, 6)],
+            # o horario de cada um de next_ids, na mesma ordem
+            "next_at": upcoming_slots(data, sent_today(db, now), 6, now),
         },
         "system": _system(),
         "quota": {

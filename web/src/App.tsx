@@ -50,21 +50,30 @@ const ICON: Record<string, ReactNode> = {
   ),
 };
 
+// short: o rotulo na tela estreita, onde os seis cabem lado a lado
 const NAV = [
-  { id: "inicio", label: "Início" },
-  { id: "ao-vivo", label: "Lives" },
-  { id: "clipes", label: "Clipes" },
-  { id: "montagem", label: "Estilo do vídeo" },
-  { id: "publicacao", label: "Canal" },
-  { id: "configuracoes", label: "Ajustes" },
+  { id: "inicio", label: "Início", short: "Início" },
+  { id: "ao-vivo", label: "Lives", short: "Lives" },
+  { id: "clipes", label: "Clipes", short: "Clipes" },
+  { id: "montagem", label: "Estilo do vídeo", short: "Estilo" },
+  { id: "publicacao", label: "Canal", short: "Canal" },
+  { id: "configuracoes", label: "Ajustes", short: "Ajustes" },
 ] as const;
 type Route = (typeof NAV)[number]["id"];
 
 // enderecos antigos continuam abrindo (a Revisao virou parte de Clipes)
-const ALIAS: Record<string, Route> = { revisao: "clipes", custos: "configuracoes" };
+const ALIAS: Record<string, Route> = {
+  revisao: "clipes",
+  custos: "configuracoes",
+  lives: "ao-vivo",
+  canal: "publicacao",
+  ajustes: "configuracoes",
+  estilo: "montagem",
+};
 
+// "#/ao-vivo?vod": a tela e o pedaco dela para abrir (a tela le o resto sozinha)
 function readRoute(): Route {
-  const hash = window.location.hash.replace("#/", "");
+  const hash = window.location.hash.replace("#/", "").split("?")[0];
   const raw = ALIAS[hash] || hash;
   return (NAV.find((n) => n.id === raw)?.id ?? "inicio") as Route;
 }
@@ -135,15 +144,16 @@ export function App() {
   return (
     <div className="flex h-full flex-col md:flex-row">
       <nav className="flex shrink-0 flex-col border-line bg-sidebar md:w-60 md:border-r">
-        <a href="#/inicio" className="px-5 py-5">
+        <a href="#/inicio" className="px-5 py-3 md:py-5">
           <Logo />
         </a>
-        <ul className="flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col md:pb-0">
+        <ul className="grid grid-cols-6 gap-0.5 px-1 pb-1 md:flex md:flex-col md:gap-1 md:px-3 md:pb-0">
           {NAV.map((n) => (
             <li key={n.id}>
               <a
                 href={`#/${n.id}`}
-                className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 ${
+                aria-current={route === n.id ? "page" : undefined}
+                className={`relative flex flex-col items-center gap-1 whitespace-nowrap rounded-xl px-1 py-2 text-[11px] md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-[14px] ${
                   route === n.id ? "bg-muted font-semibold" : "text-fg-muted hover:bg-muted"
                 }`}
               >
@@ -160,12 +170,16 @@ export function App() {
                 >
                   {ICON[n.id]}
                 </svg>
-                {n.label}
+                <span className="md:hidden">{n.short}</span>
+                <span className="hidden md:inline">{n.label}</span>
                 {n.id === "ao-vivo" && live > 0 && (
-                  <span className="ml-auto size-2 rounded-full bg-live" aria-label={`${live} no ar`} />
+                  <span
+                    className="absolute right-2 top-1.5 size-2 rounded-full bg-live md:static md:ml-auto"
+                    aria-label={`${live} no ar`}
+                  />
                 )}
                 {n.id === "clipes" && pending > 0 && (
-                  <span className="ml-auto rounded-full bg-accent px-2 text-[12px] font-bold text-[#141414]">
+                  <span className="absolute right-0 top-0.5 rounded-full bg-accent px-1.5 text-[11px] font-bold text-[#141414] md:static md:ml-auto md:px-2 md:text-[12px]">
                     {pending}
                   </span>
                 )}

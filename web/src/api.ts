@@ -249,6 +249,7 @@ export type Publish = {
     hours: number[];
     next_slot: number | null;
     next_ids: number[];
+    next_at: number[];
   };
   system: { windows: boolean; autostart: boolean };
   quota: { used_today: number; limit: number };

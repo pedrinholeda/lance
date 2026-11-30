@@ -73,8 +73,10 @@ O publicar sozinho só funciona com o lance aberto nos horários. Em Canal, **Ab
 Windows** põe um atalho na pasta Inicializar (o lance abre minimizado, sem o navegador), e
 enquanto o lance roda o PC não suspende (`system.keep_awake`, ligado por padrão; a tela
 ainda apaga). O horário vale até 1h depois: com o PC desligado às 12h, o
-das 12h não sai às 17h. Em **Canal**, os prontos aparecem na ordem em que vão sair
-(1º, 2º…), e **Publicar agora** manda um na hora, fora da fila. O YouTube aceita uns 6
+das 12h não sai às 17h. Em **Canal**, "Próximos a sair" lista os 6 seguintes com o horário de
+cada um ("hoje 18:00", "amanhã 09:00"); os outros aprovados ficam recolhidos logo abaixo.
+**Publicar agora** manda um na hora, fora da fila. O Início mostra quantos saíram hoje e o
+próximo. O YouTube aceita uns 6
 envios por dia na cota padrão.
 
 ## Fila, retry e horário

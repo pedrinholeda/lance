@@ -1,14 +1,19 @@
 import { useState } from "react";
-import { AddLive } from "../AddLive";
-import { useLanceState, useSetup } from "../api";
-import { ImportVod } from "../ImportVod";
-import { Card, Page } from "../ui";
+import { useLanceState, usePublish, useSetup } from "../api";
+import { Page } from "../ui";
 
 const LINKS: Record<string, string> = {
-  budget: "#/configuracoes",
+  live: "#/ao-vivo?add",
+  budget: "#/custos",
   youtube: "#/publicacao",
   faces: "#/clipes",
 };
+
+function hm(ts: number) {
+  const d = new Date(ts * 1000);
+  const time = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? time : `amanhã ${time}`;
+}
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -23,6 +28,15 @@ function Steps() {
   const [open, setOpen] = useState(false);
   if (!s) return null;
   const show = open || missing > 0;
+  if (!show)
+    return (
+      <p className="text-[13px] text-fg-subtle">
+        Tudo pronto para cortar.{" "}
+        <button onClick={() => setOpen(true)} className="underline">
+          ver o checklist
+        </button>
+      </p>
+    );
   return (
     <section className="space-y-3 rounded-2xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center gap-3">
@@ -88,6 +102,36 @@ function Steps() {
   );
 }
 
+// o que o canal faz hoje: quanto saiu e o que sai a seguir
+function Canal() {
+  const q = usePublish();
+  const d = q.data;
+  if (!d) return null;
+  const next = d.auto.next_ids[0];
+  const clip = d.ready.find((c) => c.id === next);
+  const at = d.auto.next_at[0];
+  return (
+    <a href="#/publicacao" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-5 hover:bg-muted">
+      <span className="text-[13px] text-fg-muted">No canal hoje</span>
+      <span className="text-[32px] font-bold tracking-tight">
+        {d.quota.used_today}{" "}
+        <span className="text-[16px] font-medium text-fg-subtle">
+          de {d.auto.on ? d.auto.daily_max : `~${d.quota.limit}`} enviado{d.quota.used_today === 1 ? "" : "s"}
+        </span>
+      </span>
+      <span className="line-clamp-2 text-[12px] text-fg-subtle">
+        {!d.account.ready
+          ? "YouTube não conectado"
+          : !d.auto.on
+            ? "publicar sozinho desligado"
+            : clip && at
+              ? `${hm(at)}: ${clip.title}`
+              : "nenhum aprovado na fila"}
+      </span>
+    </a>
+  );
+}
+
 export function Inicio() {
   const state = useLanceState();
   const d = state.data;
@@ -105,7 +149,15 @@ export function Inicio() {
 
   return (
     <Page title={greeting()} sub={sub}>
-      <section aria-label="Resumo do dia" className="grid gap-4 sm:grid-cols-3">
+      <section aria-label="Resumo do dia" className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <a href="#/clipes" className="flex flex-col gap-2.5 rounded-2xl bg-accent p-5 text-[#141414] hover:opacity-90">
+          <span className="text-[13px] font-medium">Para revisar</span>
+          <span className="text-[32px] font-bold tracking-tight">
+            {pending} <span className="text-[16px] font-medium">clipe{pending === 1 ? "" : "s"}</span>
+          </span>
+          <span className="font-semibold">{pending ? "Revisar agora →" : "Nada esperando"}</span>
+        </a>
+        <Canal />
         <a href="#/ao-vivo" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-5 hover:bg-muted">
           <span className="text-[13px] text-fg-muted">No ar agora</span>
           <span className="text-[32px] font-bold tracking-tight">
@@ -122,13 +174,6 @@ export function Inicio() {
             ))}
           </span>
         </a>
-        <a href="#/clipes" className="flex flex-col gap-2.5 rounded-2xl bg-accent p-5 text-[#141414] hover:opacity-90">
-          <span className="text-[13px] font-medium">Para revisar</span>
-          <span className="text-[32px] font-bold tracking-tight">
-            {pending} <span className="text-[16px] font-medium">clipe{pending === 1 ? "" : "s"}</span>
-          </span>
-          <span className="font-semibold">{pending ? "Revisar agora →" : "Nada esperando"}</span>
-        </a>
         <a href="#/custos" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-5 hover:bg-muted">
           <span className="text-[13px] text-fg-muted">Gasto hoje</span>
           <span className="text-[32px] font-bold tracking-tight">
@@ -140,16 +185,14 @@ export function Inicio() {
 
       <Steps />
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <Card title="Acompanhar uma live">
-          <p className="mb-3 text-[13px] text-fg-muted">O lance assiste e corta sozinho enquanto ela estiver no ar.</p>
-          <AddLive />
-        </Card>
-        <Card title="Cortar um vídeo que já passou">
-          <ImportVod />
-        </Card>
-      </section>
-
+      <div className="flex flex-wrap gap-2">
+        <a href="#/ao-vivo?add" className="rounded-xl bg-fg px-4 py-2.5 font-semibold text-bg">
+          + Acompanhar uma live
+        </a>
+        <a href="#/ao-vivo?vod" className="rounded-xl border border-line bg-surface px-4 py-2.5 font-semibold">
+          Cortar um vídeo que já passou
+        </a>
+      </div>
       {recent.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-baseline justify-between">

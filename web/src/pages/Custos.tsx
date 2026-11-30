@@ -91,7 +91,7 @@ export function CustosBody() {
           {c.budget_hit && (
             <div className="rounded-xl border border-danger px-4 py-3 text-danger">
               Orçamento do dia atingido (US$ {c.budget_usd.toFixed(2)}): a triagem está pausada até amanhã. Mude em
-              Configurações.
+              Ajustes.
             </div>
           )}
           {c.alert && !c.budget_hit && (
@@ -125,7 +125,7 @@ export function CustosBody() {
             <p className="text-[12px] text-fg-subtle">
               Sem aviso nem orçamento diário. Defina os dois em{" "}
               <a href="#/configuracoes" className="underline">
-                Configurações
+                Ajustes
               </a>
               .
             </p>

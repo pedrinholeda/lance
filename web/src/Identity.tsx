@@ -65,7 +65,7 @@ export function Identity({ acc, onSaved }: { acc: Acc; onSaved: () => void }) {
       </button>
       {msg && <span className={`text-[12px] ${msg.ok ? "text-fg-muted" : "text-danger"}`}>{msg.text}</span>}
       <p className="w-full text-[11px] text-fg-subtle">
-        Aparecem na tela final dos clipes das lives desta conta: foto redonda, nome e @. Vazio usa o @ de Configurações.
+        Aparecem na tela final dos clipes das lives desta conta: foto redonda, nome e @. Vazio usa o @ de Estilo do vídeo → Marca.
       </p>
     </div>
   );
