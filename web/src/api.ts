@@ -212,6 +212,7 @@ export type PubClip = {
   hook: string | null;
   score: number | null;
   created_at: number;
+  needs_title?: boolean;
 };
 
 export type PubJob = {
@@ -236,6 +237,7 @@ export type Publish = {
     handle: string;
     has_avatar: boolean;
     connected: boolean;
+    reads?: boolean;
     connecting: boolean;
     error: string | null;
     lives: string[];
@@ -248,6 +250,7 @@ export type Publish = {
     next_slot: number | null;
     next_ids: number[];
   };
+  system: { windows: boolean; autostart: boolean };
   quota: { used_today: number; limit: number };
   queue: PubJob[];
   ready: PubClip[];

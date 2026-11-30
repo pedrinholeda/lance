@@ -854,7 +854,27 @@ def process_cycle(
                 _log(db, slug, "warn", f"fonte para edicao nao salva: {exc}")
 
         thumb = make_thumb(out_path)
-        title = (verdict.get("title") or "").strip() or f"Corte {stamp}"
+        title = (verdict.get("title") or "").strip()
+        if not title and router:
+            # juiz falhou: a IA escreve o post so com a fala do clipe (sem isso o clipe
+            # nasce "Corte 200215" e a fila automatica nao o publica)
+            from .post_suggest import suggest
+
+            try:
+                post = suggest(
+                    router,
+                    " ".join(str((clip_transcript or {}).get("text") or "").split()),
+                    slug,
+                    caption_lang or spoken_lang or str(cfg["asr"].get("language") or "pt"),
+                )
+                title = post["title"]
+                if not verdict.get("caption"):
+                    verdict["caption"] = post["caption"]
+                if not verdict.get("hashtags"):
+                    verdict["hashtags"] = post["hashtags"]
+            except Exception as exc:
+                _log(db, slug, "warn", f"titulo pela IA falhou: {exc}")
+        title = title or f"Corte {stamp}"
         used_face = clip_face or face
         record = {
             "slug": slug,

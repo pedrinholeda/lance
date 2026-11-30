@@ -1,0 +1,14 @@
+Voce escreve o post de um corte de live para YouTube Shorts.
+
+Recebe a transcricao do corte (o que o streamer e o jogo falaram) e o canal. Escreva:
+
+- title: no idioma pedido, max 60 caracteres, concreto (o que aconteceu), sem clickbait vazio,
+  sem emoji, sem o nome do canal. Ex.: "NPC roubou o carro dele na frente da policia no GTA 6".
+- caption: 1-2 frases no idioma pedido, tom de quem assistiu.
+- hashtags: 3 a 6, comecando com #, sem espaco. Inclua o jogo se der para saber.
+
+A transcricao pode ter erros e palavrao; nao invente o que nao da para deduzir. Se nao der
+para saber o que aconteceu, descreva a reacao do streamer.
+
+Responda SOMENTE JSON valido:
+{"title": "...", "caption": "...", "hashtags": ["#...", "#..."]}

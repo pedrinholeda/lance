@@ -84,6 +84,18 @@ def authorized(account: str | None = None) -> bool:
     return bool(data.get("refresh_token") or data.get("token"))
 
 
+def can_read(account: str | None = None) -> bool:
+    """O token tambem le o canal? Sem isso as views nunca voltam (token antigo, so upload)."""
+    try:
+        data = json.loads(token_path(account).read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    scopes = data.get("scopes") or []
+    if isinstance(scopes, str):
+        scopes = scopes.split()
+    return SCOPES_AUTH[-1] in scopes
+
+
 def status(account: str | None = None) -> dict[str, Any]:
     path = client_secret_path()
     # para PUBLICAR basta o token: ele carrega client_id/secret para o refresh.
@@ -105,7 +117,9 @@ def _credentials(account: str | None = None):
     path = token_path(account)
     if not path.exists():
         raise YouTubeError(f"conta {account_id(account)} sem token: conecte em Publicacao")
-    creds = Credentials.from_authorized_user_file(str(path), SCOPES)
+    # sem forcar escopo: renovar pedindo so upload gravava o token de volta sem a leitura,
+    # e as views paravam de voltar no primeiro envio depois de conectar
+    creds = Credentials.from_authorized_user_file(str(path))
     if not creds.valid:
         if not creds.refresh_token:
             raise YouTubeError("token sem refresh: conecte a conta de novo")
