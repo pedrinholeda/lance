@@ -343,6 +343,7 @@ def _run_import(cfg: Any, db: Any, url: str, job: dict[str, Any], work: Path) ->
 
         chat = load_chat(url, base) if platform == "twitch" else None
         job["chat"] = bool(chat)
+        started = time.time()
         router = router_from_config(cfg["llm"])
         asr = ASR(cfg["asr"])
         mcfg = cfg["moments"]
@@ -390,7 +391,9 @@ def _run_import(cfg: Any, db: Any, url: str, job: dict[str, Any], work: Path) ->
             if t >= duration:
                 break
             t = min(t + STEP_S, duration)
-        job.update(status="pronto", progress=1.0, finished=time.time())
+        s = summary(db, stream_id, started, float(cfg["classify"].get("min_score", 7.0)))
+        job.update(status="pronto", progress=1.0, finished=time.time(), **s)
+        job["result"] = result_text({**s, "clips": total})
         log(f"[vod] {slug}: {total} clipe(s) de {duration / 60:.0f} min")
     except Exception as exc:
         job.update(status="erro", error=str(exc)[:300])
@@ -404,6 +407,41 @@ def _run_import(cfg: Any, db: Any, url: str, job: dict[str, Any], work: Path) ->
             log(f"[vod] apagou o video baixado ({freed / GB:.1f} GB)")
     _save(job, work)
     return job
+
+
+def summary(db: Any, stream_id: int, since: float, min_score: float) -> dict[str, Any]:
+    """Quantos momentos o juiz viu nesta importacao e a melhor nota."""
+    row = (
+        db.conn()
+        .execute(
+            "SELECT COUNT(*) n, MAX(score) best FROM candidates WHERE stream_id=? AND ts>=?",
+            (stream_id, since),
+        )
+        .fetchone()
+    )
+    best = row["best"]
+    return {
+        "judged": int(row["n"] or 0),
+        "best": round(float(best), 1) if best is not None else None,
+        "min_score": float(min_score),
+    }
+
+
+def result_text(s: dict[str, Any]) -> str:
+    """A frase da lista de importacoes: por que saiu (ou nao saiu) clipe."""
+    judged, clips = int(s.get("judged") or 0), int(s.get("clips") or 0)
+    if judged == 0:
+        return "nenhum momento chamou atenção no áudio"
+    head = f"{judged} momento{'s' if judged != 1 else ''} julgado{'s' if judged != 1 else ''}"
+    best = s.get("best")
+    if clips == 0:
+        return (
+            f"{head}, nenhum passou da nota mínima {float(s['min_score']):g}"
+            + (f" (melhor: {float(best):.1f})" if best is not None else "")
+        )
+    return f"{head}, {clips} {'viraram' if clips != 1 else 'virou'} clipe" + (
+        f" (melhor nota {float(best):.1f})" if best is not None else ""
+    )
 
 
 _OPTION_KEYS = ("template", "spoken_lang", "caption_lang", "clip_length", "note", "account")

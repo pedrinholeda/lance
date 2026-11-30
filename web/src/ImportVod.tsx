@@ -44,8 +44,8 @@ function Row({ job, onAct }: { job: VodJob; onAct: (id: string, action: "retry" 
       <p className="text-[12px] text-fg-subtle">
         {job.channel && `${job.channel} · `}
         {job.duration ? `${Math.round(job.duration / 60)} min · ` : ""}
-        {job.clips} clipe{job.clips === 1 ? "" : "s"}
-        {job.chat ? " · com o chat gravado" : ""}
+        {job.result || `${job.clips} clipe${job.clips === 1 ? "" : "s"}`}
+        {job.chat ? " · com o chat gravado" : job.status === "pronto" ? " · sem chat" : ""}
         {job.error && ` · ${job.error}`}
       </p>
     </li>
