@@ -630,6 +630,21 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
                 return
 
+            mvod = re.match(r"^/api/vod/(\d+)/(retry|remove)$", path)
+            if mvod:
+                from . import vod as vod_mod
+
+                try:
+                    if mvod.group(2) == "retry":
+                        out = {"ok": True, "job": vod_mod.retry(cfg, lambda: db, mvod.group(1))}
+                    else:
+                        out = {"ok": True, **vod_mod.remove(cfg, mvod.group(1))}
+                    code = 200
+                except ValueError as exc:
+                    code, out = 400, {"ok": False, "error": str(exc)}
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
+                return
+
             if path == "/api/vod":
                 from .vod import start as start_vod
 
