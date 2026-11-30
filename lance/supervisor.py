@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
 from pipeline.util import log
@@ -93,8 +94,10 @@ def run(
             if time.time() - last_queue >= 30:
                 last_queue = time.time()
                 try:
-                    from .publish import run_queue
+                    from .publish import auto_tick, run_queue
 
+                    # publicar sozinho: no horario, o aprovado de nota mais alta entra
+                    auto_tick(db, live_cfg, Path(live_cfg.work_dir) / "publish_auto.json")
                     run_queue(db, live_cfg)
                 except Exception as exc:
                     log(f"[supervisor] fila de publicacao falhou: {exc}")

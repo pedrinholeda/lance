@@ -60,13 +60,13 @@ function Header({ d }: { d: Publish }) {
       />
       <Stat
         label="Publicar sozinho"
-        value={d.auto.on ? `nota ${d.auto.min_score} ou mais` : "desligado"}
-        note={d.auto.on ? "o resto espera você" : "tudo passa por você"}
+        value={d.auto.on ? `${d.auto.daily_max} por dia` : "desligado"}
+        note={d.auto.on ? "só aprovados, nota mais alta antes" : "tudo passa por você"}
       />
       <Stat
         label="Próximo horário"
-        value={d.auto.next_slot ? when(d.auto.next_slot) : "na hora"}
-        note={d.auto.hours.length ? d.auto.hours.map((h) => `${h}h`).join(" · ") : "sem horário fixo"}
+        value={d.auto.next_slot ? when(d.auto.next_slot) : "—"}
+        note={d.auto.on ? d.auto.hours.map((h) => `${h}h`).join(" · ") : "ligue o publicar sozinho"}
       />
     </div>
   );
@@ -294,7 +294,11 @@ export function Publicacao() {
 
           <Card
             title="Prontos para publicar"
-            right={<span className="text-fg-subtle">aprovados na Revisão</span>}
+            right={
+              <span className="text-fg-subtle">
+                {d.auto.on ? "nesta ordem, um por horário" : "aprovados na Revisão, nota mais alta antes"}
+              </span>
+            }
           >
             {d.ready.length === 0 ? (
               <Empty>
@@ -304,6 +308,11 @@ export function Publicacao() {
               <ul className="divide-y divide-line">
                 {d.ready.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
+                    {d.auto.on && d.auto.next_ids.indexOf(c.id) >= 0 && (
+                      <span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold text-accent">
+                        {d.auto.next_ids.indexOf(c.id) + 1}º
+                      </span>
+                    )}
                     {c.score != null && <Score value={c.score} />}
                     <span className="min-w-0 flex-1 truncate font-medium">{c.title}</span>
                     <span className="text-fg-subtle">{c.slug}</span>
@@ -313,7 +322,7 @@ export function Publicacao() {
                       title={d.account.ready ? undefined : "conecte o YouTube primeiro"}
                       onClick={() => act(`p${c.id}`, `/api/clip/${c.id}/publish`)}
                     >
-                      {busy === `p${c.id}` ? "Pondo na fila…" : d.auto.next_slot ? `Agendar ${when(d.auto.next_slot)}` : "Publicar"}
+                      {busy === `p${c.id}` ? "Pondo na fila…" : "Publicar agora"}
                     </button>
                   </li>
                 ))}

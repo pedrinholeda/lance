@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 
 from lance.auth import Auth, hash_password, verify_password
-from lance.publish import next_slot, should_auto_publish
+from lance.publish import next_slot
 from lance.ring import RingBuffer
 from lance.streams import add, make_slug
 
@@ -52,17 +52,11 @@ def test_bloqueio_apos_tentativas(tmp_path):
     assert not ok and "tentativas" in msg
 
 
-def test_auto_publicacao_respeita_a_nota():
-    cfg = {"publish": {"auto": True, "auto_min_score": 7.5}}
-    assert should_auto_publish(cfg, 8.0) == (True, 7.5)
-    assert should_auto_publish(cfg, 7.0) == (False, 7.5)
-    assert should_auto_publish({"publish": {"auto": False}}, 10) == (False, 0.0)
-
-
 def test_proximo_horario_de_postagem():
-    assert next_slot({"publish": {"schedule_hours": []}}) is None
+    # publicar sozinho desligado: nao tem horario
+    assert next_slot({"publish": {"auto": False, "schedule_hours": [19]}}) is None
     now = time.time()
-    slot = next_slot({"publish": {"schedule_hours": [19]}}, now)
+    slot = next_slot({"publish": {"auto": True, "schedule_hours": [19]}}, now)
     assert now < slot <= now + 24 * 3600 + 90
 
 

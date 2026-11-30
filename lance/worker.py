@@ -926,18 +926,8 @@ def process_cycle(
                 except ValueError as exc:
                     _log(db, slug, "warn", f"nao deu para tirar o repetido #{dup[1]}: {exc}")
 
-            # publicacao automatica condicionada a nota
-            try:
-                from .publish import publish_clip, should_auto_publish
-
-                go, limiar = should_auto_publish(cfg, score)
-                if go:
-                    publish_clip(db, cfg, clip_id)
-                    _log(db, slug, "info", f"auto-publicado (nota {score} >= {limiar})")
-                elif limiar:
-                    _log(db, slug, "info", f"nao publicou sozinho: nota {score} < {limiar}")
-            except Exception as exc:
-                _log(db, slug, "warn", f"auto-publicacao falhou: {exc}")
+            # publicar sozinho nao pega clipe novo: ele vai para a Revisao, e o que for
+            # aprovado entra na fila de aprovados (lance/publish.py, auto_tick)
         log(f"[{slug}] CLIP {out_path.name} score={score} ({clip_len:.0f}s)")
         results.append(record)
 

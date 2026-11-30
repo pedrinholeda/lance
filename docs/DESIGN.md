@@ -111,7 +111,7 @@ em traço, 16px, nunca emoji.
 | **Ao vivo** | ver cada live como um canal: preview, sinal, gate, candidatos | série do sinal por live; candidatos estruturados (hoje saem do texto do log) |
 | **Revisão** | aprovar ou rejeitar o que o modelo aprovou; ajustar corte, layout e texto | status de revisão no clipe; rota para editar e re-renderizar |
 | **Clipes** | tudo o que saiu, por status, com voto positivo/negativo e precisão | existe quase tudo (`clips`, `feedback`) |
-| **Publicação** | conta e cota do YouTube, publicar sozinho, horários, fila com cada estado | existe (fila, retry, `schedule_hours`); falta espaçar clipes na mesma janela |
+| **Publicação** | conta e cota do YouTube, publicar sozinho, horários, fila com cada estado | existe (fila, retry, fila de aprovados: um por horário de `schedule_hours`, até `daily_max`) |
 | **Custos** | total, por clipe aprovado, por etapa, por live, por dia; aviso de gasto | existe (`usage`); falta o aviso de gasto diário |
 | **Configurações** | chaves e contas, detecção, vídeo e marca, limpeza, acesso | salvar chave só de escrita; ler e gravar config com segurança (fase 1) |
 | **Montagem do corte** | como o clipe é montado: webcam, legenda, gancho, marca, com prévia | existe a prévia de 1 frame (`template_preview.py`); itens "novo" abaixo |

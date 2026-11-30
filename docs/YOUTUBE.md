@@ -53,14 +53,20 @@ card mostra o progresso e depois o link.
 ```json
 "publish": {
   "auto": true,
-  "auto_min_score": 7.5,
-  "privacy": "unlisted",
+  "daily_max": 6,
+  "schedule_hours": [9, 12, 15, 18, 20, 22],
+  "privacy": "public",
   "category_id": "20"
 }
 ```
 
-`auto_min_score` é o termômetro: com `7.5`, só sai sozinho clipe de nota 7,5 para cima.
-O painel mostra o limiar ativo no topo (`auto ≥7.5`).
+Publicar sozinho é uma **fila de aprovados**: em cada horário de `schedule_hours` sai **um**
+clipe, o aprovado de nota mais alta que ainda não foi enviado, até `daily_max` no dia
+(envios a mão contam). Sem horário marcado: 9, 12, 15, 18, 20 e 22h. Clipe novo nunca
+sai sem passar pela Revisão. O horário vale até 1h depois: com o PC desligado às 12h, o
+das 12h não sai às 17h. Em **Canal**, os prontos aparecem na ordem em que vão sair
+(1º, 2º…), e **Publicar agora** manda um na hora, fora da fila. O YouTube aceita uns 6
+envios por dia na cota padrão.
 
 ## Fila, retry e horário
 
@@ -74,8 +80,7 @@ Publicar não é imediato: vai para uma fila que o supervisor processa a cada 30
 }
 ```
 
-- `schedule_hours` vazio = publica assim que sair. Com `[19, 20]`, o upload é agendado
-  para a próxima 19h ou 20h (`publishAt` do YouTube, que exige o vídeo `private` até a hora).
+- Publicar a mão sai na hora; os horários são só do publicar sozinho.
 - Se o upload falha (rede, cota, token), volta para a fila com espera crescente: 5, 10,
   20, 40, 80 minutos, até `max_attempts`. Depois o clipe fica em `error` com o motivo e
   o botão **reenviar** no painel.

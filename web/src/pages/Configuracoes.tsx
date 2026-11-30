@@ -139,10 +139,10 @@ const SECTIONS: Section[] = [
   {
     id: "publicacao",
     title: "Publicação",
-    hint: "A nota vai de 0 a 10: 8 publica só clipe com nota 8 para cima.",
+    hint: "Publicar sozinho só usa clipe que você aprovou: em cada horário sai o de nota mais alta. Sem horário marcado: 9, 12, 15, 18, 20 e 22h. O YouTube aceita uns 6 envios por dia.",
     fields: [
       { p: "publish.auto", l: "Publicar sozinho", t: "bool" },
-      { p: "publish.auto_min_score", l: "Nota mínima para publicar", t: "num", min: 0, max: 10, step: 0.5 },
+      { p: "publish.daily_max", l: "Máximo por dia", t: "num", min: 1, max: 6 },
       {
         p: "publish.privacy",
         l: "Privacidade",

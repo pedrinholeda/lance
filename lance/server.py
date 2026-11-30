@@ -112,7 +112,7 @@ LIMITS: dict[str, tuple[float, float]] = {
     "render.stack_split": (0.25, 0.6),
     "render.stack_border": (0, 20),
     "branding.logo_width": (60, 600),
-    "publish.auto_min_score": (0, 10),
+    "publish.daily_max": (1, 6),
     "maintenance.clip_retention_days": (1, 3650),
     "maintenance.keep_unpublished_days": (0, 3650),
     "maintenance.db_retention_days": (7, 3650),

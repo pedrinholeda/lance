@@ -240,7 +240,14 @@ export type Publish = {
     error: string | null;
     lives: string[];
   }[];
-  auto: { on: boolean; min_score: number; privacy: string; hours: number[]; next_slot: number | null };
+  auto: {
+    on: boolean;
+    daily_max: number;
+    privacy: string;
+    hours: number[];
+    next_slot: number | null;
+    next_ids: number[];
+  };
   quota: { used_today: number; limit: number };
   queue: PubJob[];
   ready: PubClip[];

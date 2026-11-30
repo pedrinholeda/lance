@@ -1,7 +1,13 @@
-"""Fila de publicacao: agendamento por horario, retry com backoff, um job por clipe."""
+"""Fila de publicacao: retry com backoff, um job por clipe, e o publicar sozinho.
+
+Publicar sozinho (publish.auto) e uma fila de aprovados: em cada horario de
+publish.schedule_hours sai o aprovado de nota mais alta, ate publish.daily_max no dia.
+Clipe novo nunca sai sem passar pela Revisao.
+"""
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 from datetime import datetime, timezone
@@ -22,21 +28,23 @@ def _data(cfg: Any) -> dict[str, Any]:
     return getattr(cfg, "data", cfg) or {}
 
 
-def should_auto_publish(cfg: dict[str, Any], score: float) -> tuple[bool, float]:
-    """Termometro: publica sozinho apenas se a nota passar do limiar."""
-    cfg = _data(cfg)
-    pub = cfg.get("publish") or {}
-    if not pub.get("auto"):
-        return False, 0.0
-    limit = float(pub.get("auto_min_score") or 0.0)
-    return float(score) >= limit, limit
+# publicar sozinho sem horario escolhido: 6 por dia, espalhados (cota padrao: ~6 envios)
+DEFAULT_HOURS = [9, 12, 15, 18, 20, 22]
+# o horario vale ate 1h depois: com o PC desligado as 12h, o das 12h nao sai as 17h
+SLOT_WINDOW_S = 3600
+
+
+def auto_hours(cfg: dict[str, Any]) -> list[int]:
+    raw = (_data(cfg).get("publish") or {}).get("schedule_hours") or DEFAULT_HOURS
+    return sorted({int(h) for h in raw if 0 <= int(h) <= 23})
 
 
 def next_slot(cfg: dict[str, Any], now: float | None = None) -> float | None:
-    """Proximo horario de pico configurado. None = publicar na hora."""
+    """Proximo horario da publicacao automatica. None = desligada."""
     cfg = _data(cfg)
-    hours = (cfg.get("publish") or {}).get("schedule_hours") or []
-    hours = sorted({int(h) for h in hours if 0 <= int(h) <= 23})
+    if not (cfg.get("publish") or {}).get("auto"):
+        return None
+    hours = auto_hours(cfg)
     if not hours:
         return None
     now = now or time.time()
@@ -96,7 +104,8 @@ def enqueue(
         raise ValueError(f"arquivo do clipe sumiu: {row['path']}")
 
     pub = _data(cfg).get("publish") or {}
-    at = next_slot(cfg)
+    # publicar a mao sai na hora; os horarios sao da fila automatica (auto_tick)
+    at = None
     job_id = db.enqueue_publish(clip_id, privacy or pub.get("privacy"), at)
     state = {
         "state": "queued",
@@ -112,6 +121,100 @@ def enqueue(
         )
     )
     return state
+
+
+def _day_start(now: float) -> float:
+    return (
+        datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    )
+
+
+def current_slot(cfg: dict[str, Any], now: float) -> float | None:
+    """O horario da fila automatica que esta valendo agora (ate 1h depois dele)."""
+    start = _day_start(now)
+    for hour in reversed(auto_hours(cfg)):
+        ts = start + hour * 3600
+        if ts <= now < ts + SLOT_WINDOW_S:
+            return ts
+    return None
+
+
+def sent_today(db: DB, now: float) -> int:
+    """Envios do dia: publicados hoje + na fila ou enviando agora (contam na cota)."""
+    start = _day_start(now)
+    conn = db.conn()
+    done = conn.execute(
+        "SELECT COUNT(*) n FROM clips WHERE json_extract(published,'$.state')='done'"
+        " AND json_extract(published,'$.at') >= ?",
+        (start,),
+    ).fetchone()["n"]
+    pending = conn.execute(
+        "SELECT COUNT(*) n FROM publish_queue WHERE state IN ('queued','uploading')"
+    ).fetchone()["n"]
+    return int(done or 0) + int(pending or 0)
+
+
+def next_in_line(db: DB, limit: int = 1) -> list[Any]:
+    """Os proximos da fila automatica: aprovados, ainda nao enviados, nota mais alta antes."""
+    return list(
+        db.conn().execute(
+            "SELECT c.*, s.slug FROM clips c LEFT JOIN streams s ON s.id = c.stream_id"
+            " WHERE c.review='approved' AND c.path IS NOT NULL"
+            " AND COALESCE(json_extract(c.published,'$.state'),'') NOT IN"
+            " ('done','queued','uploading')"
+            " AND c.id NOT IN (SELECT clip_id FROM publish_queue"
+            "                  WHERE state IN ('queued','uploading'))"
+            " ORDER BY COALESCE(c.score,0) DESC, c.created_at ASC LIMIT ?",
+            (int(limit),),
+        )
+    )
+
+
+def auto_tick(db: DB, cfg: dict[str, Any], marker: Path, now: float | None = None) -> int | None:
+    """Publicar sozinho: em cada horario, o aprovado de nota mais alta vai para a fila.
+
+    So sai o que voce aprovou (o clipe novo continua indo para a Revisao). Um por horario,
+    e nunca passa de publish.daily_max no dia. `marker` guarda o ultimo horario usado,
+    para nao mandar dois no mesmo horario (nem depois de reiniciar). Devolve o clipe.
+    """
+    cfg = _data(cfg)
+    pub = cfg.get("publish") or {}
+    if not pub.get("auto"):
+        return None
+    now = time.time() if now is None else now
+    slot = current_slot(cfg, now)
+    if slot is None:
+        return None
+    try:
+        last = float(json.loads(marker.read_text(encoding="utf-8")).get("slot") or 0)
+    except (OSError, ValueError, AttributeError):
+        last = 0.0
+    if last >= slot:
+        return None
+    daily_max = int(pub.get("daily_max") or len(auto_hours(cfg)))
+    if sent_today(db, now) >= daily_max:
+        log(
+            f"[publish] horario das {datetime.fromtimestamp(slot):%H}h: limite do dia ({daily_max})"
+        )
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(json.dumps({"slot": slot}), encoding="utf-8")
+        return None
+    nxt = next_in_line(db)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(json.dumps({"slot": slot}), encoding="utf-8")
+    if not nxt:
+        log("[publish] horario sem clipe aprovado na fila")
+        return None
+    clip_id = int(nxt[0]["id"])
+    try:
+        enqueue(db, cfg, clip_id)
+    except ValueError as exc:
+        log(f"[publish] clipe {clip_id} ficou fora: {exc}")
+        return None
+    log(
+        f"[publish] horario das {datetime.fromtimestamp(slot):%H}h: clipe {clip_id} (nota {nxt[0]['score']})"
+    )
+    return clip_id
 
 
 def _iso(ts: float) -> str:
