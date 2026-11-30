@@ -93,6 +93,17 @@ def extract_frames(
     return frames
 
 
+def chat_note(signals: dict[str, float]) -> str:
+    """'chat 1.20', ou o aviso de que nao ha chat (VOD, YouTube editado, chat fora do ar).
+
+    Sem a chave "chat" o worker nao tinha mensagem nenhuma. Antes ia "chat 0.00" e o juiz
+    lia como "ninguem reagiu" (na VOD do Kick, 66 de 101 momentos levaram 3).
+    """
+    if "chat" not in signals:
+        return "chat indisponivel (sem chat neste video: nao conte como falta de reacao)"
+    return f"chat {float(signals['chat']):.2f}"
+
+
 def cam_note(signals: dict[str, float]) -> str:
     """', webcam 4.20 (o streamer se mexeu no pico)' quando ha medida da cam."""
     if "cam" not in signals:
@@ -125,7 +136,7 @@ def _user_prompt(
     return (
         f"Janela de {duration:.0f}s. Pico de energia do audio em {peak_rel:.0f}s.\n"
         f"Z-scores: audio {signals.get('loudness', 0):.2f}, "
-        f"onset {signals.get('flux', 0):.2f}, chat {signals.get('chat', 0):.2f}, "
+        f"onset {signals.get('flux', 0):.2f}, {chat_note(signals)}, "
         f"silencio->explosao {signals.get('contrast', 0):.2f}"
         + (f", pico de chat em {chat_peak:.0f}s" if chat_peak else "")
         + cam_note(signals)
@@ -172,7 +183,7 @@ def _jev_state(
     head = (
         f"Trecho de {duration:.0f}s de uma live ({game}). {context_line(context)} "
         f"Z-scores: audio {signals.get('loudness', 0):.2f}, "
-        f"onset {signals.get('flux', 0):.2f}, chat {signals.get('chat', 0):.2f}, "
+        f"onset {signals.get('flux', 0):.2f}, {chat_note(signals)}, "
         f"silencio->explosao {signals.get('contrast', 0):.2f}"
         f"{cam_note(signals)}. "
         "A transcricao mistura fala do streamer com dialogo do jogo.\n"

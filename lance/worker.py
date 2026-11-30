@@ -614,7 +614,8 @@ def process_cycle(
         signals = {
             k: float(series[k][int(peak_s)])
             for k in ("loudness", "flux", "chat", "contrast")
-            if k in series
+            # sem mensagem de chat na janela, "chat" fica de fora: o juiz le "indisponivel"
+            if k in series and not (k == "chat" and chat_snapshot is None)
         }
         if face is not None:
             # o streamer se mexeu na cam no pico? separa reacao de fala do jogo (local)
