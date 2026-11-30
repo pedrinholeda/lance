@@ -41,3 +41,13 @@ def test_sem_chave_de_ia_avisa(tmp_path, db, monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     out = status(_cfg(tmp_path), db)
     assert {s["id"]: s for s in out["steps"]}["llm"]["done"] is False
+
+
+def test_orcamento_e_opcional_e_aponta_para_as_telas_de_hoje(tmp_path, db, monkeypatch):
+    """Sem orcamento o lance corta igual (0 = sem limite); o Inicio dizia "Falta 1 passo"."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "x")
+    out = status(_cfg(tmp_path), db)
+    steps = {s["id"]: s for s in out["steps"]}
+    assert steps["budget"].get("optional") is True
+    hows = " ".join(s["how"] for s in out["steps"])
+    assert "Configurações" not in hows and "tela Publicação" not in hows
