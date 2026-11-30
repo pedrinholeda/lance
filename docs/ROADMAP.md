@@ -135,6 +135,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       com mais views vira 👍 e o com menos 👎 na calibração da nota mínima (ClipMint)
 - [x] Nota dividida em Gancho, Momento, Visual, Energia e Ritmo (no cartão do clipe)
       (ClipMint)
+- [x] Juiz com o gosto do dono: exemplos dos votos da Revisão no pedido e escala de nota
+      no prompt (antes, 7 para quase tudo)
 
 ## Fase 6 — painel novo
 

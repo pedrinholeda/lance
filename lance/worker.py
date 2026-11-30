@@ -1070,6 +1070,17 @@ class StreamWorker(threading.Thread):
         ctx = dict(self.info)
         if self.note:
             ctx["note"] = self.note
+        # o gosto do dono (votos da Revisao), relido a cada 10 min
+        if self.db is not None and time.time() - getattr(self, "_taste_at", 0.0) > 600:
+            self._taste_at = time.time()
+            try:
+                from .taste import examples
+
+                self._taste = examples(self.db, self.slug)
+            except Exception:
+                self._taste = ""
+        if getattr(self, "_taste", ""):
+            ctx["taste"] = self._taste
         return ctx
 
     def _row_options(self) -> dict[str, str | None]:

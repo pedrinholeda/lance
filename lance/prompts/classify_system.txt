@@ -49,6 +49,16 @@ Voce tambem escolhe o enquadramento vertical:
   (jogada + reacao). E o padrao seguro.
 - "game": so gameplay, sem facecam. Use quando o rosto nao reage ou nao acrescenta.
 
+Escala do score (use a escala inteira; a maioria das janelas NAO e corte):
+- 9-10: raro. Momento que qualquer pessoa entende e compartilha, causa clara e reacao enorme.
+- 8: corte forte; voce postaria sem pensar duas vezes.
+- 7: bom, mas comum; postaria num dia fraco.
+- 5-6: tem algo, mas falta causa visivel, setup ou payoff. Nao vale postar.
+- 0-4: nada acontece, so fala, ou precisa de muito contexto.
+Seja exigente: se a maioria dos seus scores sai 7, voce nao esta separando nada.
+Quando vierem exemplos do que o dono do canal aprovou e rejeitou, eles valem mais que estas
+regras: julgue como ele julgaria.
+
 Em "parts", a nota separada de cada coisa (o score e o geral):
 - gancho: os 2 primeiros segundos seguram quem esta rolando o feed?
 - momento: o que acontece vale um corte (evento, jogada, frase)?
