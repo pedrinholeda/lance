@@ -121,13 +121,18 @@ const ACTIVITY = [
 
 export function AoVivo() {
   const state = useLanceState();
-  const [adding, setAdding] = useState(false);
+  // "#/ao-vivo?add" e "#/ao-vivo?vod" (atalhos do Inicio) ja abrem no pedaco certo
+  const [adding, setAdding] = useState(() => window.location.hash.endsWith("?add"));
   const [editing, setEditing] = useState<string | null>(null);
   const [activity, setActivity] = useState<"momentos" | "log" | null>("momentos");
   const cands = useCandidates(40);
   const streams = (state.data?.streams || []).filter((s) => s.status === "active");
   const list = cands.data?.candidates || [];
   const logs = state.data?.logs || [];
+
+  useEffect(() => {
+    if (window.location.hash.endsWith("?vod")) document.getElementById("vod")?.scrollIntoView({ block: "start" });
+  }, []);
 
   return (
     <Page title="Lives" sub="O lance acompanha cada canal e corta quando a energia sobe.">
@@ -139,9 +144,12 @@ export function AoVivo() {
         >
           {adding ? "Fechar" : "+ Adicionar live"}
         </button>
-        <a href="#vod" className="rounded-xl border border-line bg-surface px-4 py-2.5 font-semibold">
+        <button
+          onClick={() => document.getElementById("vod")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          className="rounded-xl border border-line bg-surface px-4 py-2.5 font-semibold"
+        >
           Cortar vídeo antigo
-        </a>
+        </button>
       </div>
       {(adding || streams.length === 0) && (
         <Card title="Acompanhar uma live">
@@ -206,7 +214,7 @@ export function AoVivo() {
       )}
 
       <section id="vod" className="scroll-mt-6">
-        <Card title="Vídeos antigos (VOD ou YouTube)">
+        <Card title="Cortar um vídeo que já passou (VOD ou YouTube)">
           <ImportVod />
         </Card>
       </section>
