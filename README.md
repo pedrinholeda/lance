@@ -33,6 +33,7 @@ marca. Se você quiser, publica no YouTube.
 - Só o candidato é transcrito e julgado por um modelo barato (Jev)
 - Só o que o Jev aprova vai para o LLM de visão, que dá a nota, escolhe onde começa e
   termina o corte e escreve título, gancho e hashtags
+- O juiz julga com o seu gosto: cada pedido leva exemplos do que você aprovou e rejeitou
 - Clipe repetido não sai duas vezes, nem depois de reiniciar
 - Custo medido de verdade em cada chamada: ~US$ 1,80/dia em 5 lives
 
@@ -45,13 +46,15 @@ marca. Se você quiser, publica no YouTube.
 - Logo, @ e chamada por canal, com templates
 
 **Publica**
-- Fila para o YouTube com agendamento por horário e nova tentativa com espera crescente
-- Publicação automática a partir de uma nota mínima
+- Você aprova na Revisão; o canal publica sozinho os aprovados, um por horário, até 6 por dia
+- Título, legenda e hashtags pela IA quando o juiz não deu; nova tentativa com espera crescente
+- Abre com o Windows e não deixa o PC suspender, para não perder horário
 - Ou pegue os arquivos (`.mp4`, `.txt`, `.json`) e use o seu postador
 
 **Painel**
-- Preview ao vivo de cada live, candidatos com a justificativa do modelo, clipes com
-  player, 👍/👎 para medir a precisão, custo do dia e todas as configurações
+- Início com o dia (para revisar, o que sai no canal, gasto), Lives com o sinal ao vivo,
+  Clipes com a Revisão, Estilo do vídeo com prévia, Canal com a fila e Ajustes
+- Funciona no celular, na rede de casa (`iniciar --host`, com senha)
 
 ## Como funciona
 
@@ -127,8 +130,7 @@ de sempre continuam valendo:
 python lance.py add --url https://www.twitch.tv/canal1
 python lance.py add --url https://www.twitch.tv/ishowspeed --idioma en --legenda pt
 python lance.py run                 # todas as lives ativas
-python lance.py serve               # painel em http://127.0.0.1:8787
-                                    # painel novo (em construção): /app, depois de cd web && npm ci && npm run build
+python lance.py serve               # só o painel, em http://127.0.0.1:8787/app/
 python lance.py editar 15 --gancho "O NPC SURTOU" --sem-chamada   # refaz o clipe #15
 python lance.py apagar 15          # apaga o clipe #15 e os arquivos dele
 python lance.py remover canal1     # tira a live da lista (os clipes ficam)
@@ -146,7 +148,7 @@ trocar o gancho e a chamada depois.
 | `run [--only live] [--minutes N] [--esperar]` | roda o supervisor (`--esperar`: sem live, espera uma entrar pelo painel) |
 | `serve [--host 0.0.0.0]` | painel web |
 | `clips` | lista o que saiu |
-| `vod LINK` | corta uma live que já passou (VOD da Twitch/Kick) ou um vídeo do YouTube, mais rápido que o tempo real; também no painel, em Clipes |
+| `vod LINK` | corta uma live que já passou (VOD da Twitch/Kick) ou um vídeo do YouTube, mais rápido que o tempo real; também no painel, em Lives |
 | `compilado --live X [--dia AAAA-MM-DD] [--top 5] [--tema bug] [--dias 7]` | junta os melhores clipes do dia num vídeo só; `--tema` só um tipo (bug, acidente, susto, raiva, risada, jogada), `--dias` mais dias para trás, `--live todas` todas as lives |
 | `editar ID [--gancho T] [--chamada T] [--sem-chamada]` | troca as frases e refaz o clipe |
 | `publish --clip ID` · `queue [--drain]` | publica e mostra a fila do YouTube |
@@ -160,7 +162,7 @@ Os primeiros candidatos com nota baixa são o classificador trabalhando: ele est
 
 ## Configuração
 
-Pelo painel (*configurações*) ou no `config.json`. Qualquer chave também aceita override
+Pelo painel (**Ajustes**) ou no `config.json`. Qualquer chave também aceita override
 por ambiente: `LANCE_MOMENTS__PEAK_Z=1.7`. As três que mais importam:
 
 | chave | padrão | efeito |
@@ -254,7 +256,7 @@ para o que você publica. O lance não verifica permissão; essa parte é sua.
 | `ModuleNotFoundError` | venv não ativado | ative o `.venv` de novo |
 | `Microsoft Visual C++ 14.0 required` | pip velho tentando compilar | `pip install --upgrade pip` |
 | sem segmento novo, "aguardando a live" | live offline ou URL mudou | confira a URL; o log da captura está em `work/<live>/logs/capture.log` |
-| upload falha no YouTube | token, cota ou API | veja [as três coisas que vão te morder](docs/YOUTUBE.md#três-coisas-que-vão-te-morder) |
+| upload falha no YouTube | token, cota ou API | veja [as quatro coisas que vão te morder](docs/YOUTUBE.md#quatro-coisas-que-vão-te-morder) |
 
 Para tudo que der errado, `python lance.py doctor` é o primeiro passo.
 
@@ -285,15 +287,12 @@ O papel de cada módulo está em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.
 
 ## Status e roadmap
 
-Em desenvolvimento ativo. Agora: correções de segurança do painel, picos perdidos
-quando o ciclo atrasa e anúncio da Twitch no buffer. Depois: sinais melhores (voz,
-chat, clipes da Twitch) e aprender com as views.
+**1.0: pronto para o uso diário** numa máquina Windows. Assiste as lives, corta, você revisa no
+painel e o canal publica sozinho os aprovados.
 
-Em paralelo, um **painel novo** (revisão humana antes de publicar, montagem do corte com
-prévia, onboarding sem editar `.env`) e, depois dele, um **app para Windows e Mac** com tudo
-incluso. A direção está em [docs/DESIGN.md](docs/DESIGN.md).
-
-Tudo em [docs/ROADMAP.md](docs/ROADMAP.md); o que já saiu, no [CHANGELOG](CHANGELOG.md).
+Depois da 1.0, sem data: um **app para Windows e Mac** com tudo incluso (o mesmo painel numa
+casca), webcam em círculo, mais estilos de legenda e dublagem. A lista está em
+[docs/ROADMAP.md](docs/ROADMAP.md#depois-da-10); o que já saiu, no [CHANGELOG](CHANGELOG.md).
 
 ## Contribuindo
 
