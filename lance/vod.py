@@ -358,6 +358,17 @@ def _run_import(cfg: Any, db: Any, url: str, job: dict[str, Any], work: Path) ->
         context = {"title": job["title"]}
         if opts.get("note"):
             context["note"] = opts["note"]
+        # o jogo (Twitch e Kick dizem em "categories"; no YouTube e generico, "Gaming") e
+        # os seus votos, como no juiz da live
+        cats = info.get("categories") or []
+        game = str(cats[0] if platform in ("twitch", "kick") and cats else "").strip()
+        if game:
+            context["category"] = game[:80]
+        from .taste import examples
+
+        taste = examples(db, channel)
+        if taste:
+            context["taste"] = taste
         total = 0
         t = min(STEP_S, duration)
         while True:
@@ -435,9 +446,8 @@ def result_text(s: dict[str, Any]) -> str:
     head = f"{judged} momento{'s' if judged != 1 else ''} julgado{'s' if judged != 1 else ''}"
     best = s.get("best")
     if clips == 0:
-        return (
-            f"{head}, nenhum passou da nota mínima {float(s['min_score']):g}"
-            + (f" (melhor: {float(best):.1f})" if best is not None else "")
+        return f"{head}, nenhum passou da nota mínima {float(s['min_score']):g}" + (
+            f" (melhor: {float(best):.1f})" if best is not None else ""
         )
     return f"{head}, {clips} {'viraram' if clips != 1 else 'virou'} clipe" + (
         f" (melhor nota {float(best):.1f})" if best is not None else ""
