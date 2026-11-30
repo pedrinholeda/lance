@@ -5,10 +5,53 @@ entrada no [CHANGELOG](../CHANGELOG.md). A ordem prioriza: primeiro o que está 
 depois o que baixa custo, depois o que melhora o clipe, por último o que faz o sistema
 aprender.
 
-As fases 6 a 8 (painel, montagem e app) correm em paralelo às fases 2 a 5, mas só começam
-depois da fase 1: a API nova não pode nascer em cima do buraco de CSRF do painel atual.
+As fases abaixo da 1.0 são o histórico do que foi feito, na ordem em que foi planejado.
 
 Legenda: `[ ]` pendente · `[x]` feito
+
+## Versão 1.0
+
+A 1.0 fecha o lance como ferramenta de uso diário, numa máquina Windows: assiste as lives,
+corta, você revisa no painel e o canal publica sozinho os aprovados.
+
+- [x] Captura, gate, transcrição, juiz e corte 9:16 com legenda, facecam e marca (fases 1 a 5)
+- [x] Painel: Início, Lives, Clipes com Revisão, Estilo do vídeo, Canal e Ajustes, também em
+      tela estreita (fase 6)
+- [x] Publicar sozinho como fila de aprovados: um por horário, até 6 por dia, título pela IA
+      quando o juiz não deu, views de volta para a nota
+- [x] Lance sempre aberto nos horários: abre com o Windows e o PC não suspende
+- [x] Disco sob controle: VOD apagado depois de cortar, aba Armazenamento, limpeza automática
+- [x] Juiz com o seu gosto: exemplos dos seus votos e escala de nota
+
+## Depois da 1.0
+
+Fica para quando o lance voltar a ser o projeto principal. Nada aqui é preciso para usar.
+
+**App de verdade** (fase 8: o mesmo painel numa casca, sem reescrever)
+- [ ] Tauri em volta do painel web, com o Python empacotado (PyInstaller) como sidecar
+- [ ] ffmpeg incluso; versão completa e versão leve, como no PrimeClip
+- [ ] Chaves no cofre do sistema em vez do `.env` (substitui a chave "só de escrita" no painel)
+- [ ] Instalador assinado e atualização automática
+
+**Vídeo**
+- [ ] Webcam em círculo
+- [ ] Estilos de legenda: caixa, contorno grosso, discreta
+- [ ] Gancho em caixa ou faixa
+- [ ] Dublagem da fala traduzida com voz local (Clips Kitty); hoje só a legenda é traduzida
+- [ ] Revisão da legenda pelo LLM só nos aprovados
+
+**Sinais e juiz**
+- [ ] Chat: pessoas únicas, reações BR/Twitch, compensação de atraso
+- [ ] Juiz que ordena melhor: hoje acerta ~60% sozinho (medido nos votos); a Revisão decide
+
+**Acesso**
+- [ ] Painel fora de casa: guia com Tailscale (`iniciar --host` com senha já funciona na rede
+      de casa)
+- [ ] `faster-whisper` opcional documentado
+
+**Ambiente, não código**
+- Certificado HTTPS trocado de vez em quando nesta máquina ("self-signed certificate in
+  certificate chain" para o openrouter.ai): provável antivírus ou rede inspecionando HTTPS
 
 Os itens com nome entre parênteses vêm do levantamento de ferramentas parecidas no GitHub
 (novembro de 2026): a ideia é daquele projeto, a implementação aqui é nossa.
@@ -51,13 +94,8 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
       nota `"8,5"` derrubava o ciclo e perdia todos os candidatos da janela)
 - [x] Menores do painel e da publicação: job preso em `uploading` volta para a fila,
       `Range` no serviço de vídeo, caminho `Python315` fixo removido
-- [ ] `faster-whisper` opcional documentado
 
 ## Achados do primeiro teste com conteúdo real (VOD, 30 min)
-
-- [ ] Certificado HTTPS trocado de vez em quando nesta máquina ("self-signed certificate in
-      certificate chain" para o openrouter.ai): ambiente, não código; provável antivírus ou
-      rede inspecionando HTTPS. Uma chamada perdida no teste
 
 - [x] **Facecam nunca confirmada no Windows com acento no caminho**: o OpenCV não abre
       `C:\Users\Usuário\...`, então todo clipe saía em "só jogo". Leitura pelos bytes
@@ -86,7 +124,6 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 
 - [x] Separar reação de som do jogo pelo movimento na webcam (o áudio vem misturado numa
       trilha só; detector de voz não separa streamer de personagem)
-- [ ] Chat: pessoas únicas, reações BR/Twitch, compensação de atraso
 - [x] Clipes criados por espectadores na Twitch como sinal: chuva de clipes pede o corte
       daquele instante e os títulos vão ao juiz (`twitch_clips`; livecut-ai)
 - [x] Chat com anti-flood: um só espectador repetindo conta uma vez a cada 10s (HotClip)
@@ -109,7 +146,6 @@ Inspirado nos projetos do [Luciano dii Souza](https://github.com/lucianodiisouza
 - [x] Frames em volta do pico para o juiz, não espaçados uniformes
 - [x] `loudnorm` no áudio em −14 LUFS, o padrão de Shorts e TikTok (artbyjazi/autoclip)
 - [x] Gancho desde o primeiro frame
-- [ ] Revisão da legenda pelo LLM só nos aprovados
 - [x] Juiz sem GTA fixo: jogo lido da Twitch e nota "sobre o canal" por live
 - [x] Gancho teaser: 2–3s do clímax no começo, depois o clipe volta ao início
       (opensource-clipping)
@@ -154,7 +190,6 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Backend: status de revisão no clipe (aprovar/rejeitar vira o voto que calibra a nota)
 - [x] Editar layout e corte pela Revisão, com re-render sem custo (margem de 4s na fonte)
 - [x] Editar título, legenda e hashtags do post pela Revisão (sem refazer o vídeo)
-- [ ] Backend: chave de API só de escrita (salvar, testar, mostrar só o fim)
 - [x] `web/` com React + Vite + TS + Tailwind + TanStack Query, servido pelo `server.py` em
       `/app` (barra lateral, Ao vivo e Clipes com dados reais; as outras telas apontam para o
       painel atual)
@@ -188,14 +223,12 @@ Direção, telas e decisões em [DESIGN.md](DESIGN.md); protótipo em [design/pr
 - [x] Fala embolada vira legenda cômica (árabe ou ???, alternando), sem custo a mais
 - [x] Compilado temático: o juiz marca o tema de cada clipe (bug, acidente, susto, raiva, risada,
       jogada) e o compilado junta um tema, de vários dias e de todas as lives
-- [ ] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
+- [x] Telas, uma por PR, nesta ordem: Revisão, Ao vivo, Configurações, Onboarding,
       Clipes, Publicação, Custos, Montagem do corte
 - [x] Docker com estágio Node para o build; imagem final só Python (o CI monta a imagem)
 - [x] Editar uma live no painel novo (Ao vivo → editar): idiomas, duração, template e "sobre o canal"
 - [x] Remover o painel antigo: `/` e `/settings` levam ao `/app`; antes, o novo ganhou apagar
       clipe, o log e o "limpar agora"
-- [ ] Painel no celular: `iniciar --host` para abrir na rede de casa com senha, telas que
-      cabem numa tela estreita (Revisão primeiro) e um guia para acessar de fora com Tailscale
 
 ## Fase 7 — render: montagem do corte
 
@@ -203,10 +236,7 @@ O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que ex
 
 - [x] Layout empilhado (webcam em cima, jogo embaixo, divisão ajustável, legenda na
       divisão), padrão para "jogo + reação" por `render.cam_layout`
-- [ ] Webcam em círculo
-- [ ] Estilos de legenda: caixa, contorno grosso, discreta
 - [x] Duração do gancho configurável (`render.hook_s`, antes fixa em 6s)
-- [ ] Gancho em caixa ou faixa
 - [x] Posição da chamada (auto, em cima, meio, embaixo) e frase do cartão final separada
       da chamada, no template e no editor do clipe
 - [x] Barra de progresso; chamada só no fim já dá com `cta_position` e o cartão final
@@ -214,7 +244,6 @@ O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que ex
       (o padrão; só o gancho mudou, de 6s para 3s)
 - [x] Compilado "melhores da live" com os clipes do dia (Clips Kitty): `lance.py compilado` e
       botão em Clipes; capítulos para a descrição, sem a frase do fim no meio
-- [ ] Dublagem da fala traduzida com voz local (Clips Kitty); hoje só a legenda é traduzida
 - [x] Topo do empilhado só com a câmera: caixa apertada nas bordas de verdade (sem chat,
       jogo ou placa de sub junto) e recorte centralizado no rosto
 - [x] Câmera pelo rosto do streamer: fotos de referência por live (SFace, local) e
@@ -224,11 +253,4 @@ O que a tela Montagem do corte marca como "novo". O resto ela já liga ao que ex
 - [x] Chamada final fora da área da legenda do próprio jogo (no teste, "SEGUE PRA MAIS"
       ficou em cima do diálogo do GTA)
 
-## Fase 8 — app para Windows e Mac
-
-Depois do painel novo, sem reescrever nada: o mesmo painel numa casca.
-
-- [ ] Tauri em volta do painel web, com o Python empacotado (PyInstaller) como sidecar
-- [ ] ffmpeg incluso; versão completa e versão leve, como no PrimeClip
-- [ ] Chaves no cofre do sistema em vez do `.env`
-- [ ] Instalador assinado e atualização automática
+A fase 8 (app para Windows e Mac) foi para [Depois da 1.0](#depois-da-10).
