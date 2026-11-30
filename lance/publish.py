@@ -161,7 +161,9 @@ def next_in_line(db: DB, limit: int = 1) -> list[Any]:
     deu titulo): no YouTube ele sairia publico com esse nome. Fica nos prontos, para
     publicar a mao depois de dar um titulo.
     """
-    return list(
+    from .post_suggest import needs_title
+
+    rows = list(
         db.conn().execute(
             "SELECT c.*, s.slug FROM clips c LEFT JOIN streams s ON s.id = c.stream_id"
             " WHERE c.review='approved' AND c.path IS NOT NULL"
@@ -169,12 +171,11 @@ def next_in_line(db: DB, limit: int = 1) -> list[Any]:
             " ('done','queued','uploading')"
             " AND c.id NOT IN (SELECT clip_id FROM publish_queue"
             "                  WHERE state IN ('queued','uploading'))"
-            " AND TRIM(COALESCE(c.title,'')) != ''"
-            " AND NOT (c.title GLOB 'Corte [0-9][0-9][0-9][0-9][0-9][0-9]*')"
-            " ORDER BY COALESCE(c.score,0) DESC, c.created_at ASC LIMIT ?",
-            (int(limit),),
+            " ORDER BY COALESCE(c.score,0) DESC, c.created_at ASC"
         )
     )
+    # titulo ruim (vazio, "Corte 200215", ":") fica fora: a mesma regra do painel
+    return [r for r in rows if not needs_title(r["title"])][: int(limit)]
 
 
 def auto_tick(db: DB, cfg: dict[str, Any], marker: Path, now: float | None = None) -> int | None:

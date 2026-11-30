@@ -23,7 +23,7 @@ def _cfg(**pub):
 def _clip(db, stream_id, tmp_path, score, review="approved", **kw):
     path = tmp_path / f"c{score}-{review}-{time.time_ns()}.mp4"
     path.write_bytes(b"x")
-    kw.setdefault("title", f"Titulo {score}")
+    kw.setdefault("title", f"Clipe com nota {score}")
     return db.add_clip(stream_id, score=score, path=str(path), review=review, **kw)
 
 

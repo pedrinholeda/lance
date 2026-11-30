@@ -67,7 +67,7 @@ def _clip(
 
 def test_gerar_titulos_preenche_so_quem_precisa(db, stream_id, tmp_path):
     sem = _clip(db, stream_id, tmp_path, "Corte 200215")
-    com = _clip(db, stream_id, tmp_path, "Titulo bom")
+    com = _clip(db, stream_id, tmp_path, "Titulo bom de verdade")
     rejeitado = _clip(db, stream_id, tmp_path, "Corte 111111", review="rejected")
     router = Router(
         {"title": "Caiu do predio e levantou rindo", "caption": "Classico.", "hashtags": ["#gta6"]}
@@ -77,7 +77,7 @@ def test_gerar_titulos_preenche_so_quem_precisa(db, stream_id, tmp_path):
     row = db.clip(sem)
     assert row["title"] == "Caiu do predio e levantou rindo" and row["caption"] == "Classico."
     assert row["hashtags"] == "#gta6"
-    assert db.clip(com)["title"] == "Titulo bom"
+    assert db.clip(com)["title"] == "Titulo bom de verdade"
     assert db.clip(rejeitado)["title"] == "Corte 111111"
     assert "caiu do predio" in router.calls[0]
 
@@ -85,7 +85,7 @@ def test_gerar_titulos_preenche_so_quem_precisa(db, stream_id, tmp_path):
 def test_um_clipe_que_falha_nao_para_os_outros(db, stream_id, tmp_path):
     _clip(db, stream_id, tmp_path, "Corte 200215", transcript="")
     ok = _clip(db, stream_id, tmp_path, "Corte 200216")
-    out = post_suggest.fill_missing(db, Router({"title": "Deu certo"}))
+    out = post_suggest.fill_missing(db, Router({"title": "Deu certo dessa vez"}))
     assert [d["id"] for d in out["done"]] == [ok] and len(out["failed"]) == 1
 
 
@@ -135,3 +135,22 @@ def test_abrir_com_o_windows_liga_e_desliga(tmp_path):
     assert desktop.autostart_enabled(tmp_path)
     assert desktop.set_autostart(False, tmp_path) is False
     assert not desktop.autostart_enabled(tmp_path)
+
+
+def test_titulo_lixo_da_ia_nao_passa():
+    """A IA devolveu ":" para dois clipes e o #93 ficou 3o na fila com esse titulo."""
+    for bad in (":", "...", "GTA 6", "ok ok", "#gta6 #fail"):
+        assert post_suggest.needs_title(bad), bad
+    assert not post_suggest.needs_title("Moto vira sozinha no GTA")
+    router = Router({"title": ":"})
+    with pytest.raises(ValueError, match="preste"):
+        post_suggest.suggest(router, "fala do clipe")
+    assert len(router.calls) == 2  # tentou de novo antes de desistir
+
+
+def test_fila_pula_titulo_lixo(db, stream_id, tmp_path):
+    from lance.publish import next_in_line
+
+    _clip(db, stream_id, tmp_path, ":")
+    ok = _clip(db, stream_id, tmp_path, "Moto vira sozinha no GTA")
+    assert [r["id"] for r in next_in_line(db, 6)] == [ok]
