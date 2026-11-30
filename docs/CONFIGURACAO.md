@@ -53,7 +53,8 @@ servidor, ou apontar a limpeza de arquivos órfãos para qualquer pasta do disco
 Números fora da faixa e opções desconhecidas são corrigidos ao salvar (o número vai para o
 limite mais próximo). A tela Ajustes do painel (`/app/#/configuracoes`) manda só
 os campos que mudaram; templates e a prévia ficam em Estilo do vídeo, e as opções de cada live
-em Lives (editar).
+em Lives (editar). Ela abre só com o essencial (publicar sozinho, custos, nota mínima, termos da
+transcrição, disco); **Mostrar todos os ajustes** mostra o resto, e o painel lembra a escolha.
 
 ### O que vale sem reiniciar
 
@@ -451,7 +452,8 @@ Disco: antes de baixar, o lance lê o tamanho do vídeo e recusa se o disco fica
 de `vod.min_free_gb` (10 GB) livres. Faz **uma importação por vez** (as outras esperam "na
 fila") e **apaga o vídeo baixado quando termina**, porque cada clipe já guardou o próprio
 trecho para editar; download que falhou também é apagado. `vod.keep_source: true` guarda o
-vídeo. As três opções ficam em Ajustes → Como o lance trabalha → Limpeza.
+vídeo. As três opções ficam em Ajustes → Como o lance trabalha → Limpeza (a qualidade, em
+**Mostrar todos os ajustes**).
 
 Na lista das importações, a que falhou tem **Tentar de novo** (mesmo link) e qualquer uma
 que não esteja rodando tem **Remover** (tira da lista e apaga o vídeo baixado; os clipes

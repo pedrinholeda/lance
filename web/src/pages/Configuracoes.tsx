@@ -51,6 +51,31 @@ type Purge = {
 
 type Section = { id: string; title: string; hint?: string; fields: Field[] };
 
+// o que aparece de cara; o resto fica em "Mostrar todos os ajustes"
+const BASIC = new Set([
+  "publish.auto",
+  "publish.daily_max",
+  "publish.privacy",
+  "publish.schedule_hours",
+  "pricing.daily_budget_usd",
+  "pricing.daily_alert_usd",
+  "classify.min_score",
+  "maintenance.enabled",
+  "vod.min_free_gb",
+  "vod.keep_source",
+  "asr.keyterms",
+]);
+// primeiro o que se mexe no dia a dia
+const BASIC_ORDER = ["publicacao", "custos", "juiz", "transcricao", "limpeza"];
+
+function loadAdvanced(): boolean {
+  try {
+    return localStorage.getItem("lance.ajustes.todos") === "1";
+  } catch {
+    return false;
+  }
+}
+
 // as faixas batem com LIMITS do server.py: o servidor corrige o que vier fora
 const SECTIONS: Section[] = [
   {
@@ -212,7 +237,25 @@ export function Configuracoes() {
   const [changes, setChanges] = useState<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [advanced, setAdvancedState] = useState(loadAdvanced);
   const cfg = q.data;
+
+  function setAdvanced(on: boolean) {
+    setAdvancedState(on);
+    try {
+      localStorage.setItem("lance.ajustes.todos", on ? "1" : "0");
+    } catch {
+      // sem storage: so nao lembra na proxima vez
+    }
+  }
+
+  // basico: so os campos do dia a dia, nesta ordem; um campo mudado sempre aparece
+  const sections = advanced
+    ? SECTIONS
+    : BASIC_ORDER.map((id) => SECTIONS.find((s) => s.id === id)!)
+        .map((s) => ({ ...s, fields: s.fields.filter((f) => BASIC.has(f.p) || f.p in changes) }))
+        .filter((s) => s.fields.length > 0);
+  const hidden = SECTIONS.reduce((n, s) => n + s.fields.length, 0) - sections.reduce((n, s) => n + s.fields.length, 0);
 
   const value = (p: string) => (p in changes ? changes[p] : get(cfg, p));
   const count = Object.keys(changes).length;
@@ -246,8 +289,8 @@ export function Configuracoes() {
       <div role="tablist" aria-label="Ajustes" className="flex gap-1 self-start rounded-xl bg-muted p-1">
         {(
           [
-            ["gastos", "Gastos"],
             ["ajustes", "Como o lance trabalha"],
+            ["gastos", "Gastos"],
             ["armazenamento", "Armazenamento"],
           ] as const
         ).map(([id, label]) => (
@@ -270,6 +313,21 @@ export function Configuracoes() {
         <Empty>{q.isError ? "Não deu para ler a configuração." : "Carregando…"}</Empty>
       ) : (
         <>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="min-w-0 flex-1 text-fg-muted">
+              {advanced
+                ? "Todos os ajustes. Vídeo, legenda e marca também ficam em Estilo do vídeo."
+                : "Só o que se mexe no dia a dia. O resto já vem num valor que funciona."}
+            </p>
+            <button
+              onClick={() => setAdvanced(!advanced)}
+              aria-pressed={advanced}
+              className="rounded-lg border border-line px-3 py-2 font-medium"
+            >
+              {advanced ? "Mostrar só o essencial" : `Mostrar todos os ajustes (+${hidden})`}
+            </button>
+          </div>
+          {advanced && (
           <nav className="flex flex-wrap gap-1" aria-label="seções">
             {SECTIONS.map((s) => (
               <a
@@ -285,14 +343,9 @@ export function Configuracoes() {
               </a>
             ))}
           </nav>
-          <Card title="Chaves e contas">
-            <p className="text-fg-muted">
-              As chaves de API ficam no arquivo <code>.env</code> e não passam pelo painel. Endereços de LLM e as
-              pastas de trabalho só mudam editando o <code>config.json</code>.
-            </p>
-          </Card>
+          )}
           <div className="grid gap-4 lg:grid-cols-2">
-            {SECTIONS.map((s) => (
+            {sections.map((s) => (
               <div key={s.id} id={`cfg-${s.id}`} className="scroll-mt-4">
                 <Card title={s.title}>
                   <div className="space-y-3">
@@ -310,11 +363,15 @@ export function Configuracoes() {
                     ))}
                   </div>
                   {s.hint && <p className="mt-4 text-[12px] text-fg-subtle">{s.hint}</p>}
-                  {s.id === "limpeza" && <PurgeNow />}
+                  {s.id === "limpeza" && advanced && <PurgeNow />}
                 </Card>
               </div>
             ))}
           </div>
+          <p className="text-[12px] text-fg-subtle">
+            As chaves de API ficam no arquivo <code>.env</code> e não passam pelo painel. Endereços de LLM e as pastas
+            de trabalho só mudam editando o <code>config.json</code>.
+          </p>
           <div className="h-16" />
           {(count > 0 || msg) && (
             <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-lg">
