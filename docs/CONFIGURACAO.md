@@ -462,6 +462,14 @@ trecho para editar; download que falhou também é apagado. `vod.keep_source: tr
 vídeo. As três opções ficam em Ajustes → Como o lance trabalha → Limpeza (a qualidade, em
 **Mostrar todos os ajustes**).
 
+O juiz da VOD julga como o da live: com os seus votos da Revisão e, na Twitch e no Kick, o
+jogo. VOD do Kick e vídeo do YouTube não têm chat; o juiz recebe "chat indisponível" e não
+conta isso como falta de reação (antes recebia "chat 0.00" e dava 3 para quase tudo). O
+mesmo vale para a live com o chat fora do ar. Ao terminar, a importação diz o que houve:
+"153 momentos julgados, 3 viraram clipe (melhor nota 7.2)", ou "15 momentos julgados, nenhum
+passou da nota mínima 7 (melhor: 6.2)". Aí vale baixar `classify.min_score` ou desistir do
+vídeo.
+
 Na lista das importações, a que falhou tem **Tentar de novo** (mesmo link) e qualquer uma
 que não esteja rodando tem **Remover** (tira da lista e apaga o vídeo baixado; os clipes
 ficam). A que estava rodando quando o lance fechou aparece como falha ("parou quando o
