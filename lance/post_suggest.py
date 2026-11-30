@@ -23,8 +23,15 @@ LANG = {"pt": "portugues do Brasil", "en": "ingles", "es": "espanhol"}
 
 
 def needs_title(title: str | None) -> bool:
-    """Titulo vazio ou o provisorio "Corte 200215" (nao pode ir para o YouTube)."""
-    return not (title or "").strip() or bool(PLACEHOLDER.match(title or ""))
+    """Titulo que nao pode ir para o YouTube: vazio, o provisorio "Corte 200215" ou lixo.
+
+    Lixo: menos de 3 palavras com letra ou menos de 10 letras (a IA ja devolveu ":").
+    """
+    text = (title or "").strip()
+    if not text or PLACEHOLDER.match(text):
+        return True
+    words = [w for w in text.split() if any(ch.isalpha() for ch in w)]
+    return len(words) < 3 or sum(ch.isalpha() for ch in text) < 10
 
 
 def clip_text(row: Any) -> str:
@@ -47,10 +54,14 @@ def suggest(router: Any, text: str, channel: str = "", lang: str = "pt") -> dict
         f"Canal: {channel or 'desconhecido'}. Idioma do post: {LANG.get(lang, lang)}.\n"
         f"Transcricao do corte:\n{text}"
     )
-    out = router.chat_json(prompts.text("post_suggest_system"), user, 0.5, 400) or {}
-    title = " ".join(str(out.get("title") or "").split())[:100]
+    title, out = "", {}
+    for _ in range(2):  # a IA as vezes devolve titulo vazio ou ":"; uma segunda chance
+        out = router.chat_json(prompts.text("post_suggest_system"), user, 0.5, 400) or {}
+        title = " ".join(str(out.get("title") or "").split())[:100]
+        if not needs_title(title):
+            break
     if needs_title(title):
-        raise ValueError("a IA nao devolveu um titulo")
+        raise ValueError(f"a IA nao devolveu um titulo que preste ({title[:30]!r})")
     try:
         tags = hashtags(out.get("hashtags") or [])[:6]
     except ValueError:
