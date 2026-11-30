@@ -61,6 +61,38 @@ def next_slot(cfg: dict[str, Any], now: float | None = None) -> float | None:
     return tomorrow.timestamp()
 
 
+def upcoming_slots(cfg: dict[str, Any], sent: int, n: int, now: float | None = None) -> list[float]:
+    """Os proximos `n` horarios em que o publicar sozinho manda um clipe.
+
+    Pula os horarios que ja passaram e para no maximo do dia (`sent` = envios de hoje). E o
+    que a tela Canal mostra ao lado de cada aprovado ("hoje 15:00"). Desligado: lista vazia.
+    """
+    from datetime import timedelta
+
+    cfg = _data(cfg)
+    pub = cfg.get("publish") or {}
+    hours = auto_hours(cfg)
+    if not pub.get("auto") or not hours or n <= 0:
+        return []
+    now = time.time() if now is None else now
+    daily_max = int(pub.get("daily_max") or len(hours))
+    base = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0)
+    out: list[float] = []
+    for day in range(30):
+        start = base + timedelta(days=day)
+        room = daily_max - (sent if day == 0 else 0)
+        for hour in hours:
+            ts = start.replace(hour=hour).timestamp()
+            if room <= 0 or len(out) >= n:
+                break
+            if ts > now + 90:
+                out.append(ts)
+                room -= 1
+        if len(out) >= n:
+            break
+    return out
+
+
 def build_metadata(cfg: dict[str, Any], row: Any) -> dict[str, Any]:
     cfg = _data(cfg)
     pub = cfg.get("publish") or {}

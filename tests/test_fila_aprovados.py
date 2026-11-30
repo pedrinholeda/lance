@@ -88,3 +88,15 @@ def test_pula_clipe_sem_titulo_de_verdade(db, stream_id, tmp_path):
     _clip(db, stream_id, tmp_path, 9.5, title="")
     ok = _clip(db, stream_id, tmp_path, 8.0, title="Corte de cabelo do streamer")
     assert [r["id"] for r in publish.next_in_line(db, 6)] == [ok]
+
+
+def test_horario_de_cada_um_da_fila():
+    """Canal mostra quando cada aprovado sai: pula o horario passado e respeita o maximo do dia."""
+    cfg = _cfg(schedule_hours=[9, 12, 15, 18], daily_max=3)
+    slots = publish.upcoming_slots(cfg, sent=1, n=4, now=_at(11))
+    hours = [(datetime.fromtimestamp(s).day, datetime.fromtimestamp(s).hour) for s in slots]
+    today = datetime.fromtimestamp(_at(11)).day
+    # hoje ja saiu 1: sobram 2 (12h e 15h); amanha recomeca as 9h
+    assert [h for _, h in hours] == [12, 15, 9, 12]
+    assert [d == today for d, _ in hours] == [True, True, False, False]
+    assert publish.upcoming_slots(_cfg(auto=False), sent=0, n=3, now=_at(11)) == []

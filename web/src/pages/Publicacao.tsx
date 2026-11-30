@@ -228,6 +228,63 @@ export function Publicacao() {
   }
 
   const btn = "rounded-lg px-3 py-1.5 text-[12px] font-semibold disabled:opacity-50";
+  const [showRest, setShowRest] = useState(false);
+  // com publicar sozinho: os proximos na ordem da fila; o resto fica recolhido
+  const order = d?.auto.on ? d.auto.next_ids : [];
+  const upNext = d
+    ? order.length
+      ? order.map((id) => d.ready.find((c) => c.id === id)!).filter(Boolean)
+      : d.auto.on
+        ? []
+        : d.ready
+    : [];
+  const rest = d ? d.ready.filter((c) => !upNext.includes(c)) : [];
+
+  function readyList(clips: typeof upNext) {
+    if (!d) return null;
+    return (
+      <ul className="divide-y divide-line">
+        {clips.map((c) => {
+          const pos = order.indexOf(c.id);
+          const at = pos >= 0 ? d.auto.next_at[pos] : undefined;
+          return (
+            <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
+              {pos >= 0 && (
+                <span className="w-24 shrink-0 text-[12px] font-semibold tabular-nums text-accent-text">
+                  {at ? when(at) : `${pos + 1}º`}
+                </span>
+              )}
+              {c.score != null && <Score value={c.score} />}
+              <span className="min-w-0 flex-1 truncate font-medium">{c.title}</span>
+              {c.needs_title && (
+                <span className="rounded-md bg-warn/15 px-1.5 py-0.5 text-[11px] text-warn">sem título</span>
+              )}
+              <span className="text-fg-subtle">{c.slug}</span>
+              <button
+                className={`${btn} bg-muted hover:bg-line`}
+                disabled={busy !== null || !d.account.ready}
+                title={d.account.ready ? "manda agora, fora da fila" : "conecte o YouTube primeiro"}
+                onClick={() => act(`p${c.id}`, `/api/clip/${c.id}/publish`)}
+              >
+                {busy === `p${c.id}` ? "Pondo na fila…" : "Publicar agora"}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+  const accounts = d && (
+    <Card title="Contas do YouTube">
+            <Accounts
+              d={d}
+              onChange={() => {
+                qc.invalidateQueries({ queryKey: ["publish"] });
+                qc.invalidateQueries({ queryKey: ["state"] });
+              }}
+            />
+          </Card>
+  );
 
   return (
     <Page title="Canal" sub="Onde os clipes aprovados vão parar, e quando.">
@@ -281,22 +338,13 @@ export function Publicacao() {
             </Card>
           )}
 
-          <Card title="Contas do YouTube">
-            <Accounts
-              d={d}
-              onChange={() => {
-                qc.invalidateQueries({ queryKey: ["publish"] });
-                qc.invalidateQueries({ queryKey: ["state"] });
-              }}
-            />
-          </Card>
+          {!d.account.ready && accounts}
 
           {err && <div className="rounded-xl border border-danger px-4 py-3 text-danger">{err}</div>}
 
-          <Card title="Fila" right={<span className="text-fg-subtle">{d.queue.length || "vazia"}</span>}>
-            {d.queue.length === 0 ? (
-              <Empty>Nada na fila. Publique um clipe pronto abaixo ou ligue o publicar sozinho.</Empty>
-            ) : (
+          {d.queue.length > 0 && (
+          <Card title="Enviando agora" right={<span className="text-fg-subtle">{d.queue.length}</span>}>
+            {(
               <ul className="divide-y divide-line">
                 {d.queue.map((j) => (
                   <li key={j.job} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
@@ -330,6 +378,7 @@ export function Publicacao() {
               </ul>
             )}
           </Card>
+          )}
 
           {d.ready.some((c) => c.needs_title) && (
             <Card title={`Precisam de título (${d.ready.filter((c) => c.needs_title).length})`}>
@@ -348,10 +397,10 @@ export function Publicacao() {
           )}
 
           <Card
-            title="Prontos para publicar"
+            title={d.auto.on ? "Próximos a sair" : "Prontos para publicar"}
             right={
               <span className="text-fg-subtle">
-                {d.auto.on ? "nesta ordem, um por horário" : "aprovados na Revisão, nota mais alta antes"}
+                {d.auto.on ? `um por horário, até ${d.auto.daily_max} por dia` : "publicar sozinho desligado"}
               </span>
             }
           >
@@ -359,34 +408,41 @@ export function Publicacao() {
               <Empty>
                 Nenhum clipe aprovado esperando. Aprove em <a href="#/clipes" className="underline">Clipes</a>.
               </Empty>
+            ) : upNext.length === 0 ? (
+              <Empty>Nenhum aprovado pode sair: todos estão sem título. Gere os títulos acima.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
-                {d.ready.map((c) => (
-                  <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
-                    {d.auto.on && d.auto.next_ids.indexOf(c.id) >= 0 && (
-                      <span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold text-accent">
-                        {d.auto.next_ids.indexOf(c.id) + 1}º
-                      </span>
-                    )}
-                    {c.score != null && <Score value={c.score} />}
-                    <span className="min-w-0 flex-1 truncate font-medium">{c.title}</span>
-                    {c.needs_title && (
-                      <span className="rounded-md bg-warn/15 px-1.5 py-0.5 text-[11px] text-warn">sem título</span>
-                    )}
-                    <span className="text-fg-subtle">{c.slug}</span>
-                    <button
-                      className={`${btn} bg-accent text-[#141414]`}
-                      disabled={busy !== null || !d.account.ready}
-                      title={d.account.ready ? undefined : "conecte o YouTube primeiro"}
-                      onClick={() => act(`p${c.id}`, `/api/clip/${c.id}/publish`)}
-                    >
-                      {busy === `p${c.id}` ? "Pondo na fila…" : "Publicar agora"}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              readyList(upNext)
+            )}
+            {!d.auto.on && d.ready.length > 0 && (
+              <p className="mt-3 text-[12px] text-fg-subtle">
+                Ligue <strong>Publicar sozinho</strong> em{" "}
+                <a href="#/configuracoes" className="underline">
+                  Ajustes
+                </a>{" "}
+                e eles saem um por horário, nota mais alta antes.
+              </p>
             )}
           </Card>
+
+          {rest.length > 0 && (
+            <Card
+              title={`Outros aprovados (${rest.length})`}
+              right={
+                <button className="text-[13px] font-semibold text-accent-text" onClick={() => setShowRest(!showRest)}>
+                  {showRest ? "Esconder" : "Mostrar"}
+                </button>
+              }
+            >
+              {showRest ? (
+                readyList(rest)
+              ) : (
+                <p className="text-fg-muted">
+                  Saem depois dos próximos, na ordem da nota.
+                  {rest.some((c) => c.needs_title) && " Os sem título ficam de fora até ganharem um."}
+                </p>
+              )}
+            </Card>
+          )}
 
           <Card title="Publicados">
             {d.published.length === 0 ? (
@@ -418,12 +474,13 @@ export function Publicacao() {
             )}
           </Card>
 
+          {d.account.ready && accounts}
+
           <p className="text-[12px] text-fg-subtle">
             As views são lidas a cada 6h e, depois de 48h, ensinam a nota mínima (o terço com mais views conta como
-            👍). Token autorizado antes desta versão precisa de <code>python lance.py youtube auth</code> de novo.
-            Publicar sozinho, horários, privacidade e tentativas ficam em{" "}
+            👍). Publicar sozinho, horários e privacidade ficam em{" "}
             <a href="#/configuracoes" className="underline">
-              Configurações
+              Ajustes
             </a>
             .
           </p>
