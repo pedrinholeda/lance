@@ -296,6 +296,8 @@ export type VodJob = {
   channel?: string;
   duration?: number;
   chat?: boolean;
+  // ao terminar: "153 momentos julgados, 3 viraram clipe (melhor nota 7.2)"
+  result?: string;
 };
 
 export function useVods() {
