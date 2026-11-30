@@ -136,6 +136,13 @@ Ajuste fino para lançamento grande (o README original foi escrito pensando no G
   acertar do que pegar tudo). `--aplicar` grava a sugestão. Com 20 votos ou mais, o painel
   mostra a sugestão ao passar o mouse na precisão. Só dá para ver se vale **subir**: o
   candidato reprovado não vira clipe e não recebe voto.
+- O juiz julga com o seu gosto: cada pedido leva até 6 clipes que você aprovou e 6 que
+  rejeitou na Revisão (os da própria live antes; `lance/taste.py`), e o prompt traz uma escala
+  de nota (9-10 raro, 7 comum, 5-6 não vale). Antes ele dava 7 para quase tudo. Medido nos
+  seus votos: 25% menos clipes na Revisão e 74% deles aprovados (antes 63%), perdendo uns 3
+  de cada 26 bons. A Revisão continua decidindo: o juiz acerta uns 60% sozinho.
+- LLM fora do ar e o Jev aprovou: o clipe sai sem título e com a nota mínima, não com a
+  nota do Jev (que chegava a 9.7 e passava na frente na fila do canal).
 - Calibrar o Jev (o filtro barato antes do LLM): o mesmo `calibrar` mostra, para cada
   `classify.jev.min_score`, quantas chamadas de LLM se poupam e quantos candidatos que o LLM
   aprovou se perderiam. Precisa de 30 candidatos que o Jev passou ao LLM com a nota dele

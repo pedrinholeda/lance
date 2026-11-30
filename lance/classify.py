@@ -291,6 +291,9 @@ def classify(
     user_text += "\n\n" + copy_language(language)
     if context_line(context):
         user_text += "\n" + context_line(context)
+    if (context or {}).get("taste"):
+        # exemplos do que o dono aprovou e rejeitou (lance/taste.py)
+        user_text += "\n\n" + str(context["taste"])[:3000]
     if length:
         user_text += (
             f"\nDuracao alvo deste canal: {length[0]:g}-{length[1]:g}s "
