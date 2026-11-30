@@ -100,10 +100,10 @@ def test_distorcao_so_na_palavra_e_sem_bipe():
     from pipeline.censor import audio_filter
 
     filt = audio_filter([(1.0, 1.4), (3.2, 3.5)], "distorcao")
-    assert "tremolo" in filt and "lowpass" in filt and "sin(" not in filt
-    # vibrato soltava NaN no meio do audio e o render parava no encoder AAC
+    assert "afreqshift" in filt and "lowpass" in filt and "sin(" not in filt
+    # vibrato solta NaN e valores enormes de vez em quando e o render parava no encoder AAC
     assert "vibrato" not in filt
-    assert filt.count("enable='between(t,1.000,1.400)+between(t,3.200,3.500)'") == 4
+    assert filt.count("enable='between(t,1.000,1.400)+between(t,3.200,3.500)'") == 5
 
 
 def test_distorcao_roda_no_ffmpeg(tmp_path):
@@ -179,3 +179,35 @@ def test_distorcao_nunca_solta_nan_no_aac():
         if r.returncode != 0:
             falhas.append(r.stderr.decode("utf-8", "replace")[-200:])
     assert not falhas, falhas[0]
+
+
+def test_distorcao_embaralha_a_altura_da_voz():
+    """A troca do vibrato pelo tremolo (#145) so mexia no volume: o palavrao seguia entendivel.
+
+    Num tom de 440 Hz, o trecho censurado tem que espalhar a altura; o tremolo deixava 100%
+    da energia em 440 Hz, igual a sem efeito.
+    """
+    import subprocess
+
+    import numpy as np
+    import pytest
+
+    from pipeline.censor import audio_filter
+    from pipeline.util import find_exe
+
+    try:
+        ffmpeg = find_exe("ffmpeg")
+    except FileNotFoundError:
+        pytest.skip("sem ffmpeg (o job de testes Python do CI nao tem; o selftest tem)")
+    raw = subprocess.run(
+        [ffmpeg, "-v", "error", "-f", "lavfi", "-i", "sine=f=440:d=4:r=16000"]
+        + ["-af", audio_filter([(1.0, 3.0)], "distorcao")]
+        + ["-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+        capture_output=True,
+        check=True,
+    ).stdout
+    x = np.frombuffer(raw, np.float32)[16800:47200]  # dentro do trecho censurado
+    sp = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
+    fr = np.fft.rfftfreq(len(x), 1 / 16000)
+    no_tom = sp[(fr > 425) & (fr < 455)].sum() / sp[(fr > 200) & (fr < 700)].sum()
+    assert no_tom < 0.5, f"{no_tom:.0%} da energia ficou na altura original"
