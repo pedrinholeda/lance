@@ -451,7 +451,7 @@ export function Montagem() {
                 </Card>
               ))}
               <p className="text-[12px] text-fg-subtle">
-                O template guarda só o que difere de Configurações. Campo sem "do template" segue o config.
+                O template guarda só o que difere dos Ajustes. Campo sem "do template" segue o config.
               </p>
             </div>
           </div>

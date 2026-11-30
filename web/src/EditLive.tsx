@@ -105,7 +105,7 @@ export function EditLive({ stream, onClose }: { stream: Stream; onClose: () => v
         <button onClick={onClose} className="rounded-lg border border-line px-4 py-2">
           Cancelar
         </button>
-        <span className="text-[12px] text-fg-subtle">Vale a partir do próximo ciclo. A conta do YouTube fica em Publicação.</span>
+        <span className="text-[12px] text-fg-subtle">Vale a partir do próximo ciclo. A conta do YouTube fica em Canal.</span>
       </div>
       {err && <p role="alert" className="text-danger">{err}</p>}
     </div>
