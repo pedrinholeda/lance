@@ -56,10 +56,15 @@ Versão clean (novembro de 2026): mais espaço, menos borda e o claro mais limpo
 sistema; o rodapé da barra lateral tem **Sistema / Claro / Escuro**, guardado no navegador
 (`web/src/theme.ts`). O protótipo da versão clean está na página "Versão clean" do canvas.
 
-Menu da versão clean, 6 abas: **Início** (resumo do dia, primeiros passos, atalhos), **Lives**
-(Ao vivo, vídeos antigos, atividade), **Clipes** (Revisão + Clipes: abas por situação, seleção e
-ações em lote, clipe aberto), **Estilo do vídeo** (Montagem, em abas), **Canal** (Publicação) e
-**Ajustes** (Configurações + Gastos). Os endereços antigos (`#/revisao`, `#/custos`) continuam abrindo.
+Menu da versão clean, 6 abas: **Início** (resumo do dia, o que sai no canal, primeiros passos só
+enquanto falta algum obrigatório, atalhos para Lives), **Lives** (Ao vivo, vídeos antigos,
+atividade), **Clipes** (Revisão + Clipes: abas por situação, seleção e ações em lote, clipe
+aberto), **Estilo do vídeo** (Montagem, em abas), **Canal** (Publicação: os próximos a sair com o
+horário de cada um, os outros aprovados recolhidos) e **Ajustes** (Configurações em essencial e
+todos, Gastos, Armazenamento). Na tela estreita as 6 abas ficam lado a lado, com rótulo curto.
+Os endereços antigos (`#/revisao`, `#/custos`) e os nomes novos (`#/lives`, `#/canal`,
+`#/ajustes`, `#/estilo`) abrem a tela certa; `#/ao-vivo?add` e `#/ao-vivo?vod` já abrem o
+pedaço da tela.
 
 Cinza neutro (escala zinc, como no PrimeClip) e **uma cor de destaque só: o amarelo da
 legenda karaokê**. A cor que marca a palavra falada no clipe é a cor do produto.
