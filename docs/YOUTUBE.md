@@ -64,7 +64,15 @@ Publicar sozinho é uma **fila de aprovados**: em cada horário de `schedule_hou
 clipe, o aprovado de nota mais alta que ainda não foi enviado, até `daily_max` no dia
 (envios a mão contam). Sem horário marcado: 9, 12, 15, 18, 20 e 22h. Clipe novo nunca
 sai sem passar pela Revisão. Clipe sem título de verdade (vazio ou "Corte 200215", de quando o juiz não deu
-título) fica fora da fila: aparece nos prontos, para publicar a mão depois de dar um título. O horário vale até 1h depois: com o PC desligado às 12h, o
+título) fica fora da fila: aparece nos prontos, com a marca "sem título". **Gerar títulos
+com IA** (em Canal) escreve título, legenda e hashtags de todos a partir da fala de cada
+clipe; no clipe, aba Post, **Sugerir com IA** faz o mesmo para um só, e você revisa antes de
+salvar. Quando o juiz falha num clipe novo, o lance já pede o título assim na hora.
+
+O publicar sozinho só funciona com o lance aberto nos horários. Em Canal, **Abrir com o
+Windows** põe um atalho na pasta Inicializar (o lance abre minimizado, sem o navegador), e
+enquanto o lance roda o PC não suspende (`system.keep_awake`, ligado por padrão; a tela
+ainda apaga). O horário vale até 1h depois: com o PC desligado às 12h, o
 das 12h não sai às 17h. Em **Canal**, os prontos aparecem na ordem em que vão sair
 (1º, 2º…), e **Publicar agora** manda um na hora, fora da fila. O YouTube aceita uns 6
 envios por dia na cota padrão.
@@ -131,7 +139,8 @@ o terço com mais views conta como 👍 e o terço com menos como 👎. Voto fei
 Revisão sempre vence. Precisa de pelo menos 6 clipes maduros.
 
 Ler views pede a permissão `youtube.readonly`. Token autorizado antes desta versão só tem
-`youtube.upload`: o envio continua funcionando, mas para as views rode de novo:
+`youtube.upload`: o envio continua funcionando, mas as views não voltam. Canal avisa na conta
+("Conectar de novo"), ou rode:
 
 ```bash
 python lance.py youtube auth

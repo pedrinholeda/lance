@@ -201,6 +201,8 @@ DEFAULTS: dict[str, Any] = {
     # importar VOD/video: altura maxima do download, espaco que sempre fica livre e se
     # guarda o video depois de cortado (por padrao apaga: cada clipe ja tem o trecho)
     "vod": {"max_height": 720, "min_free_gb": 10, "keep_source": False},
+    # Windows: o PC nao suspende com o lance aberto (publicar sozinho depende disso)
+    "system": {"keep_awake": True},
     "maintenance": {
         "enabled": True,
         "clip_retention_days": 30,

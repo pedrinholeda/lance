@@ -47,6 +47,8 @@ def summary(cfg: Any, db: Any) -> list[dict[str, Any]]:
                 "handle": info.get("handle") or "",
                 "has_avatar": bool(identity(cfg, acc).get("end_avatar")),
                 "connected": yt.authorized(acc),
+                # conectada so com upload: publica, mas as views nao voltam
+                "reads": yt.can_read(acc),
                 "connecting": conn.get("state") == "waiting",
                 "error": conn.get("error"),
                 "lives": sorted(lives.get(acc, [])),

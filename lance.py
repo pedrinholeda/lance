@@ -596,6 +596,12 @@ def cmd_iniciar(cfg: Config, args: argparse.Namespace) -> int:
         name="painel",
     )
     panel.start()
+    # publicar sozinho precisa do lance acordado nos horarios
+    if (cfg.data.get("system") or {}).get("keep_awake", True):
+        from lance.desktop import keep_awake
+
+        if keep_awake(True):
+            print("o PC nao suspende enquanto o lance estiver aberto", flush=True)
     return run(cfg, db, wait=True)
 
 

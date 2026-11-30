@@ -227,6 +227,19 @@ export function PostEditor({ clip, onSaved }: { clip: Clip; onSaved: () => void 
 
   const changed = title !== (clip.title || "") || caption !== (clip.caption || "") || tags !== (clip.hashtags || "");
 
+  // a IA le a fala do clipe e propoe o post; so salva quando voce clicar em salvar
+  async function suggest() {
+    setBusy(true);
+    setMsg("a IA está lendo o clipe…");
+    const r = await postData<{ title: string; caption: string; hashtags: string[] }>(`/api/clip/${clip.id}/suggest`, {});
+    setBusy(false);
+    if (!r.ok || !r.data) return setMsg(r.error || "a IA não respondeu");
+    setTitle(r.data.title);
+    if (r.data.caption) setCaption(r.data.caption);
+    if (r.data.hashtags.length) setTags(r.data.hashtags.join(" "));
+    setMsg("sugestão da IA: revise e salve");
+  }
+
   async function save() {
     setBusy(true);
     const r = await postJson(`/api/clip/${clip.id}/post`, { title, caption, hashtags: tags });
@@ -263,20 +276,26 @@ export function PostEditor({ clip, onSaved }: { clip: Clip; onSaved: () => void 
           className={`${field} text-info`}
         />
       </label>
-      {(changed || msg) && (
-        <div className="flex items-center gap-3">
-          {changed && (
-            <button
-              onClick={save}
-              disabled={busy || !title.trim()}
-              className="rounded-lg border border-line px-3 py-1.5 font-semibold disabled:opacity-50"
-            >
-              salvar texto
-            </button>
-          )}
-          <span className="text-[12px] text-fg-subtle">{msg}</span>
-        </div>
+      {/^\s*Corte \d{6}/.test(title) && (
+        <p className="text-[12px] text-warn">
+          Título provisório: a fila automática não publica este clipe até ele ganhar um título.
+        </p>
       )}
+      <div className="flex flex-wrap items-center gap-3">
+        <button onClick={suggest} disabled={busy} className="rounded-lg border border-line px-3 py-1.5 disabled:opacity-50">
+          Sugerir com IA
+        </button>
+        {changed && (
+          <button
+            onClick={save}
+            disabled={busy || !title.trim()}
+            className="rounded-lg border border-line px-3 py-1.5 font-semibold disabled:opacity-50"
+          >
+            salvar texto
+          </button>
+        )}
+        <span className="text-[12px] text-fg-subtle">{msg}</span>
+      </div>
     </div>
   );
 }

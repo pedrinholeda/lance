@@ -13,6 +13,7 @@ from typing import Any
 from . import publish_youtube as yt
 from .accounts import summary as accounts_summary
 from .db import DB
+from .post_suggest import needs_title
 from .publish import _data, auto_hours, next_in_line, next_slot
 
 # cota padrao de um projeto no Google Cloud: 10.000 unidades/dia, cada envio custa 1.600
@@ -45,7 +46,15 @@ def _clip(row: Any) -> dict[str, Any]:
         "score": row["score"],
         "created_at": row["created_at"],
         "has_file": bool(row["path"]),
+        # "Corte 200215": a fila automatica pula ate ganhar titulo
+        "needs_title": needs_title(row["title"]),
     }
+
+
+def _system() -> dict[str, Any]:
+    from .desktop import autostart_enabled, is_windows
+
+    return {"windows": is_windows(), "autostart": autostart_enabled()}
 
 
 def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
@@ -131,6 +140,7 @@ def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
             # a ordem em que os aprovados vao sair (nota mais alta antes)
             "next_ids": [int(r["id"]) for r in next_in_line(db, 6)],
         },
+        "system": _system(),
         "quota": {
             "used_today": used_today,
             "limit": DAILY_QUOTA_UNITS // UPLOAD_UNITS,

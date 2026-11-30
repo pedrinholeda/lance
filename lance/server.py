@@ -573,6 +573,38 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                 self._handle_preview(body)
                 return
 
+            msug = re.match(r"^/api/clip/(\d+)/suggest$", path)
+            if msug or path == "/api/titles/fill":
+                from . import post_suggest
+                from .llm import router_from_config
+
+                try:
+                    router = router_from_config(cfg["llm"])
+                    lang = str(cfg["asr"].get("language") or "pt")
+                    if msug:
+                        out = {
+                            "ok": True,
+                            **post_suggest.suggest_for_clip(db, router, int(msug.group(1)), lang),
+                        }
+                    else:
+                        out = {"ok": True, **post_suggest.fill_missing(db, router, lang)}
+                    code = 200
+                except ValueError as exc:
+                    code, out = 400, {"ok": False, "error": str(exc)}
+                self._send(code, post_suggest.dumps(out), "application/json; charset=utf-8")
+                return
+
+            if path == "/api/system/autostart":
+                from .desktop import set_autostart
+
+                try:
+                    payload = json.loads(body or b"{}")
+                    code, out = 200, {"ok": True, "on": set_autostart(bool(payload.get("on")))}
+                except (ValueError, OSError) as exc:
+                    code, out = 400, {"ok": False, "error": str(exc)}
+                self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")
+                return
+
             if path == "/api/storage/clean":
                 from .storage import clean as storage_clean
 

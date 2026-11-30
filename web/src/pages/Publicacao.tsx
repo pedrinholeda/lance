@@ -131,6 +131,18 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
                 </button>
               )}
             </span>
+            {a.connected && a.reads === false && (
+              <p className="w-full text-[12px] text-warn">
+                Esta conta foi conectada antes de o lance ler as views: ela publica, mas as views não aparecem.{" "}
+                <button
+                  onClick={() => call(`/api/accounts/${a.id}/connect`)}
+                  disabled={a.connecting}
+                  className="font-semibold underline disabled:opacity-60"
+                >
+                  {a.connecting ? "autorize no navegador…" : "Conectar de novo"}
+                </button>
+              </p>
+            )}
             {a.error && <p className="w-full text-[12px] text-danger">{a.error}</p>}
             {editing === a.id && <Identity acc={a} onSaved={onChange} />}
           </li>
@@ -205,10 +217,10 @@ export function Publicacao() {
   const [err, setErr] = useState<string | null>(null);
   const d = q.data;
 
-  async function act(key: string, url: string) {
+  async function act(key: string, url: string, body: unknown = {}) {
     setBusy(key);
     setErr(null);
-    const r = await postJson(url, {});
+    const r = await postJson(url, body);
     setBusy(null);
     if (!r.ok) setErr(r.error || "não deu certo");
     await qc.invalidateQueries({ queryKey: ["publish"] });
@@ -224,6 +236,33 @@ export function Publicacao() {
       ) : (
         <>
           <Header d={d} />
+          {d.auto.on && d.system.windows && !d.system.autostart && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3">
+              <p className="min-w-0 flex-1">
+                O publicar sozinho só funciona com o lance aberto nos horários. Abra o lance junto com o Windows para não
+                perder nenhum.
+              </p>
+              <button
+                className={`${btn} bg-accent text-[#141414]`}
+                disabled={busy !== null}
+                onClick={() => act("autostart", "/api/system/autostart", { on: true })}
+              >
+                Abrir com o Windows
+              </button>
+            </div>
+          )}
+          {d.system.autostart && (
+            <p className="text-[12px] text-fg-subtle">
+              O lance abre junto com o Windows.{" "}
+              <button
+                className="underline"
+                disabled={busy !== null}
+                onClick={() => act("autostart", "/api/system/autostart", { on: false })}
+              >
+                não abrir mais
+              </button>
+            </p>
+          )}
 
           {!d.account.ready && (
             <Card title="Conectar o YouTube">
@@ -292,6 +331,22 @@ export function Publicacao() {
             )}
           </Card>
 
+          {d.ready.some((c) => c.needs_title) && (
+            <Card title={`Precisam de título (${d.ready.filter((c) => c.needs_title).length})`}>
+              <p className="text-fg-muted">
+                O juiz falhou nestes clipes e eles ficaram com título provisório (“Corte 200215”). A fila automática
+                pula todos até ganharem um título. A IA lê a fala de cada um e escreve título, legenda e hashtags.
+              </p>
+              <button
+                className={`${btn} mt-3 bg-accent text-[#141414]`}
+                disabled={busy !== null}
+                onClick={() => act("titles", "/api/titles/fill")}
+              >
+                {busy === "titles" ? "Escrevendo os títulos…" : "Gerar títulos com IA"}
+              </button>
+            </Card>
+          )}
+
           <Card
             title="Prontos para publicar"
             right={
@@ -315,6 +370,9 @@ export function Publicacao() {
                     )}
                     {c.score != null && <Score value={c.score} />}
                     <span className="min-w-0 flex-1 truncate font-medium">{c.title}</span>
+                    {c.needs_title && (
+                      <span className="rounded-md bg-warn/15 px-1.5 py-0.5 text-[11px] text-warn">sem título</span>
+                    )}
                     <span className="text-fg-subtle">{c.slug}</span>
                     <button
                       className={`${btn} bg-accent text-[#141414]`}
