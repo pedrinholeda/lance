@@ -308,11 +308,15 @@ def classify(
         else:
             verdict = router.chat_json(SYSTEM, user_text)
     except Exception as exc:
-        # LLM caiu: se o gate do Jev aprovou, ainda vale entregar o corte sem copy
+        # LLM caiu: se o gate do Jev aprovou, ainda vale entregar o corte sem copy. A nota
+        # fica na nota minima: a escala do Jev (9.7) passava na frente de todo corte que o
+        # LLM julgou, e a fila do canal publica a nota mais alta antes.
         if gate and gate.get("keep"):
+            floor = float(gate_cfg.get("min_score", 7.0))
             return {
                 **FALLBACK,
                 **gate,
+                "score": min(float(gate.get("score") or 0.0), floor),
                 "title": "",
                 "hook": "",
                 "caption": "",

@@ -182,3 +182,27 @@ def test_exemplos_de_gancho_cabem_no_limite():
     assert len(exemplos) >= 6
     frases = [split_hook(e) for e in exemplos]
     assert all(len(f) <= 36 and len(c) <= 20 for f, c in frases), frases
+
+
+def test_llm_fora_do_ar_nao_infla_a_nota(monkeypatch):
+    """O Jev aprovava com 9.7 quando o LLM caia, e o clipe furava a fila do canal."""
+    from lance import classify
+
+    monkeypatch.setattr(classify.jev, "ready", lambda: True)
+    monkeypatch.setattr(
+        classify,
+        "_jev_gate",
+        lambda *a, **k: {"score": 9.7, "keep": True, "why": "jev gostou", "_gate": {}},
+    )
+
+    class Down:
+        def __bool__(self):
+            return True
+
+        def chat_json(self, *a, **k):
+            raise RuntimeError("503")
+
+    cfg = {"mode": "cascade", "min_score": 7.0, "jev": {"enabled": True}}
+    v = classify.classify(Down(), TRANSCRIPT, {}, 10, 30, gate_cfg=cfg)
+    assert v["keep"] is True and v["score"] == 7.0
+    assert "llm falhou" in v["why"]
