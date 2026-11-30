@@ -130,13 +130,16 @@ def audio_filter(spans: list[tuple[float, float]], mode: str) -> str:
     if mode == "mudo":
         return f"volume=volume=0:enable='{cond}'"
     if mode == "distorcao":
-        # voz tremida, abafada e granulada so na palavra: some o palavrao sem o grito do
-        # bipe. tremolo faz a voz tremer, acrusher tira resolucao, lowpass abafa. Sem
-        # vibrato: no ffmpeg ele solta NaN de vez em quando (~1 em 10 renders) e o
-        # encoder AAC para com "Input contains (near) NaN"
+        # voz grossa, tremida, abafada e granulada so na palavra: some o palavrao sem o
+        # grito do bipe. afreqshift desloca a voz 300 Hz para baixo, o que deixa a palavra
+        # irreconhecivel (o tremolo sozinho, do #145, so mexia no volume e deixava entender).
+        # Nao o vibrato: no ffmpeg ele solta NaN e valores enormes de vez em quando (9 em
+        # 20 renders num clipe real, mesmo com guarda) e o encoder AAC para com
+        # "Input contains (near) NaN"
         on = f":enable='{cond}'"
         return ",".join(
             (
+                f"afreqshift=shift=-300{on}",
                 f"tremolo=f=11:d=0.8{on}",
                 f"acrusher=bits=6:samples=5:mix=0.7:mode=log:aa=1{on}",
                 f"lowpass=f=1400{on}",
