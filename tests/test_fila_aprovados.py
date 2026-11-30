@@ -23,6 +23,7 @@ def _cfg(**pub):
 def _clip(db, stream_id, tmp_path, score, review="approved", **kw):
     path = tmp_path / f"c{score}-{review}-{time.time_ns()}.mp4"
     path.write_bytes(b"x")
+    kw.setdefault("title", f"Titulo {score}")
     return db.add_clip(stream_id, score=score, path=str(path), review=review, **kw)
 
 
@@ -79,3 +80,11 @@ def test_clipe_novo_nao_vai_sozinho_para_o_youtube():
     from lance import worker
 
     assert "publish_clip(" not in inspect.getsource(worker)
+
+
+def test_pula_clipe_sem_titulo_de_verdade(db, stream_id, tmp_path):
+    """O 1o da fila real era o #66, nota 9.7, titulo "Corte 200215": sairia publico assim."""
+    _clip(db, stream_id, tmp_path, 9.7, title="Corte 200215")
+    _clip(db, stream_id, tmp_path, 9.5, title="")
+    ok = _clip(db, stream_id, tmp_path, 8.0, title="Corte de cabelo do streamer")
+    assert [r["id"] for r in publish.next_in_line(db, 6)] == [ok]

@@ -63,7 +63,8 @@ card mostra o progresso e depois o link.
 Publicar sozinho é uma **fila de aprovados**: em cada horário de `schedule_hours` sai **um**
 clipe, o aprovado de nota mais alta que ainda não foi enviado, até `daily_max` no dia
 (envios a mão contam). Sem horário marcado: 9, 12, 15, 18, 20 e 22h. Clipe novo nunca
-sai sem passar pela Revisão. O horário vale até 1h depois: com o PC desligado às 12h, o
+sai sem passar pela Revisão. Clipe sem título de verdade (vazio ou "Corte 200215", de quando o juiz não deu
+título) fica fora da fila: aparece nos prontos, para publicar a mão depois de dar um título. O horário vale até 1h depois: com o PC desligado às 12h, o
 das 12h não sai às 17h. Em **Canal**, os prontos aparecem na ordem em que vão sair
 (1º, 2º…), e **Publicar agora** manda um na hora, fora da fila. O YouTube aceita uns 6
 envios por dia na cota padrão.

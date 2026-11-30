@@ -155,7 +155,12 @@ def sent_today(db: DB, now: float) -> int:
 
 
 def next_in_line(db: DB, limit: int = 1) -> list[Any]:
-    """Os proximos da fila automatica: aprovados, ainda nao enviados, nota mais alta antes."""
+    """Os proximos da fila automatica: aprovados, ainda nao enviados, nota mais alta antes.
+
+    Pula clipe sem titulo de verdade ("Corte 200215", que o worker poe quando o juiz nao
+    deu titulo): no YouTube ele sairia publico com esse nome. Fica nos prontos, para
+    publicar a mao depois de dar um titulo.
+    """
     return list(
         db.conn().execute(
             "SELECT c.*, s.slug FROM clips c LEFT JOIN streams s ON s.id = c.stream_id"
@@ -164,6 +169,8 @@ def next_in_line(db: DB, limit: int = 1) -> list[Any]:
             " ('done','queued','uploading')"
             " AND c.id NOT IN (SELECT clip_id FROM publish_queue"
             "                  WHERE state IN ('queued','uploading'))"
+            " AND TRIM(COALESCE(c.title,'')) != ''"
+            " AND NOT (c.title GLOB 'Corte [0-9][0-9][0-9][0-9][0-9][0-9]*')"
             " ORDER BY COALESCE(c.score,0) DESC, c.created_at ASC LIMIT ?",
             (int(limit),),
         )
