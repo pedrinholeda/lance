@@ -43,6 +43,8 @@ def startup_script(root: Path = ROOT) -> str:
     return (
         "@echo off\r\n"
         "rem Criado pelo lance (Canal > Abrir com o Windows). Apague para desligar.\r\n"
+        # o arquivo e UTF-8; sem isto o cmd le em cp850 e nao acha C:\Users\Usuário
+        "chcp 65001 >nul\r\n"
         f'start "lance" /min cmd /c ""{bat}" --no-browser"\r\n'
     )
 
@@ -60,7 +62,8 @@ def set_autostart(on: bool, folder: Path | None = None, root: Path = ROOT) -> bo
     target = folder / STARTUP_NAME
     if on:
         folder.mkdir(parents=True, exist_ok=True)
-        target.write_text(startup_script(root), encoding="utf-8")
+        # bytes: write_text trocaria cada \n por \r\n de novo
+        target.write_bytes(startup_script(root).encode("utf-8"))
         log("[desktop] o lance abre junto com o Windows")
     elif target.exists():
         target.unlink()
