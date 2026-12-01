@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import time
 
 import pytest
@@ -135,6 +137,23 @@ def test_abrir_com_o_windows_liga_e_desliga(tmp_path):
     assert desktop.autostart_enabled(tmp_path)
     assert desktop.set_autostart(False, tmp_path) is False
     assert not desktop.autostart_enabled(tmp_path)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="so o cmd do Windows le o atalho")
+def test_abrir_com_o_windows_acha_pasta_com_acento(tmp_path):
+    """Em C:\\Users\\Usuário o cmd lia o atalho em cp850 e nao achava o iniciar.bat."""
+    root = tmp_path / "Usuário"
+    root.mkdir()
+    # um iniciar.bat de mentira: so registra que rodou
+    marca = root / "rodou.txt"
+    (root / "iniciar.bat").write_bytes(f'@echo ok> "{marca}"\r\n'.encode())
+    desktop.set_autostart(True, tmp_path, root=root)
+    raw = (tmp_path / desktop.STARTUP_NAME).read_bytes()
+    assert b"\r\r\n" not in raw
+    teste = tmp_path / "sem_start.cmd"
+    teste.write_bytes(raw.replace(b'start "lance" /min ', b""))
+    subprocess.run(["cmd", "/c", str(teste)], check=False, timeout=30)
+    assert marca.exists()
 
 
 def test_titulo_lixo_da_ia_nao_passa():
