@@ -1,5 +1,46 @@
 # Changelog
 
+## [1.0.0](https://github.com/pedrinholeda/lance/compare/v0.25.2...v1.0.0) (2026-12-01)
+
+
+### Novidades
+
+* **ajustes:** abre so com o essencial ([5370e01](https://github.com/pedrinholeda/lance/commit/5370e01709ab30dbad24b68df46b744521251711))
+* **armazenamento:** VOD nao enche mais o disco e o painel libera espaco ([6869bb8](https://github.com/pedrinholeda/lance/commit/6869bb8d99e54966194b1f189828780c87e11f96))
+* **canal:** proximos a sair com o horario de cada um ([4483102](https://github.com/pedrinholeda/lance/commit/448310215fe48fa9207c565f061b84a392473daf))
+* **inicio:** resumo do canal e atalhos no lugar dos formularios ([f0aca79](https://github.com/pedrinholeda/lance/commit/f0aca797eb9f2ecfb3f0e614829ea747db809750))
+* **juiz:** julga com os seus votos e usa a escala de nota inteira ([b71e090](https://github.com/pedrinholeda/lance/commit/b71e090bf7287b9e876f304dc454512fb6c74fcb))
+* **painel:** menu cabe na tela estreita e enderecos novos abrem a tela certa ([313375d](https://github.com/pedrinholeda/lance/commit/313375d1d494c6b9998c36e1e96fe783de3c03e8))
+* **publicacao:** publicar sozinho vira fila de aprovados, um por horario ([f254fa7](https://github.com/pedrinholeda/lance/commit/f254fa7094c2d95a4d701d802ea01dea22160e69))
+* **publicacao:** titulo pela IA, views que voltam e lance aberto nos horarios ([341fe20](https://github.com/pedrinholeda/lance/commit/341fe207375ecbc952c149163cb2445f23cef8ac))
+* **vod:** a importacao diz por que saiu pouco clipe ([12191be](https://github.com/pedrinholeda/lance/commit/12191be6f42b9a15a5cc3a9187fcb3e0d711f757))
+* **vod:** juiz da VOD julga com os seus votos e sabe o jogo ([0acd8f2](https://github.com/pedrinholeda/lance/commit/0acd8f26acdd023487cd528d534af0410b9e8ca8))
+* **vod:** tentar de novo e remover na lista de importacoes ([c50b842](https://github.com/pedrinholeda/lance/commit/c50b842f10df517382a4df270d9b0bed5f058e3c))
+
+
+### Correções
+
+* abrir com o Windows acha o lance em pasta com acento ([9bed338](https://github.com/pedrinholeda/lance/commit/9bed3385454f6fb1c92ead5a8f8238ce4916f7e1))
+* **censura:** distorcao volta a deixar o palavrao irreconhecivel ([ec55101](https://github.com/pedrinholeda/lance/commit/ec5510145fc3a44096f31128e0c16bcdd446846f))
+* **inicio:** orcamento do dia vira passo opcional ([2d397a6](https://github.com/pedrinholeda/lance/commit/2d397a6f8323522f0cf494c5679e62a865ac9623))
+* **juiz:** clipe com o LLM fora do ar nao fura a fila ([0bc9ff6](https://github.com/pedrinholeda/lance/commit/0bc9ff6f23f249d5f827ab9618e62c7c049738aa))
+* **juiz:** sem chat o juiz le "indisponivel", nao "chat 0.00" ([efcb8e5](https://github.com/pedrinholeda/lance/commit/efcb8e5571833e12c542a7a8b7aca81bf6ac1626))
+* **painel:** textos com o nome atual das telas ([cd234b9](https://github.com/pedrinholeda/lance/commit/cd234b956851544e665086c484ddd59055d3b543))
+* **publicacao:** fila automatica pula clipe sem titulo de verdade ([c5de3d0](https://github.com/pedrinholeda/lance/commit/c5de3d0009b1df678877c79b78983a02e7a6c3cf))
+* **publicacao:** titulo lixo da IA nao entra na fila ([d35ee3a](https://github.com/pedrinholeda/lance/commit/d35ee3ae14a30a6d4bf5f8099d54f19f6efe62b1))
+
+
+### Documentação
+
+* **readme:** painel, fila de aprovados e juiz como estao na 1.0 ([a774d1d](https://github.com/pedrinholeda/lance/commit/a774d1dd8ebd7d12fb4bfa3bbd6bce364403d569))
+* **roadmap:** o que e a 1.0 e o que fica para depois ([3804c62](https://github.com/pedrinholeda/lance/commit/3804c62cf06b5535a3b5f0456b0ce1455b219df2))
+* **vod:** chat indisponivel, votos no juiz e o resumo da importacao ([8a9a954](https://github.com/pedrinholeda/lance/commit/8a9a9541374d4d68256d66adb846e1d829300179))
+
+
+### Manutenção
+
+* lanca a 1.0 ([089d55d](https://github.com/pedrinholeda/lance/commit/089d55d5325f123fe621758ad798848b59759bce))
+
 ## [0.25.2](https://github.com/pedrinholeda/lance/compare/v0.25.1...v0.25.2) (2026-11-24)
 
 
