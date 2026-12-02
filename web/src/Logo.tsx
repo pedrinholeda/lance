@@ -16,7 +16,7 @@ export function Logo() {
   return (
     <span className="flex items-center gap-2.5" aria-label="lance">
       <LogoMark />
-      <span className="font-display text-[19px] font-bold tracking-tight">lance</span>
+      <span className="text-headline font-bold tracking-tight">lance</span>
     </span>
   );
 }

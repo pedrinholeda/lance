@@ -31,7 +31,7 @@ export function ArmazenamentoBody() {
     <div className="space-y-4">
       <Card title="Disco">
         <div className="space-y-2">
-          <div className="flex justify-between text-[13px]">
+          <div className="flex justify-between text-body">
             <span>{gb(s.free)} livres</span>
             <span className="text-fg-muted">de {gb(s.total)}</span>
           </div>
@@ -46,7 +46,7 @@ export function ArmazenamentoBody() {
             <div className={`h-full rounded-full ${low ? "bg-danger" : "bg-accent"}`} style={{ width: `${(used / s.total) * 100}%` }} />
           </div>
           {low && (
-            <p className="text-[12px] text-danger">
+            <p className="text-footnote text-danger">
               Pouco espaço: importação de VOD e render de clipe podem falhar. Libere abaixo.
             </p>
           )}
@@ -58,9 +58,9 @@ export function ArmazenamentoBody() {
             <li key={it.key} className="flex flex-wrap items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{it.label}</p>
-                <p className="text-[12px] text-fg-subtle">{it.hint}</p>
+                <p className="text-footnote text-fg-subtle">{it.hint}</p>
               </div>
-              <span className="text-[13px] tabular-nums text-fg-muted">
+              <span className="text-body tabular-nums text-fg-muted">
                 {gb(it.bytes)} · {it.count}
               </span>
               <button
@@ -74,11 +74,11 @@ export function ArmazenamentoBody() {
           ))}
         </ul>
         {msg && (
-          <p role="status" className="mt-3 text-[13px]">
+          <p role="status" className="mt-3 text-body">
             {msg}
           </p>
         )}
-        <p className="mt-3 text-[12px] text-fg-subtle">
+        <p className="mt-3 text-footnote text-fg-subtle">
           Clipe aprovado ou na revisão nunca sai daqui. O VOD importado já é apagado sozinho quando termina de ser
           cortado, e a limpeza automática (Como o lance trabalha → Limpeza) tira sobras de download com mais de 1 dia.
         </p>

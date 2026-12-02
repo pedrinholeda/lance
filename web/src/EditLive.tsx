@@ -37,7 +37,7 @@ export function EditLive({ stream, onClose }: { stream: Stream; onClose: () => v
   }
 
   const field = "mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2";
-  const label = "text-[12px] text-fg-muted";
+  const label = "text-footnote text-fg-muted";
   return (
     <div className="w-full space-y-3 rounded-xl border border-line bg-surface p-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -83,7 +83,7 @@ export function EditLive({ stream, onClose }: { stream: Stream; onClose: () => v
         </label>
       </div>
       <label className="block">
-        <span className="flex justify-between text-[12px] text-fg-muted">
+        <span className="flex justify-between text-footnote text-fg-muted">
           Sobre o canal (vai para o juiz) <span className="text-fg-subtle">{note.length}/200</span>
         </span>
         <input
@@ -105,7 +105,7 @@ export function EditLive({ stream, onClose }: { stream: Stream; onClose: () => v
         <button onClick={onClose} className="rounded-lg border border-line px-4 py-2">
           Cancelar
         </button>
-        <span className="text-[12px] text-fg-subtle">Vale a partir do próximo ciclo. A conta do YouTube fica em Canal.</span>
+        <span className="text-footnote text-fg-subtle">Vale a partir do próximo ciclo. A conta do YouTube fica em Canal.</span>
       </div>
       {err && <p role="alert" className="text-danger">{err}</p>}
     </div>

@@ -115,7 +115,7 @@ const THEMES: [ThemeChoice, string][] = [
 function ThemeSwitch() {
   const [choice, setChoice] = useState<ThemeChoice>(savedTheme);
   return (
-    <div role="radiogroup" aria-label="Tema" className="flex gap-1 rounded-lg bg-muted p-1">
+    <div role="radiogroup" aria-label="Tema" className="flex gap-0.5 rounded-[9px] bg-muted p-0.5">
       {THEMES.map(([v, l]) => (
         <button
           key={v}
@@ -125,7 +125,7 @@ function ThemeSwitch() {
             setChoice(v);
             applyTheme(v);
           }}
-          className={`flex-1 rounded-md px-2 py-1 text-[12px] ${choice === v ? "bg-surface font-semibold text-fg" : "text-fg-muted"}`}
+          className={`flex-1 rounded-[7px] px-2 py-1 text-footnote ${choice === v ? "bg-surface font-semibold text-fg" : "text-fg-muted"}`}
         >
           {l}
         </button>
@@ -143,27 +143,27 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col md:flex-row">
-      <nav className="flex shrink-0 flex-col border-line bg-sidebar md:w-60 md:border-r">
-        <a href="#/inicio" className="px-5 py-3 md:py-5">
+      <nav className="flex shrink-0 flex-col border-line bg-sidebar md:w-[248px] md:border-r">
+        <a href="#/inicio" className="px-5 py-3 md:px-5 md:pb-7 md:pt-6">
           <Logo />
         </a>
-        <ul className="grid grid-cols-6 gap-0.5 px-1 pb-1 md:flex md:flex-col md:gap-1 md:px-3 md:pb-0">
+        <ul className="grid grid-cols-6 gap-0.5 px-1 pb-1 md:flex md:flex-col md:gap-0.5 md:px-3 md:pb-0">
           {NAV.map((n) => (
             <li key={n.id}>
               <a
                 href={`#/${n.id}`}
                 aria-current={route === n.id ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-1 whitespace-nowrap rounded-xl px-1 py-2 text-[11px] md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-[14px] ${
-                  route === n.id ? "bg-muted font-semibold" : "text-fg-muted hover:bg-muted"
+                className={`relative flex flex-col items-center gap-1 whitespace-nowrap rounded-[10px] px-1 py-2 text-caption md:h-10 md:flex-row md:gap-3 md:px-2.5 md:py-0 md:text-body ${
+                  route === n.id ? "bg-muted font-semibold" : "hover:bg-muted/60"
                 }`}
               >
                 <svg
-                  width="18"
-                  height="18"
+                  width="20"
+                  height="20"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="1.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
@@ -179,7 +179,7 @@ export function App() {
                   />
                 )}
                 {n.id === "clipes" && pending > 0 && (
-                  <span className="absolute right-0 top-0.5 rounded-full bg-accent px-1.5 text-[11px] font-bold text-[#141414] md:static md:ml-auto md:px-2 md:text-[12px]">
+                  <span className="absolute right-0 top-0.5 rounded-full bg-accent px-1.5 text-caption font-bold text-[#141414] md:static md:ml-auto md:bg-transparent md:px-0 md:text-footnote md:font-semibold md:text-fg-muted">
                     {pending}
                   </span>
                 )}
@@ -187,9 +187,9 @@ export function App() {
             </li>
           ))}
         </ul>
-        <div className="mt-auto hidden space-y-3 border-t border-line px-4 py-4 md:block">
+        <div className="mt-auto hidden space-y-3 px-4 py-5 md:block">
           <ThemeSwitch />
-          <div className="text-[12px] text-fg-subtle">
+          <div className="text-footnote text-fg-subtle">
             <span className={`mr-1.5 inline-block size-1.5 rounded-full ${realtime ? "bg-live" : "bg-warn"}`} />
             {state.isError ? "servidor fora" : `${live} no ar · ${realtime ? "tempo real" : "reconectando"}`}
           </div>
