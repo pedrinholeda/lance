@@ -88,6 +88,26 @@ def test_unify_numera_as_falas_e_ignora_resposta_quebrada():
     assert raw is router.reply
 
 
+def test_unify_aceita_as_outras_formas_que_o_modelo_devolve():
+    """Em 30/11 o modelo devolveu "lines" como lista de textos: 6 clipes perderam a legenda."""
+    want = ["meu deus tem gato", "vou te pegar"]
+    for reply in (
+        {"lines": ["meu deus tem gato", "vou te pegar", ""]},  # um texto por fala, em ordem
+        {"lines": {"0": "meu deus tem gato", "1": "vou te pegar", "2": ""}},
+    ):
+        out, _ = cl.unify(FakeRouter(reply), MIXED, "pt")
+        assert [s["text"] for s in out["segments"]] == want, reply
+
+
+def test_unify_lixo_no_meio_nao_derruba_a_legenda():
+    reply = {"lines": [{"i": 1, "text": "vou te pegar"}, "solto", ["x"], 7, None]}
+    out, _ = cl.unify(FakeRouter(reply), MIXED, "pt")
+    assert [s["text"] for s in out["segments"]] == ["meu deus tem gato", "vou te pegar", "uh"]
+    # lista de textos com tamanho errado: nao da para saber qual e qual, fica como veio
+    out, _ = cl.unify(FakeRouter({"lines": ["vou te pegar"]}), MIXED, "pt")
+    assert [s["text"] for s in out["segments"]] == [s["text"] for s in MIXED["segments"]]
+
+
 CFG = {"asr": {"language": "pt"}, "render": {}, "pricing": {}}
 EN_ONLY = {"segments": [_seg("bro what is this", 0.0, 1.0)]}
 
