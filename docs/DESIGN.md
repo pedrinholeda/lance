@@ -56,8 +56,10 @@ Versão clean (novembro de 2026): mais espaço, menos borda e o claro mais limpo
 sistema; o rodapé da barra lateral tem **Sistema / Claro / Escuro**, guardado no navegador
 (`web/src/theme.ts`). O protótipo da versão clean está na página "Versão clean" do canvas.
 
-Menu da versão clean, 6 abas: **Início** (resumo do dia, o que sai no canal, primeiros passos só
-enquanto falta algum obrigatório, atalhos para Lives), **Lives** (Ao vivo, vídeos antigos,
+Menu da versão clean, 6 abas: **Início** (primeiro o que precisa de você: os clipes para revisar,
+com o tempo estimado e "Começar revisão"; depois o resumo numa linha: canal hoje, fila em dias
+(ponto laranja acima de 7), lives e gasto; primeiros passos só enquanto falta algum
+obrigatório; atalhos para Lives; os próximos no canal; os últimos clipes), **Lives** (Ao vivo, vídeos antigos,
 atividade), **Clipes** (Revisão + Clipes: abas por situação, seleção e ações em lote, clipe
 aberto), **Estilo do vídeo** (Montagem, em abas), **Canal** (Publicação: os próximos a sair com o
 horário de cada um, os outros aprovados recolhidos) e **Ajustes** (Configurações em essencial e
@@ -94,11 +96,12 @@ nunca é texto sobre fundo claro: no tema claro, texto de destaque usa `accent-t
 
 ### Tipografia
 
-Inter, tamanho base de 15px, números com largura fixa (`tnum`). Só sete tamanhos, como
+Inter, tamanho base de 15px, números com largura fixa (`tnum`). Só oito tamanhos, como
 classes do Tailwind definidas em `web/src/index.css` (nunca `text-[13px]`):
 
 | classe | tamanho | uso |
 |---|---|---|
+| `text-display` | 56px | só o número grande do Início (clipes para revisar) |
 | `text-title1` | 34px | título da tela, peso 700 |
 | `text-title2` | 28px | título do clipe aberto, número grande |
 | `text-title3` | 22px | título de seção |
