@@ -175,7 +175,7 @@ export function Clipes() {
         >
           {fav ? "★ Só favoritos" : "☆ Só favoritos"}
         </button>
-        <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+        <label className="flex items-center gap-2 text-body text-fg-muted">
           Live
           <select value={slug} onChange={(e) => setSlug(e.target.value)} className={field}>
             <option value="">todas</option>
@@ -184,7 +184,7 @@ export function Clipes() {
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+        <label className="flex items-center gap-2 text-body text-fg-muted">
           Ordem
           <select value={order} onChange={(e) => setOrder(e.target.value)} className={field}>
             <option value="novos">mais novos</option>
@@ -202,7 +202,7 @@ export function Clipes() {
 
       {restyle?.running && (
         <div className="space-y-2 rounded-xl bg-muted px-4 py-3">
-          <p role="status" className="text-[13px]">
+          <p role="status" className="text-body">
             Refazendo com o estilo: {restyle.done} de {restyle.total}
             {restyle.failed ? ` · ${restyle.failed} falharam` : ""}
           </p>
@@ -226,7 +226,7 @@ export function Clipes() {
       {note && (
         <p
           role={note.ok ? "status" : "alert"}
-          className={`rounded-xl px-4 py-2.5 text-[13px] ${note.ok ? "bg-muted" : "border border-danger text-danger"}`}
+          className={`rounded-xl px-4 py-2.5 text-body ${note.ok ? "bg-muted" : "border border-danger text-danger"}`}
         >
           {note.text}
           {note.url && (
@@ -266,7 +266,7 @@ export function Clipes() {
                   onClick={() => toggle(c.id)}
                   aria-pressed={on}
                   aria-label={`${on ? "Desmarcar" : "Marcar"} clipe #${c.id}`}
-                  className={`absolute left-2.5 top-2.5 flex size-7 items-center justify-center rounded-lg border-2 text-[14px] font-bold ${
+                  className={`absolute left-2.5 top-2.5 flex size-7 items-center justify-center rounded-lg border-2 text-body font-bold ${
                     on ? "border-accent bg-accent text-[#141414]" : "border-black/30 bg-white/85 text-transparent"
                   }`}
                 >
@@ -280,23 +280,23 @@ export function Clipes() {
                   aria-pressed={!!c.favorite}
                   aria-label={c.favorite ? `Tirar #${c.id} dos favoritos` : `Favoritar #${c.id}`}
                   title={c.favorite ? "Tirar dos favoritos" : "Favoritar"}
-                  className={`absolute right-2.5 top-10 flex size-8 items-center justify-center rounded-full text-[18px] leading-none ${
+                  className={`absolute right-2.5 top-10 flex size-8 items-center justify-center rounded-full text-headline leading-none ${
                     c.favorite ? "bg-accent text-[#141414]" : "bg-black/45 text-white"
                   }`}
                 >
                   {c.favorite ? "★" : "☆"}
                 </button>
                 <span
-                  className={`absolute right-2.5 top-2.5 rounded-full px-2 text-[12px] font-bold ${
+                  className={`absolute right-2.5 top-2.5 rounded-full px-2 text-footnote font-bold ${
                     c.score >= 7.5 ? "bg-accent text-[#141414]" : "bg-black/60 text-white"
                   }`}
                 >
                   {c.score.toFixed(1)}
                 </span>
-                <span className="line-clamp-2 block text-[13px] font-medium leading-snug">
+                <span className="line-clamp-2 block text-body font-medium leading-snug">
                   {c.title || c.hook || `clipe #${c.id}`}
                 </span>
-                <span className="block text-[12px] text-fg-subtle">
+                <span className="block text-footnote text-fg-subtle">
                   {c.slug} · {c.when}
                   {c.duration ? ` · ${Math.round(c.duration)}s` : ""}
                 </span>
@@ -356,7 +356,7 @@ export function Clipes() {
                 role="menu"
                 className="absolute bottom-12 left-0 w-72 space-y-0.5 rounded-xl border border-line bg-surface p-2 text-fg shadow-xl"
               >
-                <p className="px-2.5 py-1.5 text-[12px] text-fg-subtle">
+                <p className="px-2.5 py-1.5 text-footnote text-fg-subtle">
                   Refaz o visual sem gastar API; corte e gancho ficam.
                 </p>
                 <button

@@ -46,9 +46,9 @@ medidor da tela Lives. Arquivos em [`assets/brand/`](../assets/brand/):
 - `lance-favicon.svg`, com 3 barras só, para 32 e 16 px (o ícone da aba, `web/public/favicon.svg`);
 - PNG em 512, 192 e 32 px.
 
-A palavra "lance" e os títulos usam **Space Grotesk** 700 (OFL, empacotada no build pelo
-`@fontsource/space-grotesk`, sem buscar nada de fora); o resto do painel, Inter. As três
-propostas estão na página "Identidade visual" do canvas.
+O painel inteiro usa **Inter** (OFL, empacotada no build pelo `@fontsource-variable/inter`, sem
+buscar nada de fora), inclusive a palavra "lance". As três propostas de marca estão na página
+"Identidade visual" do canvas.
 
 ### Cores
 
@@ -66,38 +66,52 @@ Os endereços antigos (`#/revisao`, `#/custos`) e os nomes novos (`#/lives`, `#/
 `#/ajustes`, `#/estilo`) abrem a tela certa; `#/ao-vivo?add` e `#/ao-vivo?vod` já abrem o
 pedaço da tela.
 
-Cinza neutro (escala zinc, como no PrimeClip) e **uma cor de destaque só: o amarelo da
-legenda karaokê**. A cor que marca a palavra falada no clipe é a cor do produto.
+Visual novo (dezembro de 2026, issue #162): o jeito dos apps da Apple. Fundo preto ou cinza-claro,
+superfícies sem borda separadas por espaço, cinzas do macOS e **uma cor de destaque só: o
+amarelo da legenda karaokê**, na ação principal de cada tela. A cor que marca a palavra falada
+no clipe é a cor do produto. O mockup aprovado (Início e revisão de clipe) é o ponto de partida
+das telas.
 
 | token | escuro | claro | uso |
 |---|---|---|---|
-| `bg` | `#09090b` | `#fafafa` | fundo da página |
-| `sidebar` | `#0f0f11` | `#ffffff` | barra lateral |
-| `surface` | `#141416` | `#ffffff` | cartões |
-| `muted` | `#26262a` | `#f0f0f2` | trilhos, item ativo, segmentados |
-| `border` | `#232327` | `#ececef` | bordas |
-| `fg` | `#fafafa` | `#0b0b0d` | texto |
-| `fg-muted` | `#a1a1aa` | `#55555e` | texto secundário |
-| `fg-subtle` | `#8f8f99` | `#6b6b74` | rótulos pequenos (passa 4,5:1) |
-| `accent` | `#FFD400` | `#FFD400` | destaque, sempre com texto `#141414` por cima |
-| `accent-text` | `#FFD400` | `#7a5c00` | destaque usado como cor de texto |
-| `live` / ok | `#4ade80` | `#15803d` | no ar, sucesso |
-| `warn` | `#fb923c` | `#b45309` | atenção (token vencendo, erro com nova tentativa) |
-| `danger` | `#fca5a5` | `#b91c1c` | falha definitiva, voto negativo |
-| `info` | `#7dd3fc` | `#0369a1` | enviando, marca "novo" |
+| `bg` | `#000000` | `#f5f5f7` | fundo da página |
+| `sidebar` | `#0e0e10` | `#fbfbfd` | barra lateral |
+| `surface` | `#1c1c1e` | `#ffffff` | cartões e listas agrupadas |
+| `muted` | `#2c2c2e` | `#e9e9ee` | campos, item ativo, segmentados |
+| `border` | `#2c2c2e` | `#e5e5ea` | separador entre linhas de uma lista |
+| `fg` | `#f5f5f7` | `#1d1d1f` | texto |
+| `fg-muted` | `#a1a1a6` | `#6e6e73` | texto secundário |
+| `fg-subtle` | `#98989d` | `#6e6e73` | rótulos pequenos (passa 4,5:1) |
+| `accent` | `#FFD60A` | `#FFD60A` | destaque, sempre com texto `#141414` por cima |
+| `accent-text` | `#FFD60A` | `#8a6100` | destaque usado como cor de texto |
+| `live` / ok | `#30d158` | `#248a3d` | no ar, sucesso |
+| `warn` | `#ff9f0a` | `#c93400` | atenção (token vencendo, fila longa) |
+| `danger` | `#ff6961` | `#d70015` | falha definitiva, rejeitar |
+| `info` | `#64d2ff` | `#0071a4` | enviando, marca "novo" |
 
 Escuro é o padrão; o tema segue o sistema, com troca manual em Configurações. Amarelo
 nunca é texto sobre fundo claro: no tema claro, texto de destaque usa `accent-text`.
 
 ### Tipografia
 
-Inter, tamanho base de 13px, números com largura fixa (`tnum`). Títulos de tela em 22px
-peso 700; títulos de cartão em 13–14px peso 600; rótulos pequenos em 11–12px. Telas densas,
-como ferramenta, não como landing page.
+Inter, tamanho base de 15px, números com largura fixa (`tnum`). Só sete tamanhos, como
+classes do Tailwind definidas em `web/src/index.css` (nunca `text-[13px]`):
+
+| classe | tamanho | uso |
+|---|---|---|
+| `text-title1` | 34px | título da tela, peso 700 |
+| `text-title2` | 28px | título do clipe aberto, número grande |
+| `text-title3` | 22px | título de seção |
+| `text-headline` | 17px | título de cartão, peso 600 |
+| `text-body` | 15px | texto |
+| `text-footnote` | 13px | texto secundário, rótulos |
+| `text-caption` | 12px | selos e contadores |
 
 ### Forma
 
-Cartões com raio de 12px e borda de 1px, sem sombra. Botões e campos com raio de 8–10px.
+Cartões com raio de 20px, sem borda e sem sombra: o espaço separa os grupos. Listas
+agrupadas (como os Ajustes do iOS) para filas e opções, com separador fino entre as linhas.
+Botões em pílula, com pelo menos 44px na ação principal.
 Segmentados (`Todos / Aprovados / Reprovados`) para escolhas curtas e excludentes. Ícones
 em traço, 16px, nunca emoji.
 

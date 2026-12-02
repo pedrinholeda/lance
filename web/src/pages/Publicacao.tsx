@@ -20,9 +20,9 @@ function when(ts: number) {
 function Stat({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: string }) {
   return (
     <div className="rounded-xl border border-line bg-surface p-4">
-      <div className="text-[12px] text-fg-subtle">{label}</div>
-      <div className={`mt-1 text-[18px] font-bold ${tone ?? ""}`}>{value}</div>
-      {note && <div className="text-[12px] text-fg-muted">{note}</div>}
+      <div className="text-footnote text-fg-subtle">{label}</div>
+      <div className={`mt-1 text-headline font-bold ${tone ?? ""}`}>{value}</div>
+      {note && <div className="text-footnote text-fg-muted">{note}</div>}
     </div>
   );
 }
@@ -99,15 +99,15 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
               aria-label={a.connected ? "conectada" : "não conectada"}
             />
             <span className="font-semibold">{a.name}</span>
-            {a.name !== a.id && <span className="text-[12px] text-fg-subtle">{a.id}</span>}
-            <span className="text-[12px] text-fg-muted">
+            {a.name !== a.id && <span className="text-footnote text-fg-subtle">{a.id}</span>}
+            <span className="text-footnote text-fg-muted">
               {a.lives.length ? `publica ${a.lives.join(", ")}` : "nenhuma live"}
             </span>
-            {a.handle && <span className="text-[12px] text-fg-subtle">{a.handle}</span>}
+            {a.handle && <span className="text-footnote text-fg-subtle">{a.handle}</span>}
             <span className="ml-auto flex gap-2">
               <button
                 onClick={() => setEditing(editing === a.id ? null : a.id)}
-                className="rounded-lg px-2.5 py-1 text-[12px] text-fg-muted hover:bg-muted"
+                className="rounded-lg px-2.5 py-1 text-footnote text-fg-muted hover:bg-muted"
               >
                 {editing === a.id ? "fechar" : "identidade"}
               </button>
@@ -117,7 +117,7 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
                     if (window.confirm(`Desconectar ${a.name}? Os envios dessa conta param até conectar de novo.`))
                       call(`/api/accounts/${a.id}/disconnect`);
                   }}
-                  className="rounded-lg px-2.5 py-1 text-[12px] text-fg-subtle hover:bg-muted hover:text-danger"
+                  className="rounded-lg px-2.5 py-1 text-footnote text-fg-subtle hover:bg-muted hover:text-danger"
                 >
                   desconectar
                 </button>
@@ -125,14 +125,14 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
                 <button
                   onClick={() => call(`/api/accounts/${a.id}/connect`)}
                   disabled={a.connecting}
-                  className="rounded-lg bg-accent px-3 py-1 text-[12px] font-semibold text-[#141414] disabled:opacity-60"
+                  className="rounded-lg bg-accent px-3 py-1 text-footnote font-semibold text-[#141414] disabled:opacity-60"
                 >
                   {a.connecting ? "autorize no navegador…" : "Conectar"}
                 </button>
               )}
             </span>
             {a.connected && a.reads === false && (
-              <p className="w-full text-[12px] text-warn">
+              <p className="w-full text-footnote text-warn">
                 Esta conta foi conectada antes de o lance ler as views: ela publica, mas as views não aparecem.{" "}
                 <button
                   onClick={() => call(`/api/accounts/${a.id}/connect`)}
@@ -143,7 +143,7 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
                 </button>
               </p>
             )}
-            {a.error && <p className="w-full text-[12px] text-danger">{a.error}</p>}
+            {a.error && <p className="w-full text-footnote text-danger">{a.error}</p>}
             {editing === a.id && <Identity acc={a} onSaved={onChange} />}
           </li>
         ))}
@@ -155,14 +155,14 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
           onChange={(e) => setNewId(e.target.value.toLowerCase())}
           placeholder="nome-da-conta"
           aria-label="nome da nova conta"
-          className="w-40 rounded-lg border border-line bg-bg px-3 py-1.5 text-[12px]"
+          className="w-40 rounded-lg border border-line bg-bg px-3 py-1.5 text-footnote"
         />
         <input
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="como aparece (opcional)"
           aria-label="nome que aparece"
-          className="w-48 rounded-lg border border-line bg-bg px-3 py-1.5 text-[12px]"
+          className="w-48 rounded-lg border border-line bg-bg px-3 py-1.5 text-footnote"
         />
         <button
           onClick={() => {
@@ -171,7 +171,7 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
             setNewName("");
           }}
           disabled={!okId}
-          className="rounded-lg border border-line px-3 py-1.5 text-[12px] disabled:opacity-40"
+          className="rounded-lg border border-line px-3 py-1.5 text-footnote disabled:opacity-40"
         >
           + nova conta
         </button>
@@ -179,7 +179,7 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
 
       {streams.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[12px] text-fg-muted">Por qual conta cada live publica</p>
+          <p className="text-footnote text-fg-muted">Por qual conta cada live publica</p>
           <ul className="space-y-2">
             {streams.map((s) => (
               <li key={s.slug} className="flex items-center justify-between gap-2">
@@ -188,7 +188,7 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
                   value={s.account || "principal"}
                   onChange={(e) => call(`/api/streams/${encodeURIComponent(s.slug)}/account`, { account: e.target.value })}
                   aria-label={`conta da live ${s.slug}`}
-                  className="rounded-lg border border-line bg-bg px-2 py-1 text-[12px]"
+                  className="rounded-lg border border-line bg-bg px-2 py-1 text-footnote"
                 >
                   {d.accounts.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -201,8 +201,8 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
           </ul>
         </div>
       )}
-      {err && <p className="text-[12px] text-danger">{err}</p>}
-      <p className="text-[12px] text-fg-subtle">
+      {err && <p className="text-footnote text-danger">{err}</p>}
+      <p className="text-footnote text-fg-subtle">
         Conectar abre a autorização do Google no navegador deste computador: escolha o canal certo lá. Precisa do
         client_secret.json do Google Cloud na pasta do lance (docs/YOUTUBE.md). O token fica só neste computador.
       </p>
@@ -227,7 +227,7 @@ export function Publicacao() {
     await qc.invalidateQueries({ queryKey: ["state"] });
   }
 
-  const btn = "rounded-lg px-3 py-1.5 text-[12px] font-semibold disabled:opacity-50";
+  const btn = "rounded-lg px-3 py-1.5 text-footnote font-semibold disabled:opacity-50";
   const [showRest, setShowRest] = useState(false);
   // com publicar sozinho: os proximos na ordem da fila; o resto fica recolhido
   const order = d?.auto.on ? d.auto.next_ids : [];
@@ -250,14 +250,14 @@ export function Publicacao() {
           return (
             <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
               {pos >= 0 && (
-                <span className="w-24 shrink-0 text-[12px] font-semibold tabular-nums text-accent-text">
+                <span className="w-24 shrink-0 text-footnote font-semibold tabular-nums text-accent-text">
                   {at ? when(at) : `${pos + 1}º`}
                 </span>
               )}
               {c.score != null && <Score value={c.score} />}
               <span className="min-w-0 flex-1 truncate font-medium">{c.title}</span>
               {c.needs_title && (
-                <span className="rounded-md bg-warn/15 px-1.5 py-0.5 text-[11px] text-warn">sem título</span>
+                <span className="rounded-md bg-warn/15 px-1.5 py-0.5 text-caption text-warn">sem título</span>
               )}
               <span className="text-fg-subtle">{c.slug}</span>
               <button
@@ -309,7 +309,7 @@ export function Publicacao() {
             </div>
           )}
           {d.system.autostart && (
-            <p className="text-[12px] text-fg-subtle">
+            <p className="text-footnote text-fg-subtle">
               O lance abre junto com o Windows.{" "}
               <button
                 className="underline"
@@ -332,7 +332,7 @@ export function Publicacao() {
                   Em "Contas do YouTube", logo abaixo, clique em Conectar e escolha o canal no navegador que abrir.
                 </li>
               </ol>
-              <p className="mt-3 text-[12px] text-fg-subtle">
+              <p className="mt-3 text-footnote text-fg-subtle">
                 A autorização é feita uma vez por conta. O token fica só neste computador, em work/.
               </p>
             </Card>
@@ -348,12 +348,12 @@ export function Publicacao() {
               <ul className="divide-y divide-line">
                 {d.queue.map((j) => (
                   <li key={j.job} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-                    <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${BADGE[j.state]}`}>
+                    <span className={`rounded-md px-1.5 py-0.5 text-caption font-semibold ${BADGE[j.state]}`}>
                       {STATE[j.state]}
                     </span>
                     <span className="min-w-0 flex-1 truncate font-medium">{j.title}</span>
                     <span className="text-fg-subtle">{j.slug}</span>
-                    <span className="w-full text-[12px] text-fg-muted sm:w-auto">{jobLine(j)}</span>
+                    <span className="w-full text-footnote text-fg-muted sm:w-auto">{jobLine(j)}</span>
                     {j.state === "queued" && (
                       <button
                         className={`${btn} text-fg-muted hover:bg-muted`}
@@ -372,7 +372,7 @@ export function Publicacao() {
                         {busy === `r${j.job}` ? "Voltando…" : "Tentar de novo"}
                       </button>
                     )}
-                    {j.error && <p className="w-full text-[12px] text-danger">{j.error}</p>}
+                    {j.error && <p className="w-full text-footnote text-danger">{j.error}</p>}
                   </li>
                 ))}
               </ul>
@@ -414,7 +414,7 @@ export function Publicacao() {
               readyList(upNext)
             )}
             {!d.auto.on && d.ready.length > 0 && (
-              <p className="mt-3 text-[12px] text-fg-subtle">
+              <p className="mt-3 text-footnote text-fg-subtle">
                 Ligue <strong>Publicar sozinho</strong> em{" "}
                 <a href="#/configuracoes" className="underline">
                   Ajustes
@@ -428,7 +428,7 @@ export function Publicacao() {
             <Card
               title={`Outros aprovados (${rest.length})`}
               right={
-                <button className="text-[13px] font-semibold text-accent-text" onClick={() => setShowRest(!showRest)}>
+                <button className="text-body font-semibold text-accent-text" onClick={() => setShowRest(!showRest)}>
                   {showRest ? "Esconder" : "Mostrar"}
                 </button>
               }
@@ -454,17 +454,17 @@ export function Publicacao() {
                     <span className="min-w-0 flex-1 truncate">{c.title}</span>
                     <span className="text-fg-subtle">{c.slug}</span>
                     {c.views != null && (
-                      <span className="text-[12px] tabular-nums text-fg-muted">
+                      <span className="text-footnote tabular-nums text-fg-muted">
                         {c.views.toLocaleString("pt-BR")} views
                       </span>
                     )}
-                    <time className="text-[12px] text-fg-muted">
+                    <time className="text-footnote text-fg-muted">
                       {c.scheduled_for && c.scheduled_for * 1000 > Date.now()
                         ? `agendado ${when(c.scheduled_for)}`
                         : when(c.at)}
                     </time>
                     {c.url && /^https:\/\//.test(c.url) && (
-                      <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-[12px] underline">
+                      <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-footnote underline">
                         abrir
                       </a>
                     )}
@@ -476,7 +476,7 @@ export function Publicacao() {
 
           {d.account.ready && accounts}
 
-          <p className="text-[12px] text-fg-subtle">
+          <p className="text-footnote text-fg-subtle">
             As views são lidas a cada 6h e, depois de 48h, ensinam a nota mínima (o terço com mais views conta como
             👍). Publicar sozinho, horários e privacidade ficam em{" "}
             <a href="#/configuracoes" className="underline">

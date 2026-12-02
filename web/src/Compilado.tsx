@@ -85,7 +85,7 @@ export function Compilado({ slugs }: { slugs: string[] }) {
           {busy ? "Montando… (uns segundos)" : "Montar compilado"}
         </button>
       </div>
-      {err && <p className="text-[12px] text-danger">{err}</p>}
+      {err && <p className="text-footnote text-danger">{err}</p>}
       {res && (
         <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
           <video src={`${res.url}?t=${res.clips.join("-")}`} controls className="aspect-[9/16] w-full rounded-lg bg-black" />
@@ -93,12 +93,12 @@ export function Compilado({ slugs }: { slugs: string[] }) {
             <p className="text-fg-muted">
               {res.clips.length} clipes, {Math.round(res.duration)}s. Capítulos para a descrição:
             </p>
-            <pre className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-[12px]">{res.chapters.join("\n")}</pre>
-            <p className="text-[12px] text-fg-subtle">Salvo em {res.path}</p>
+            <pre className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-footnote">{res.chapters.join("\n")}</pre>
+            <p className="text-footnote text-fg-subtle">Salvo em {res.path}</p>
           </div>
         </div>
       )}
-      <p className="text-[12px] text-fg-subtle">
+      <p className="text-footnote text-fg-subtle">
         Escolhe pela nota (aprovado na Revisão vem antes, rejeitado nunca entra), até 3 minutos, na ordem em que
         aconteceu. O tema vem do juiz em cada clipe novo (clipes antigos não têm). Não gasta API.
       </p>

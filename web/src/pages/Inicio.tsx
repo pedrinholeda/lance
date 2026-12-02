@@ -30,7 +30,7 @@ function Steps() {
   const show = open || missing > 0;
   if (!show)
     return (
-      <p className="text-[13px] text-fg-subtle">
+      <p className="text-body text-fg-subtle">
         Tudo pronto para cortar.{" "}
         <button onClick={() => setOpen(true)} className="underline">
           ver o checklist
@@ -41,10 +41,10 @@ function Steps() {
     <section className="space-y-3 rounded-2xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[16px] font-semibold">
+          <h2 className="text-headline font-semibold">
             {s.ready ? "Tudo pronto para cortar" : `Falta${missing === 1 ? "" : "m"} ${missing} passo${missing === 1 ? "" : "s"}`}
           </h2>
-          <p className="text-[13px] text-fg-muted">
+          <p className="text-body text-fg-muted">
             {s.done} de {s.total} prontos · os opcionais podem ficar para depois
           </p>
         </div>
@@ -66,7 +66,7 @@ function Steps() {
             <li key={step.id} className="flex gap-3 py-2">
               <span
                 aria-label={step.done ? "pronto" : "falta"}
-                className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-caption font-bold ${
                   step.done ? "bg-live text-bg" : "border border-fg-subtle text-fg-subtle"
                 }`}
               >
@@ -75,10 +75,10 @@ function Steps() {
               <div className="min-w-0">
                 <div className={step.done ? "text-fg-muted" : "font-medium"}>
                   {step.label}
-                  {step.optional && <span className="ml-2 text-[12px] text-fg-subtle">opcional</span>}
+                  {step.optional && <span className="ml-2 text-footnote text-fg-subtle">opcional</span>}
                 </div>
                 {!step.done && (
-                  <p className="text-[12px] text-fg-subtle">
+                  <p className="text-footnote text-fg-subtle">
                     {step.how}
                     {LINKS[step.id] && (
                       <a href={LINKS[step.id]} className="ml-1 underline">
@@ -93,7 +93,7 @@ function Steps() {
         </ul>
       )}
       {show && (
-        <p className="text-[12px] text-fg-subtle">
+        <p className="text-footnote text-fg-subtle">
           Chaves de API ficam no arquivo .env, que o painel nunca lê de volta. Depois de mudar o .env, feche e abra o
           lance.
         </p>
@@ -112,14 +112,14 @@ function Canal() {
   const at = d.auto.next_at[0];
   return (
     <a href="#/publicacao" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-5 hover:bg-muted">
-      <span className="text-[13px] text-fg-muted">No canal hoje</span>
-      <span className="text-[32px] font-bold tracking-tight">
+      <span className="text-body text-fg-muted">No canal hoje</span>
+      <span className="text-title2 font-bold tracking-tight">
         {d.quota.used_today}{" "}
-        <span className="text-[16px] font-medium text-fg-subtle">
+        <span className="text-headline font-medium text-fg-subtle">
           de {d.auto.on ? d.auto.daily_max : `~${d.quota.limit}`} enviado{d.quota.used_today === 1 ? "" : "s"}
         </span>
       </span>
-      <span className="line-clamp-2 text-[12px] text-fg-subtle">
+      <span className="line-clamp-2 text-footnote text-fg-subtle">
         {!d.account.ready
           ? "YouTube não conectado"
           : !d.auto.on
@@ -151,35 +151,35 @@ export function Inicio() {
     <Page title={greeting()} sub={sub}>
       <section aria-label="Resumo do dia" className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         <a href="#/clipes" className="flex flex-col gap-2.5 rounded-2xl bg-accent p-5 text-[#141414] hover:opacity-90">
-          <span className="text-[13px] font-medium">Para revisar</span>
-          <span className="text-[32px] font-bold tracking-tight">
-            {pending} <span className="text-[16px] font-medium">clipe{pending === 1 ? "" : "s"}</span>
+          <span className="text-body font-medium">Para revisar</span>
+          <span className="text-title2 font-bold tracking-tight">
+            {pending} <span className="text-headline font-medium">clipe{pending === 1 ? "" : "s"}</span>
           </span>
           <span className="font-semibold">{pending ? "Revisar agora →" : "Nada esperando"}</span>
         </a>
         <Canal />
         <a href="#/ao-vivo" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-5 hover:bg-muted">
-          <span className="text-[13px] text-fg-muted">No ar agora</span>
-          <span className="text-[32px] font-bold tracking-tight">
+          <span className="text-body text-fg-muted">No ar agora</span>
+          <span className="text-title2 font-bold tracking-tight">
             {onAir.length}{" "}
-            <span className="text-[16px] font-medium text-fg-subtle">
+            <span className="text-headline font-medium text-fg-subtle">
               de {lives.length} live{lives.length === 1 ? "" : "s"}
             </span>
           </span>
           <span className="flex flex-wrap gap-2">
             {onAir.map((s) => (
-              <span key={s.slug} className="rounded-full bg-live/10 px-2.5 py-0.5 text-[12px] font-semibold text-live">
+              <span key={s.slug} className="rounded-full bg-live/10 px-2.5 py-0.5 text-footnote font-semibold text-live">
                 {s.slug}
               </span>
             ))}
           </span>
         </a>
         <a href="#/custos" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-5 hover:bg-muted">
-          <span className="text-[13px] text-fg-muted">Gasto hoje</span>
-          <span className="text-[32px] font-bold tracking-tight">
+          <span className="text-body text-fg-muted">Gasto hoje</span>
+          <span className="text-title2 font-bold tracking-tight">
             {brl.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
           </span>
-          <span className="text-[12px] text-fg-subtle">US$ {usd.toFixed(2)} · ver os gastos</span>
+          <span className="text-footnote text-fg-subtle">US$ {usd.toFixed(2)} · ver os gastos</span>
         </a>
       </section>
 
@@ -196,8 +196,8 @@ export function Inicio() {
       {recent.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-[16px] font-semibold">Últimos clipes</h2>
-            <a href="#/clipes" className="text-[13px] font-semibold text-accent-text">
+            <h2 className="text-headline font-semibold">Últimos clipes</h2>
+            <a href="#/clipes" className="text-body font-semibold text-accent-text">
               Ver todos
             </a>
           </div>
@@ -206,14 +206,14 @@ export function Inicio() {
               <a key={c.id} href="#/clipes" className="space-y-1.5">
                 <div className="relative aspect-[9/16] overflow-hidden rounded-xl bg-muted">
                   {c.has_thumb && <img src={c.thumb_url} alt="" loading="lazy" className="h-full w-full object-cover" />}
-                  <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 text-[12px] font-bold text-white">
+                  <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 text-footnote font-bold text-white">
                     {c.score.toFixed(1)}
                   </span>
                 </div>
-                <span className="line-clamp-2 block text-[13px] font-medium leading-snug">
+                <span className="line-clamp-2 block text-body font-medium leading-snug">
                   {c.title || c.hook || `clipe #${c.id}`}
                 </span>
-                <span className="block text-[12px] text-fg-subtle">
+                <span className="block text-footnote text-fg-subtle">
                   {c.slug} · {c.when}
                 </span>
               </a>

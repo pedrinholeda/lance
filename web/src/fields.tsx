@@ -103,7 +103,7 @@ export function Control({ f, value, onChange }: { f: Field; value: unknown; onCh
             aria-label={f.l}
             onChange={(e) => onChange(e.target.value === "" ? f.min : Number(e.target.value))}
           />
-          <span className="w-8 shrink-0 text-[12px] text-fg-subtle">{f.unit}</span>
+          <span className="w-8 shrink-0 text-footnote text-fg-subtle">{f.unit}</span>
         </div>
       );
     case "color":

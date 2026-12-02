@@ -14,7 +14,7 @@ const LABEL: Record<string, string> = {
 function Row({ job, onAct }: { job: VodJob; onAct: (id: string, action: "retry" | "remove") => void }) {
   const pct = Math.round((job.progress || 0) * 100);
   const running = job.status === "baixando" || job.status === "analisando" || job.status === "na fila";
-  const small = "rounded-lg border border-line px-2.5 py-1 text-[12px] hover:bg-muted";
+  const small = "rounded-lg border border-line px-2.5 py-1 text-footnote hover:bg-muted";
   return (
     <li className="space-y-1 py-2.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -41,7 +41,7 @@ function Row({ job, onAct }: { job: VodJob; onAct: (id: string, action: "retry" 
           <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
         </div>
       )}
-      <p className="text-[12px] text-fg-subtle">
+      <p className="text-footnote text-fg-subtle">
         {job.channel && `${job.channel} · `}
         {job.duration ? `${Math.round(job.duration / 60)} min · ` : ""}
         {job.result || `${job.clips} clipe${job.clips === 1 ? "" : "s"}`}
@@ -109,12 +109,12 @@ export function ImportVod() {
         </button>
       </div>
       {err && <p className="text-danger">{err}</p>}
-      <p className="text-[12px] text-fg-subtle">
+      <p className="text-footnote text-fg-subtle">
         O lance baixa o vídeo e procura os momentos bem mais rápido que o tempo real. Os clipes caem na Revisão,
         com o mesmo juiz, legenda e marca das lives. Cada candidato custa como na live.
       </p>
       {failedCount > 1 && (
-        <button onClick={removeFailed} className="text-[12px] text-fg-muted underline">
+        <button onClick={removeFailed} className="text-footnote text-fg-muted underline">
           Remover as {failedCount} que falharam
         </button>
       )}

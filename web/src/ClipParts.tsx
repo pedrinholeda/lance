@@ -9,7 +9,7 @@ const PARTS: (keyof Parts)[] = ["gancho", "momento", "visual", "energia", "ritmo
 
 export function Kbd({ children }: { children: string }) {
   return (
-    <kbd className="rounded border border-line bg-muted px-1.5 py-0.5 font-mono text-[11px] text-fg-muted">
+    <kbd className="rounded border border-line bg-muted px-1.5 py-0.5 font-mono text-caption text-fg-muted">
       {children}
     </kbd>
   );
@@ -25,8 +25,8 @@ export function Parts({ parts }: { parts: Parts }) {
         const tone = v >= 7 ? "text-live" : v < 5 ? "text-danger" : "text-fg";
         return (
           <div key={k} className="rounded-lg bg-muted px-2 py-1.5 text-center">
-            <div className={`text-[15px] font-bold ${tone}`}>{v}</div>
-            <div className="text-[10px] text-fg-subtle">{k}</div>
+            <div className={`text-body font-bold ${tone}`}>{v}</div>
+            <div className="text-caption text-fg-subtle">{k}</div>
           </div>
         );
       })}
@@ -58,7 +58,7 @@ function Choice({
 }) {
   return (
     <div>
-      <span className="text-[12px] text-fg-muted">{label}</span>
+      <span className="text-footnote text-fg-muted">{label}</span>
       <div
         className="mt-1 grid gap-1 rounded-lg bg-muted p-1"
         style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
@@ -68,7 +68,7 @@ function Choice({
             key={v}
             onClick={() => onChange(v)}
             aria-pressed={value === v}
-            className={`rounded-md py-1.5 text-[12px] ${value === v ? "bg-surface font-semibold" : "text-fg-muted"}`}
+            className={`rounded-md py-1.5 text-footnote ${value === v ? "bg-surface font-semibold" : "text-fg-muted"}`}
           >
             {l}
           </button>
@@ -132,11 +132,11 @@ function CameraPicker({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
         <button
           onClick={open}
           disabled={busy !== null}
-          className="rounded-lg border border-line px-3 py-1.5 text-[12px] disabled:opacity-50"
+          className="rounded-lg border border-line px-3 py-1.5 text-footnote disabled:opacity-50"
         >
           {busy === "abrindo" ? "procurando rostos…" : "Câmera errada? Escolher o rosto"}
         </button>
-        <span className="text-[12px] text-fg-subtle">{msg}</span>
+        <span className="text-footnote text-fg-subtle">{msg}</span>
       </div>
     );
   }
@@ -145,7 +145,7 @@ function CameraPicker({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
   return (
     <div className="space-y-2">
       {redoing}
-      <p className="text-[12px] text-fg-muted">Toque no rosto do streamer.</p>
+      <p className="text-footnote text-fg-muted">Toque no rosto do streamer.</p>
       <div className="relative overflow-hidden rounded-lg">
         <img src={src} alt="frame do clipe" className="block w-full" />
         {data.faces.map((f) => (
@@ -162,7 +162,7 @@ function CameraPicker({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
               height: `${f.h * 100}%`,
             }}
           >
-            <span className="absolute -top-5 left-0 rounded bg-black/70 px-1 text-[10px] text-white">
+            <span className="absolute -top-5 left-0 rounded bg-black/70 px-1 text-caption text-white">
               {f.i + 1}
               {f.match != null && f.match >= 0.4 ? " · streamer" : ""}
             </span>
@@ -192,7 +192,7 @@ function CameraPicker({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
               }}
               aria-label={`escolher o rosto ${f.i + 1}`}
             >
-              <span className="absolute bottom-0 left-0 rounded-tr bg-black/70 px-1 text-[10px] text-white">
+              <span className="absolute bottom-0 left-0 rounded-tr bg-black/70 px-1 text-caption text-white">
                 {f.i + 1}
               </span>
             </button>
@@ -200,10 +200,10 @@ function CameraPicker({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
         })}
       </div>
       <div className="flex items-center gap-3">
-        <button onClick={() => setData(null)} className="text-[12px] text-fg-muted underline">
+        <button onClick={() => setData(null)} className="text-footnote text-fg-muted underline">
           cancelar
         </button>
-        <span className="text-[12px] text-fg-subtle">
+        <span className="text-footnote text-fg-subtle">
           {msg || (data.refs ? `${data.refs} foto(s) de referência deste canal` : "amarelo = câmera atual")}
         </span>
       </div>
@@ -252,13 +252,13 @@ export function PostEditor({ clip, onSaved }: { clip: Clip; onSaved: () => void 
   return (
     <div className="space-y-3">
       <label className="block">
-        <span className="flex justify-between text-[12px] text-fg-muted">
+        <span className="flex justify-between text-footnote text-fg-muted">
           Título <span className="text-fg-subtle">{title.length}/100</span>
         </span>
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} className={field} />
       </label>
       <label className="block">
-        <span className="text-[12px] text-fg-muted">Legenda</span>
+        <span className="text-footnote text-fg-muted">Legenda</span>
         <textarea
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
@@ -268,7 +268,7 @@ export function PostEditor({ clip, onSaved }: { clip: Clip; onSaved: () => void 
         />
       </label>
       <label className="block">
-        <span className="text-[12px] text-fg-muted">Hashtags</span>
+        <span className="text-footnote text-fg-muted">Hashtags</span>
         <input
           value={tags}
           onChange={(e) => setTags(e.target.value)}
@@ -277,7 +277,7 @@ export function PostEditor({ clip, onSaved }: { clip: Clip; onSaved: () => void 
         />
       </label>
       {/^\s*Corte \d{6}/.test(title) && (
-        <p className="text-[12px] text-warn">
+        <p className="text-footnote text-warn">
           Título provisório: a fila automática não publica este clipe até ele ganhar um título.
         </p>
       )}
@@ -294,7 +294,7 @@ export function PostEditor({ clip, onSaved }: { clip: Clip; onSaved: () => void 
             salvar texto
           </button>
         )}
-        <span className="text-[12px] text-fg-subtle">{msg}</span>
+        <span className="text-footnote text-fg-subtle">{msg}</span>
       </div>
     </div>
   );
@@ -378,13 +378,13 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
   }
 
   if (!clip.editable) {
-    return <p className="text-[12px] text-fg-subtle">Clipe de antes da edição: não dá para refazer.</p>;
+    return <p className="text-footnote text-fg-subtle">Clipe de antes da edição: não dá para refazer.</p>;
   }
   const extended = cut ? cut.start_delta + dStart < 0 || cut.end_delta + dEnd > 0 : false;
   return (
     <div className="space-y-3">
       <label className="block">
-        <span className="flex justify-between text-[12px] text-fg-muted">
+        <span className="flex justify-between text-footnote text-fg-muted">
           Gancho na tela
           <span className="text-fg-subtle">complemento opcional entre parênteses no fim · {hook.length}/56</span>
         </span>
@@ -396,7 +396,7 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
         />
       </label>
       <label className="block">
-        <span className="text-[12px] text-fg-muted">Chamada</span>
+        <span className="text-footnote text-fg-muted">Chamada</span>
         <input
           value={cta}
           onChange={(e) => setCta(e.target.value)}
@@ -408,13 +408,13 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
 
       {clip.has_face && (
         <div>
-          <span className="text-[12px] text-fg-muted">Layout</span>
+          <span className="text-footnote text-fg-muted">Layout</span>
           <div className="mt-1 grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
             {LAYOUTS.map(([v, l]) => (
               <button
                 key={v}
                 onClick={() => setLayout(v)}
-                className={`rounded-md py-1.5 text-[12px] ${layout === v ? "bg-surface font-semibold" : "text-fg-muted"}`}
+                className={`rounded-md py-1.5 text-footnote ${layout === v ? "bg-surface font-semibold" : "text-fg-muted"}`}
               >
                 {l}
               </button>
@@ -426,7 +426,7 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
       <CameraPicker clip={clip} onSaved={onSaved} />
 
       <div className="space-y-2 rounded-xl border border-line p-3">
-        <span className="text-[13px] font-semibold">Estilo deste clipe</span>
+        <span className="text-body font-semibold">Estilo deste clipe</span>
         <Choice
           label="Gancho"
           options={HOOK_STYLES}
@@ -440,7 +440,7 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
           onChange={(v) => setStyle({ ...style, karaoke_style: v })}
         />
         <label className="block">
-          <span className="text-[12px] text-fg-muted">Fonte da legenda</span>
+          <span className="text-footnote text-fg-muted">Fonte da legenda</span>
           <select
             value={style.font}
             onChange={(e) => setStyle({ ...style, font: e.target.value })}
@@ -453,12 +453,12 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
             ))}
           </select>
         </label>
-        <p className="text-[12px] text-fg-subtle">Vale só para este clipe. O padrão dos novos fica em Estilo do vídeo.</p>
+        <p className="text-footnote text-fg-subtle">Vale só para este clipe. O padrão dos novos fica em Estilo do vídeo.</p>
       </div>
 
       {!!clip.captions?.length && (
         <div>
-          <span className="flex justify-between text-[12px] text-fg-muted">
+          <span className="flex justify-between text-footnote text-fg-muted">
             Legenda
             <span className="text-fg-subtle">mude o texto de uma linha; apagar tudo tira a linha</span>
           </span>
@@ -468,7 +468,7 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
               const gone = c.i in lines && !lines[c.i].trim();
               return (
                 <li key={c.i} className="flex items-center gap-2">
-                  <span className="w-10 shrink-0 text-right text-[12px] tabular-nums text-fg-subtle">
+                  <span className="w-10 shrink-0 text-right text-footnote tabular-nums text-fg-subtle">
                     {Math.floor(c.start / 60)}:{String(Math.floor(c.start % 60)).padStart(2, "0")}
                   </span>
                   <input
@@ -500,7 +500,7 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
 
       {cut && (
         <div>
-          <span className="flex justify-between text-[12px] text-fg-muted">
+          <span className="flex justify-between text-footnote text-fg-muted">
             Corte
             <span className="text-fg-subtle">
               início {fmt(cut.start_delta + dStart)} · fim {fmt(cut.end_delta + dEnd)} ·{" "}
@@ -516,17 +516,17 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
                 ["fim +0,5s", () => moveEnd(0.5)],
               ] as [string, () => void][]
             ).map(([l, fn]) => (
-              <button key={l} onClick={fn} className="rounded-lg border border-line py-1.5 text-[12px]">
+              <button key={l} onClick={fn} className="rounded-lg border border-line py-1.5 text-footnote">
                 {l}
               </button>
             ))}
           </div>
-          <p className="mt-1 text-[11px] text-fg-subtle">
+          <p className="mt-1 text-caption text-fg-subtle">
             Dá para estender mais {secs(-cut.min_start_delta + cut.start_delta + dStart)} antes e{" "}
             {secs(cut.max_end_delta - cut.end_delta - dEnd)} depois.
           </p>
           {extended && (
-            <p className="mt-1 text-[11px] text-warn">O trecho estendido não tem legenda (não foi transcrito).</p>
+            <p className="mt-1 text-caption text-warn">O trecho estendido não tem legenda (não foi transcrito).</p>
           )}
         </div>
       )}
@@ -542,7 +542,7 @@ export function Editor({ clip, onSaved }: { clip: Clip; onSaved: () => void }) {
               salvar e refazer
             </button>
           )}
-          <span className="text-[12px] text-fg-subtle">{msg}</span>
+          <span className="text-footnote text-fg-subtle">{msg}</span>
         </div>
       )}
       <TaskBar taskKey={`clip:${clip.id}`} active={busy} label="refazendo o vídeo (sem custo de API)" />

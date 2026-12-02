@@ -36,7 +36,7 @@ function PurgeNow() {
       >
         Limpar agora
       </button>
-      <span className="text-[12px] text-fg-subtle">{out || "usa os prazos acima"}</span>
+      <span className="text-footnote text-fg-subtle">{out || "usa os prazos acima"}</span>
     </div>
   );
 }
@@ -337,7 +337,7 @@ export function Configuracoes() {
                   e.preventDefault();
                   document.getElementById(`cfg-${s.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
                 }}
-                className="rounded-lg bg-muted px-3 py-1.5 text-[12px] text-fg-muted hover:text-fg"
+                className="rounded-lg bg-muted px-3 py-1.5 text-footnote text-fg-muted hover:text-fg"
               >
                 {s.title}
               </a>
@@ -362,13 +362,13 @@ export function Configuracoes() {
                       </label>
                     ))}
                   </div>
-                  {s.hint && <p className="mt-4 text-[12px] text-fg-subtle">{s.hint}</p>}
+                  {s.hint && <p className="mt-4 text-footnote text-fg-subtle">{s.hint}</p>}
                   {s.id === "limpeza" && advanced && <PurgeNow />}
                 </Card>
               </div>
             ))}
           </div>
-          <p className="text-[12px] text-fg-subtle">
+          <p className="text-footnote text-fg-subtle">
             As chaves de API ficam no arquivo <code>.env</code> e não passam pelo painel. Endereços de LLM e as pastas
             de trabalho só mudam editando o <code>config.json</code>.
           </p>

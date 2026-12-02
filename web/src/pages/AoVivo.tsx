@@ -62,7 +62,7 @@ function CutNow({ slug, live }: { slug: string; live: boolean }) {
   return (
     <span className="flex items-center gap-2">
       {note && (
-        <span className={`text-[12px] ${st?.state === "failed" || err ? "text-danger" : "text-fg-subtle"}`}>
+        <span className={`text-footnote ${st?.state === "failed" || err ? "text-danger" : "text-fg-subtle"}`}>
           {note}
           {st?.state === "done" && (
             <a href="#/clipes" className="ml-1 underline">
@@ -75,7 +75,7 @@ function CutNow({ slug, live }: { slug: string; live: boolean }) {
         onClick={cut}
         disabled={!live || !!working}
         title={live ? "corta o que acabou de acontecer" : "a live está fora do ar"}
-        className="rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold hover:bg-muted disabled:opacity-40"
+        className="rounded-lg border border-line px-2.5 py-1 text-footnote font-semibold hover:bg-muted disabled:opacity-40"
       >
         Cortar agora
       </button>
@@ -99,7 +99,7 @@ function RemoveLive({ slug }: { slug: string }) {
       onClick={remove}
       disabled={busy}
       aria-label={`remover ${slug}`}
-      className="rounded-lg px-2 py-1 text-[12px] text-fg-subtle hover:bg-muted hover:text-danger disabled:opacity-40"
+      className="rounded-lg px-2 py-1 text-footnote text-fg-subtle hover:bg-muted hover:text-danger disabled:opacity-40"
     >
       remover
     </button>
@@ -172,29 +172,29 @@ export function AoVivo() {
               <div className="flex flex-wrap items-center gap-3">
                 <span
                   aria-hidden="true"
-                  className="flex size-10 items-center justify-center rounded-full text-[13px] font-bold text-white"
+                  className="flex size-10 items-center justify-center rounded-full text-body font-bold text-white"
                   style={{ background: avatarColor(s.slug) }}
                 >
                   {s.slug.slice(0, 2).toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <strong className="text-[16px]">{s.slug}</strong>
+                    <strong className="text-headline">{s.slug}</strong>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+                      className={`rounded-full px-2.5 py-0.5 text-footnote font-semibold ${
                         s.live ? "bg-live/10 text-live" : "bg-muted text-fg-muted"
                       }`}
                     >
                       {s.live ? "no ar" : "fora do ar"}
                     </span>
                   </div>
-                  <span className="text-[13px] text-fg-subtle">
+                  <span className="text-body text-fg-subtle">
                     {s.platform} · {langs(s)}
                     {s.clip_length ? ` · clipe ${s.clip_length}` : ""}
                     {s.template && s.template !== "default" ? ` · estilo ${s.template}` : ""}
                   </span>
                 </div>
-                <span className="text-[13px] text-fg-muted">{s.clips} clipes</span>
+                <span className="text-body text-fg-muted">{s.clips} clipes</span>
                 <CutNow slug={s.slug} live={s.live} />
                 <button
                   onClick={() => setEditing(editing === s.slug ? null : s.slug)}
@@ -221,7 +221,7 @@ export function AoVivo() {
 
       <section className="space-y-4 rounded-2xl border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="flex-1 text-[16px] font-semibold">Atividade</h2>
+          <h2 className="flex-1 text-headline font-semibold">Atividade</h2>
           <div role="tablist" aria-label="O que mostrar" className="flex gap-1 rounded-xl bg-muted p-1">
             {ACTIVITY.map(([id, label]) => (
               <button
@@ -271,7 +271,7 @@ export function AoVivo() {
           (!logs.length ? (
             <Empty>Nada no log ainda.</Empty>
           ) : (
-            <ul className="max-h-80 space-y-0.5 overflow-y-auto rounded-xl bg-bg p-3 font-mono text-[12px]">
+            <ul className="max-h-80 space-y-0.5 overflow-y-auto rounded-xl bg-bg p-3 font-mono text-footnote">
               {logs.map((l, i) => (
                 <li
                   key={i}

@@ -315,7 +315,7 @@ export function Montagem() {
                   setTpl(n);
                   setMsg(null);
                 }}
-                className={`rounded-lg px-3 py-1.5 text-[12px] ${n === tpl ? "bg-surface font-semibold ring-1 ring-line" : "bg-muted text-fg-muted"}`}
+                className={`rounded-lg px-3 py-1.5 text-footnote ${n === tpl ? "bg-surface font-semibold ring-1 ring-line" : "bg-muted text-fg-muted"}`}
               >
                 {n}
               </button>
@@ -326,7 +326,7 @@ export function Montagem() {
                 onChange={(e) => setNewName(e.target.value.toLowerCase())}
                 placeholder="novo-template"
                 aria-label="nome do novo template"
-                className="w-36 rounded-lg border border-line bg-bg px-2 py-1.5 text-[12px]"
+                className="w-36 rounded-lg border border-line bg-bg px-2 py-1.5 text-footnote"
               />
               <button
                 onClick={() => {
@@ -336,7 +336,7 @@ export function Montagem() {
                 disabled={!okName || busy}
                 title="cria a partir do que está na tela"
                 aria-label="criar template"
-                className="rounded-lg border border-line px-3 py-1.5 text-[12px] disabled:opacity-40"
+                className="rounded-lg border border-line px-3 py-1.5 text-footnote disabled:opacity-40"
               >
                 criar
               </button>
@@ -352,13 +352,13 @@ export function Montagem() {
                   <div className="flex aspect-[9/16] items-center justify-center text-fg-subtle">gerando prévia…</div>
                 )}
                 {imgBusy && img && (
-                  <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-white">
+                  <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-caption text-white">
                     atualizando…
                   </span>
                 )}
               </div>
               <label className="block">
-                <span className="text-[12px] text-fg-muted">Gancho do exemplo</span>
+                <span className="text-footnote text-fg-muted">Gancho do exemplo</span>
                 <input
                   value={hook}
                   onChange={(e) => setHook(e.target.value)}
@@ -377,7 +377,7 @@ export function Montagem() {
                   <button
                     key={v}
                     onClick={() => setLayout(v)}
-                    className={`rounded-md py-1.5 text-[12px] ${layout === v ? "bg-surface font-semibold" : "text-fg-muted"}`}
+                    className={`rounded-md py-1.5 text-footnote ${layout === v ? "bg-surface font-semibold" : "text-fg-muted"}`}
                   >
                     {l}
                   </button>
@@ -395,7 +395,7 @@ export function Montagem() {
                           value={s.template || "default"}
                           onChange={(e) => apply(s.slug, e.target.value === "default" ? null : e.target.value)}
                           aria-label={`template da live ${s.slug}`}
-                          className="rounded-lg border border-line bg-bg px-2 py-1 text-[12px]"
+                          className="rounded-lg border border-line bg-bg px-2 py-1 text-footnote"
                         >
                           {names.map((n) => (
                             <option key={n} value={n}>
@@ -437,7 +437,7 @@ export function Montagem() {
                           <span className={f.p in edits ? "font-semibold" : ""}>
                             {f.l}
                             {own && !(f.p in edits) && (
-                              <span className="ml-1.5 text-[10px] text-fg-subtle" title="este template muda o valor do config">
+                              <span className="ml-1.5 text-caption text-fg-subtle" title="este template muda o valor do config">
                                 do template
                               </span>
                             )}
@@ -450,7 +450,7 @@ export function Montagem() {
                   </div>
                 </Card>
               ))}
-              <p className="text-[12px] text-fg-subtle">
+              <p className="text-footnote text-fg-subtle">
                 O template guarda só o que difere dos Ajustes. Campo sem "do template" segue o config.
               </p>
             </div>

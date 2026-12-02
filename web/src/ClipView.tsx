@@ -25,7 +25,7 @@ function Section({
       <button onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-5 py-4 text-left">
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{title}</span>
-          <span className="block truncate text-[13px] text-fg-subtle">{summary}</span>
+          <span className="block truncate text-body text-fg-subtle">{summary}</span>
         </span>
         <span className="text-fg-subtle" aria-hidden="true">
           {open ? "−" : "+"}
@@ -107,7 +107,7 @@ export function ClipView({
           ← Clipes
         </button>
         <span className="flex-1" />
-        <span className="text-[13px] text-fg-subtle">{position}</span>
+        <span className="text-body text-fg-subtle">{position}</span>
         <button
           onClick={onPrev}
           disabled={!onPrev}
@@ -137,7 +137,7 @@ export function ClipView({
             playsInline
             className="mx-auto aspect-[9/16] max-h-[70vh] w-full rounded-2xl bg-black object-contain"
           />
-          <p className="hidden text-center text-[12px] text-fg-subtle md:block">
+          <p className="hidden text-center text-footnote text-fg-subtle md:block">
             <Kbd>A</Kbd> aprova · <Kbd>R</Kbd> rejeita · <Kbd>J</Kbd> <Kbd>K</Kbd> <Kbd>L</Kbd> player · setas: outro
             clipe
           </p>
@@ -145,12 +145,12 @@ export function ClipView({
 
         <div className="min-w-0 space-y-4">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-fg-subtle">
+            <div className="flex flex-wrap items-center gap-2 text-body text-fg-subtle">
               <Score value={clip.score} />
               {clip.slug} · {clip.duration ? `${Math.round(clip.duration)}s` : "—"} · {clip.when} · {status}
             </div>
             <div className="flex items-start gap-3">
-              <h1 className="min-w-0 flex-1 text-[22px] font-bold tracking-tight">
+              <h1 className="min-w-0 flex-1 text-title3 font-bold tracking-tight">
                 {clip.title || clip.hook || `clipe #${clip.id}`}
               </h1>
               <button
@@ -216,7 +216,7 @@ export function ClipView({
               <Parts parts={clip.parts} />
             </Section>
           </div>
-          <p className="text-[12px] text-fg-subtle">
+          <p className="text-footnote text-fg-subtle">
             Aprovar ou rejeitar conta como voto e ensina a nota mínima. Nada aqui gasta API; refazer o vídeo só usa
             este computador.
           </p>

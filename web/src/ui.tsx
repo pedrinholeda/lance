@@ -3,10 +3,10 @@ import { useTask } from "./api";
 
 export function Card({ title, children, right }: { title?: string; children: ReactNode; right?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface">
+    <section className="rounded-[20px] bg-surface">
       {title && (
         <header className="flex items-center justify-between gap-3 px-5 pt-5">
-          <h2 className="text-[16px] font-semibold">{title}</h2>
+          <h2 className="text-headline font-semibold">{title}</h2>
           {right}
         </header>
       )}
@@ -21,10 +21,10 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Page({ title, children, sub }: { title: string; children: ReactNode; sub?: string }) {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-8 md:px-10">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-10 md:px-14">
       <div>
-        <h1 className="font-display text-[30px] font-bold tracking-tight">{title}</h1>
-        {sub && <p className="mt-1 text-[15px] text-fg-muted">{sub}</p>}
+        <h1 className="text-title1 font-bold tracking-tight">{title}</h1>
+        {sub && <p className="mt-1 text-body text-fg-muted">{sub}</p>}
       </div>
       {children}
     </div>
@@ -33,7 +33,7 @@ export function Page({ title, children, sub }: { title: string; children: ReactN
 
 export function Score({ value }: { value: number }) {
   return (
-    <span className="rounded-md bg-accent px-1.5 py-0.5 text-[12px] font-bold text-[#141414]">
+    <span className="rounded-md bg-accent px-1.5 py-0.5 text-footnote font-bold text-[#141414]">
       {value.toFixed(1)}
     </span>
   );
@@ -47,7 +47,7 @@ export function TaskBar({ taskKey, active, label }: { taskKey: string; active: b
   const left = t && t.pct > 0.05 ? Math.max(0, Math.round((t.elapsed / t.pct) * (1 - t.pct))) : null;
   return (
     <div role="status" aria-live="polite" className="space-y-1.5">
-      <div className="flex justify-between text-[12px] text-fg-muted">
+      <div className="flex justify-between text-footnote text-fg-muted">
         <span>{t ? label || t.label : "começando…"}</span>
         <span>
           {pct}%{left !== null ? ` · falta ~${left}s` : ""}

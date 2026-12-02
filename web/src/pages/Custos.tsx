@@ -14,9 +14,9 @@ function Stat({ label, usd, rate, note }: { label: string; usd: number; rate: nu
   const m = money(usd, rate);
   return (
     <div className="rounded-xl border border-line bg-surface p-4">
-      <div className="text-[12px] text-fg-subtle">{label}</div>
-      <div className="mt-1 text-[20px] font-bold">{m.usd}</div>
-      <div className="text-[12px] text-fg-muted">
+      <div className="text-footnote text-fg-subtle">{label}</div>
+      <div className="mt-1 text-title3 font-bold">{m.usd}</div>
+      <div className="text-footnote text-fg-muted">
         {m.brl}
         {note ? ` · ${note}` : ""}
       </div>
@@ -35,7 +35,7 @@ function Days({ data }: { data: Costs }) {
             style={{ height: `${Math.max(2, (d.usd / max) * 120)}px`, opacity: d.usd ? 1 : 0.25 }}
             title={`${d.day}: US$ ${d.usd.toFixed(3)} · ${d.clips} clipes`}
           />
-          <span className="text-[10px] text-fg-subtle">{d.day.slice(8)}</span>
+          <span className="text-caption text-fg-subtle">{d.day.slice(8)}</span>
         </div>
       ))}
     </div>
@@ -78,7 +78,7 @@ export function CustosBody() {
           <button
             key={d}
             onClick={() => setDays(d)}
-            className={`rounded-md px-3 py-1.5 text-[12px] ${days === d ? "bg-surface font-semibold" : "text-fg-muted"}`}
+            className={`rounded-md px-3 py-1.5 text-footnote ${days === d ? "bg-surface font-semibold" : "text-fg-muted"}`}
           >
             {d} dias
           </button>
@@ -122,7 +122,7 @@ export function CustosBody() {
             </Card>
           </div>
           {!c.alert_usd && !c.budget_usd && (
-            <p className="text-[12px] text-fg-subtle">
+            <p className="text-footnote text-fg-subtle">
               Sem aviso nem orçamento diário. Defina os dois em{" "}
               <a href="#/configuracoes" className="underline">
                 Ajustes
