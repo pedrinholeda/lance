@@ -229,6 +229,14 @@ export type PubJob = {
   error: string | null;
 };
 
+// em que ordem os aprovados saem (Ajustes > Publicacao > Ordem da fila)
+export type QueueOrder = "nota" | "novos" | "antigos";
+export const ORDER_TEXT: Record<QueueOrder, string> = {
+  nota: "maior nota primeiro",
+  novos: "mais novos primeiro",
+  antigos: "mais antigos primeiro",
+};
+
 export type Publish = {
   account: { client_secret: boolean; authorized: boolean; ready: boolean };
   accounts: {
@@ -249,6 +257,7 @@ export type Publish = {
     waiting: number;
     queue_days: number;
     privacy: string;
+    order: QueueOrder;
     hours: number[];
     next_slot: number | null;
     next_ids: number[];

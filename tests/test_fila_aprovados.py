@@ -100,3 +100,31 @@ def test_horario_de_cada_um_da_fila():
     assert [h for _, h in hours] == [12, 15, 9, 12]
     assert [d == today for d, _ in hours] == [True, True, False, False]
     assert publish.upcoming_slots(_cfg(auto=False), sent=0, n=3, now=_at(11)) == []
+
+
+def _three(db, stream_id, tmp_path):
+    """Antigo de nota alta, do meio com nota baixa e novo com nota media."""
+    antigo = _clip(db, stream_id, tmp_path, 9.0)
+    meio = _clip(db, stream_id, tmp_path, 7.0)
+    novo = _clip(db, stream_id, tmp_path, 8.0)
+    for i, cid in enumerate((antigo, meio, novo)):
+        db.conn().execute("UPDATE clips SET created_at=? WHERE id=?", (1000.0 + i, cid))
+    db.conn().commit()
+    return antigo, meio, novo
+
+
+def test_ordem_da_fila_nota_novos_ou_antigos(db, stream_id, tmp_path):
+    antigo, meio, novo = _three(db, stream_id, tmp_path)
+    ids = lambda order: [r["id"] for r in publish.next_in_line(db, 3, order)]  # noqa: E731
+    assert ids("nota") == [antigo, novo, meio]
+    assert ids("novos") == [novo, meio, antigo]
+    assert ids("antigos") == [antigo, meio, novo]
+    # valor estranho no config: volta para a nota
+    assert publish.queue_order({"publish": {"order": "xyz"}}) == "nota"
+    assert publish.queue_order({"publish": {}}) == "nota"
+
+
+def test_no_horario_sai_o_primeiro_da_ordem_escolhida(db, stream_id, tmp_path):
+    _, _, novo = _three(db, stream_id, tmp_path)
+    marker = tmp_path / "auto.json"
+    assert publish.auto_tick(db, _cfg(order="novos"), marker, now=_at(12)) == novo

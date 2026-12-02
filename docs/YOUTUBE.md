@@ -54,6 +54,7 @@ card mostra o progresso e depois o link.
 "publish": {
   "auto": true,
   "daily_max": 6,
+  "order": "nota",
   "schedule_hours": [9, 12, 15, 18, 20, 22],
   "privacy": "public",
   "category_id": "20"
@@ -61,8 +62,9 @@ card mostra o progresso e depois o link.
 ```
 
 Publicar sozinho é uma **fila de aprovados**: em cada horário de `schedule_hours` sai **um**
-clipe, o aprovado de nota mais alta que ainda não foi enviado, até `daily_max` no dia
-(envios a mão contam). Sem horário marcado: 9, 12, 15, 18, 20 e 22h. Clipe novo nunca
+clipe, o primeiro aprovado ainda não enviado, até `daily_max` no dia (envios a mão contam).
+A ordem fica em `order` (Ajustes > Publicação > Ordem da fila): `nota` (maior nota primeiro,
+o padrão), `novos` (mais novos primeiro) ou `antigos` (mais antigos primeiro). Sem horário marcado: 9, 12, 15, 18, 20 e 22h. Clipe novo nunca
 sai sem passar pela Revisão. Clipe sem título de verdade (vazio ou "Corte 200215", de quando o juiz não deu
 título) fica fora da fila: aparece nos prontos, com a marca "sem título". **Gerar títulos
 com IA** (em Canal) escreve título, legenda e hashtags de todos a partir da fala de cada

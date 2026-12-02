@@ -168,6 +168,7 @@ def _sanitize_config(data: dict) -> dict:
         ("branding", "logo_label_font"): {"", "Anton", "Archivo Black", "Bebas Neue", "Bangers"},
         ("branding", "end_card_font"): {"", "Anton", "Archivo Black", "Bebas Neue", "Bangers"},
         ("publish", "privacy"): {"public", "unlisted", "private"},
+        ("publish", "order"): {"nota", "novos", "antigos"},
         ("classify", "mode"): {"cascade", "llm", "jev"},
         ("render", "preset"): {"ultrafast", "superfast", "veryfast", "faster", "fast", "medium"},
         ("branding", "cta_position"): {"auto", "top", "middle", "bottom"},
