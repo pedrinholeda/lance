@@ -162,10 +162,27 @@ def unify(
     numbered = "\n".join(f"{i}: {(s.get('text') or '').strip()}" for i, s in enumerate(segs))
     user = f"Idioma alvo: {LANGS[target]}\n\nFalas:\n{numbered}"
     raw = router.chat_json(SYSTEM, user, temperature=0.2, max_tokens=1500)
+    return apply(transcript, _lines(raw.get("lines"), len(segs))), raw
+
+
+def _lines(got: Any, n: int) -> dict[int, str]:
+    """Resposta do modelo -> {numero da fala: texto}. Aceita as formas que ele inventa.
+
+    Pedido: [{"i": 0, "text": "..."}]. Ja veio {"0": "..."} e ["...", "..."] (um texto por
+    fala, em ordem; so vale com o mesmo numero de falas). Item quebrado e ignorado.
+    """
+    if isinstance(got, dict):
+        got = [{"i": k, "text": v} for k, v in got.items()]
+    if not isinstance(got, list):
+        return {}
+    if got and all(isinstance(x, str) for x in got):
+        return dict(enumerate(got)) if len(got) == n else {}
     lines: dict[int, str] = {}
-    for item in raw.get("lines") or []:
+    for item in got:
+        if not isinstance(item, dict):
+            continue
         try:
             lines[int(item["i"])] = str(item.get("text") or "")
         except (KeyError, TypeError, ValueError):
             continue
-    return apply(transcript, lines), raw
+    return lines
