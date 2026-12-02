@@ -15,6 +15,18 @@ const TABS: [ClipTab, string][] = [
 
 type Bulk = { ok: boolean; done?: number; errors?: string[]; url?: string; error?: string };
 
+// "#/clipes?clip=12&aba=aprovados": abre um clipe vindo de outra tela (o Editar do Canal).
+// Le uma vez e limpa o endereco; fechar o clipe volta para a tela de onde veio.
+function linkedClip(): { tab: ClipTab; id: number } | null {
+  const q = new URLSearchParams(window.location.hash.split("?")[1] || "");
+  const id = Number(q.get("clip"));
+  if (!id) return null;
+  const aba = q.get("aba");
+  const tab = TABS.some(([t]) => t === aba) ? (aba as ClipTab) : "aprovados";
+  window.history.replaceState(null, "", "#/clipes");
+  return { tab, id };
+}
+
 // refazer em lote: o progresso do servidor enquanto roda
 function useRestyle(): [Restyle | null, () => void] {
   const [st, setSt] = useState<Restyle | null>(null);
@@ -46,12 +58,13 @@ function useRestyle(): [Restyle | null, () => void] {
 export function Clipes() {
   const qc = useQueryClient();
   const state = useLanceState();
-  const [tab, setTab] = useState<ClipTab>("revisar");
+  const [linked] = useState(linkedClip);
+  const [tab, setTab] = useState<ClipTab>(linked?.tab ?? "revisar");
   const [slug, setSlug] = useState("");
   const [order, setOrder] = useState("novos");
   const [fav, setFav] = useState(false);
   const [sel, setSel] = useState<Set<number>>(new Set());
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<number | null>(linked?.id ?? null);
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
   const [busyAction, setBusyAction] = useState("");
@@ -74,7 +87,7 @@ export function Clipes() {
       <ClipView
         clip={clip}
         position={`${openIdx + 1} de ${counts?.[tab] ?? clips.length} · ${TABS.find((t) => t[0] === tab)?.[1].toLowerCase()}`}
-        onClose={() => setOpenId(null)}
+        onClose={() => (linked && clip.id === linked.id ? window.history.back() : setOpenId(null))}
         onPrev={openIdx > 0 ? () => setOpenId(clips[openIdx - 1].id) : undefined}
         onNext={openIdx < clips.length - 1 ? () => setOpenId(clips[openIdx + 1].id) : undefined}
         onDecided={() => {
