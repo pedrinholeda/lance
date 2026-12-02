@@ -227,6 +227,18 @@ export function Publicacao() {
     await qc.invalidateQueries({ queryKey: ["state"] });
   }
 
+  // tirar da fila: o clipe volta para "Para revisar" (sai da fila e nao conta como voto)
+  const [removed, setRemoved] = useState<{ id: number; title: string } | null>(null);
+  async function unqueue(id: number, title: string) {
+    await act(`t${id}`, "/api/clips/bulk", { ids: [id], action: "pending" });
+    setRemoved({ id, title });
+  }
+  async function undoUnqueue() {
+    if (!removed) return;
+    await act(`t${removed.id}`, "/api/clips/bulk", { ids: [removed.id], action: "approve" });
+    setRemoved(null);
+  }
+
   const btn = "rounded-lg px-3 py-1.5 text-footnote font-semibold disabled:opacity-50";
   const [showRest, setShowRest] = useState(false);
   // com publicar sozinho: os proximos na ordem da fila; o resto fica recolhido
@@ -260,6 +272,17 @@ export function Publicacao() {
                 <span className="rounded-md bg-warn/15 px-1.5 py-0.5 text-caption text-warn">sem título</span>
               )}
               <span className="text-fg-subtle">{c.slug}</span>
+              <a href={`#/clipes?clip=${c.id}&aba=aprovados`} className={`${btn} hover:bg-muted`}>
+                Editar
+              </a>
+              <button
+                className={`${btn} text-fg-muted hover:bg-muted hover:text-danger`}
+                disabled={busy !== null}
+                title="volta para Para revisar; não publica"
+                onClick={() => unqueue(c.id, c.title)}
+              >
+                {busy === `t${c.id}` ? "Tirando…" : "Tirar da fila"}
+              </button>
               <button
                 className={`${btn} bg-muted hover:bg-line`}
                 disabled={busy !== null || !d.account.ready}
@@ -412,6 +435,16 @@ export function Publicacao() {
               <Empty>Nenhum aprovado pode sair: todos estão sem título. Gere os títulos acima.</Empty>
             ) : (
               readyList(upNext)
+            )}
+            {removed && (
+              <p role="status" className="mt-3 flex flex-wrap items-center gap-2 text-footnote text-fg-muted">
+                <span className="min-w-0 flex-1 truncate">
+                  Tirado da fila: {removed.title}. Ele voltou para <a href="#/clipes" className="underline">Para revisar</a>.
+                </span>
+                <button className="font-semibold text-accent-text" disabled={busy !== null} onClick={undoUnqueue}>
+                  Desfazer
+                </button>
+              </p>
             )}
             {!d.auto.on && d.ready.length > 0 && (
               <p className="mt-3 text-footnote text-fg-subtle">

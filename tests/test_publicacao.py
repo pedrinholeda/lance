@@ -39,6 +39,17 @@ def test_relatorio_separa_prontos_fila_e_publicados(db, stream_id):
     assert out["account"]["token_path"] is None and out["account"]["client_secret_path"] is None
 
 
+def test_tirar_da_fila_volta_para_revisao_e_desfazer_devolve(db, stream_id):
+    """Canal > Tirar da fila manda "pending"; o Desfazer manda "approve" de novo."""
+    a = db.add_clip(stream_id, score=8.0, title="a", path="a.mp4", review="approved")
+    b = db.add_clip(stream_id, score=7.0, title="b", path="b.mp4", review="approved")
+    db.set_review(a, "pending")
+    assert [c["id"] for c in report(_cfg(), db)["ready"]] == [b]
+    assert db.clip(a)["review"] is None
+    db.set_review(a, "approved")
+    assert [c["id"] for c in report(_cfg(), db)["ready"]] == [a, b]
+
+
 def test_cancelar_so_envio_que_nao_comecou(db, stream_id):
     clip = db.add_clip(stream_id, score=8.0, path="a.mp4", review="approved")
     job = db.enqueue_publish(clip)
