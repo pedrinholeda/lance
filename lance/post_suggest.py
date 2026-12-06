@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -21,14 +22,41 @@ from .post_text import MAX_CAPTION, hashtags, update_post
 PLACEHOLDER = re.compile(r"^\s*Corte \d{6}\b")
 LANG = {"pt": "portugues do Brasil", "en": "ingles", "es": "espanhol"}
 
+# frase que serve para qualquer clipe: nao diz quem fez o que (o titulo inteiro, sem
+# acento e pontuacao). "Olha isso: moto vira sozinha" passa, porque diz o que aconteceu.
+SLOGANS = {
+    "voce nao vai acreditar",
+    "voce precisa ver isso",
+    "olha isso",
+    "olha o que aconteceu",
+    "que momento epico",
+    "momento epico",
+    "melhor momento",
+    "ninguem esperava isso",
+    "nao acredito",
+    "nunca vi isso",
+    "isso foi insano",
+    "isso e surreal",
+    "que isso",
+    "incrivel",
+}
+
+
+def _plain(text: str) -> str:
+    """Minusculo, sem acento e sem pontuacao: 'Você não vai acreditar!!' -> 'voce nao vai acreditar'."""
+    raw = unicodedata.normalize("NFKD", text.lower())
+    raw = "".join(ch for ch in raw if not unicodedata.combining(ch))
+    return " ".join(re.sub(r"[^\w\s]", " ", raw).split())
+
 
 def needs_title(title: str | None) -> bool:
     """Titulo que nao pode ir para o YouTube: vazio, o provisorio "Corte 200215" ou lixo.
 
-    Lixo: menos de 3 palavras com letra ou menos de 10 letras (a IA ja devolveu ":").
+    Lixo: menos de 3 palavras com letra ou menos de 10 letras (a IA ja devolveu ":"), ou
+    um slogan que serve para qualquer clipe ("Você não vai acreditar!!").
     """
     text = (title or "").strip()
-    if not text or PLACEHOLDER.match(text):
+    if not text or PLACEHOLDER.match(text) or _plain(text) in SLOGANS:
         return True
     words = [w for w in text.split() if any(ch.isalpha() for ch in w)]
     return len(words) < 3 or sum(ch.isalpha() for ch in text) < 10

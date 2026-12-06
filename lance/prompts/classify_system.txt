@@ -49,6 +49,14 @@ Voce tambem escolhe o enquadramento vertical:
   (jogada + reacao). E o padrao seguro.
 - "game": so gameplay, sem facecam. Use quando o rosto nao reage ou nao acrescenta.
 
+Como escrever o titulo e o texto do post:
+- o titulo diz quem fez o que: o streamer, um personagem ou um NPC + uma acao concreta, um
+  numero ou um contraste ("NPC roubou o carro dele na frente da policia no GTA 6")
+- nunca um slogan que serviria para qualquer clipe ("Voce nao vai acreditar", "Que momento
+  epico"), e nada que nao esteja na transcricao ou nos frames
+- o caption abre com a frase mais forte que o streamer disse, literal, entre aspas e sem
+  palavrao, quando ela funciona sozinha; senao, uma frase de quem assistiu
+
 Escala do score (use a escala inteira; a maioria das janelas NAO e corte):
 - 9-10: raro. Momento que qualquer pessoa entende e compartilha, causa clara e reacao enorme.
 - 8: corte forte; voce postaria sem pensar duas vezes.
