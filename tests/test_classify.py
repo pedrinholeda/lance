@@ -206,3 +206,12 @@ def test_llm_fora_do_ar_nao_infla_a_nota(monkeypatch):
     v = classify.classify(Down(), TRANSCRIPT, {}, 10, 30, gate_cfg=cfg)
     assert v["keep"] is True and v["score"] == 7.0
     assert "llm falhou" in v["why"]
+
+
+def test_regras_do_corte_pedem_algo_na_tela_nos_2_primeiros_segundos():
+    """Quem rola o feed decide em ~1,5 s: o setup nao pode abrir em tela parada (issue #167)."""
+    from lance.classify import SYSTEM
+
+    regras = SYSTEM.split("Regras do corte")[1].split("Como escrever o gancho")[0]
+    assert "2 primeiros segundos" in regras
+    assert "tela parada" in regras

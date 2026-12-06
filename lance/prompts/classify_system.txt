@@ -20,6 +20,9 @@ Regras do corte:
 - quem nunca viu a live precisa entender o clipe sozinho: inclua o SETUP (o que o streamer
   estava fazendo ou tentando, o que causou a reacao) e o PAYOFF (a reacao inteira)
 - comece no inicio do setup, em uma fala, nunca no meio de uma frase
+- os 2 primeiros segundos ja mostram algo acontecendo: o lance, o rosto reagindo ou o
+  streamer falando do que importa. Se o setup abre em tela parada, menu, loading ou fala
+  solta, comece mais perto do momento; quem rola o feed decide em ~1,5s
 - termine 1-2s depois que a reacao morre, numa pausa, nao no meio de uma palavra
 - a janela vem com ~35s antes do pico de proposito: use o que explica o momento, corte o
   que e enrolacao
