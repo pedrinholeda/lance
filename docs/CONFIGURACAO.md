@@ -155,7 +155,10 @@ O corte **não é fixo**. Para cada candidato, o modelo recebe uma janela de con
 do pico (3s antes, no pico e 2,5s depois: a causa, o momento e a reação), a transcrição e
 devolve `start_s`/`end_s` do trecho que vale a pena. O prompt pede o **setup** (o que o
 streamer fazia, o que causou a reação) e o **payoff** (a reação inteira): quem não viu a
-live precisa entender o clipe sozinho. Depois o código ancora os limites:
+live precisa entender o clipe sozinho. E pede que os **2 primeiros segundos** já mostrem
+algo acontecendo (o lance, o rosto reagindo ou a fala que importa): setup que abre em tela
+parada, menu ou fala solta começa mais perto do momento, porque quem rola o feed decide em
+~1,5s. Depois o código ancora os limites:
 
 1. **snap em fala**: o início volta para o começo da frase e o fim avança até o término.
    Não corta palavra nem reação no meio.
