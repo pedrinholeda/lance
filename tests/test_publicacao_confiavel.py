@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from lance import desktop, post_suggest, publish_youtube
+from lance import desktop, post_suggest, prompts, publish_youtube
 
 
 class Router:
@@ -165,6 +165,26 @@ def test_titulo_lixo_da_ia_nao_passa():
     with pytest.raises(ValueError, match="preste"):
         post_suggest.suggest(router, "fala do clipe")
     assert len(router.calls) == 2  # tentou de novo antes de desistir
+
+
+def test_titulo_slogan_sem_o_que_aconteceu_nao_passa():
+    """Frase que serve para qualquer clipe nao diz quem fez o que (issue #169)."""
+    for bad in (
+        "Você não vai acreditar!!",
+        "OLHA ISSO",
+        "Que momento épico",
+        "Ninguém esperava isso...",
+    ):
+        assert post_suggest.needs_title(bad), bad
+    assert not post_suggest.needs_title("Alanzoka não acreditou no que o NPC fez no GTA")
+    assert not post_suggest.needs_title("Olha isso: moto vira sozinha no GTA")
+
+
+def test_prompts_pedem_titulo_com_quem_fez_o_que():
+    for name in ("classify_system", "post_suggest_system"):
+        text = prompts.text(name)
+        assert "quem fez o que" in text, name
+        assert "frase mais forte" in text, name
 
 
 def test_fila_pula_titulo_lixo(db, stream_id, tmp_path):

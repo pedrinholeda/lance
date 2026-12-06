@@ -65,8 +65,12 @@ Publicar sozinho é uma **fila de aprovados**: em cada horário de `schedule_hou
 clipe, o primeiro aprovado ainda não enviado, até `daily_max` no dia (envios a mão contam).
 A ordem fica em `order` (Ajustes > Publicação > Ordem da fila): `nota` (maior nota primeiro,
 o padrão), `novos` (mais novos primeiro) ou `antigos` (mais antigos primeiro). Sem horário marcado: 9, 12, 15, 18, 20 e 22h. Clipe novo nunca
-sai sem passar pela Revisão. Clipe sem título de verdade (vazio ou "Corte 200215", de quando o juiz não deu
-título) fica fora da fila: aparece nos prontos, com a marca "sem título". **Gerar títulos
+sai sem passar pela Revisão. Clipe sem título de verdade (vazio, "Corte 200215", de quando o juiz não deu
+título, ou um slogan que serve para qualquer clipe, como "Você não vai acreditar") fica fora
+da fila: aparece nos prontos, com a marca "sem título". O título bom diz quem fez o quê: o
+streamer, um personagem ou um NPC + uma ação concreta, um número ou um contraste ("NPC
+roubou o carro dele na frente da polícia no GTA 6"). A IA escreve assim, e a legenda do post
+abre com a frase mais forte do streamer, literal, quando ela funciona sozinha. **Gerar títulos
 com IA** (em Canal) escreve título, legenda e hashtags de todos a partir da fala de cada
 clipe; no clipe, aba Post, **Sugerir com IA** faz o mesmo para um só, e você revisa antes de
 salvar. Quando o juiz falha num clipe novo, o lance já pede o título assim na hora.
