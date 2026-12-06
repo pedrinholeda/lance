@@ -128,12 +128,18 @@ def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
         )
 
     hours = auto_hours(data)
+    daily_max = int(pub.get("daily_max") or len(hours))
+    # quantos dias a fila leva para sair: so conta quem tem titulo (os outros a fila pula)
+    waiting = sum(1 for c in ready if not c["needs_title"])
+    per_day = max(1, min(daily_max, len(hours) or daily_max))
     return {
         "account": yt.status() | {"token_path": None, "client_secret_path": None},
         "accounts": accounts_summary(cfg, db),
         "auto": {
             "on": bool(pub.get("auto")),
-            "daily_max": int(pub.get("daily_max") or len(hours)),
+            "daily_max": daily_max,
+            "waiting": waiting,
+            "queue_days": -(-waiting // per_day),
             "privacy": str(pub.get("privacy") or "unlisted"),
             "hours": hours,
             "next_slot": next_slot(data, now),

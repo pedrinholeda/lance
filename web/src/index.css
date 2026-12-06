@@ -106,6 +106,8 @@
   --text-title3: 22px;
   --text-title2: 28px;
   --text-title1: 34px;
+  /* so o numero grande do Inicio */
+  --text-display: 56px;
 }
 
 html,

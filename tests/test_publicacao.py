@@ -50,6 +50,29 @@ def test_tirar_da_fila_volta_para_revisao_e_desfazer_devolve(db, stream_id):
     assert [c["id"] for c in report(_cfg(), db)["ready"]] == [a, b]
 
 
+def test_fila_em_dias_conta_so_quem_pode_sair(db, stream_id):
+    """Inicio mostra "fila de N dias": aprovados com titulo / quantos saem por dia."""
+    for i in range(7):
+        db.add_clip(
+            stream_id,
+            score=7.0,
+            title=f"Moto vira sozinha no GTA parte {i}",
+            path=f"{i}.mp4",
+            review="approved",
+        )
+    db.add_clip(stream_id, score=9.0, title="Corte 200215", path="x.mp4", review="approved")
+    out = report(_cfg(auto=True, daily_max=3, schedule_hours=[9, 12, 15, 18]), db)["auto"]
+    assert (out["waiting"], out["queue_days"]) == (7, 3)  # 3 + 3 + 1
+    # menos horarios que o maximo: o que limita e o numero de horarios
+    out = report(_cfg(auto=True, daily_max=6, schedule_hours=[12, 18]), db)["auto"]
+    assert out["queue_days"] == 4
+
+
+def test_fila_vazia_e_zero_dias(db, stream_id):
+    out = report(_cfg(auto=True, daily_max=6), db)["auto"]
+    assert (out["waiting"], out["queue_days"]) == (0, 0)
+
+
 def test_cancelar_so_envio_que_nao_comecou(db, stream_id):
     clip = db.add_clip(stream_id, score=8.0, path="a.mp4", review="approved")
     job = db.enqueue_publish(clip)

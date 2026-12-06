@@ -245,6 +245,9 @@ export type Publish = {
   auto: {
     on: boolean;
     daily_max: number;
+    // aprovados com titulo esperando e quantos dias levam para sair
+    waiting: number;
+    queue_days: number;
     privacy: string;
     hours: number[];
     next_slot: number | null;
