@@ -186,8 +186,23 @@ def sent_today(db: DB, now: float) -> int:
     return int(done or 0) + int(pending or 0)
 
 
-def next_in_line(db: DB, limit: int = 1) -> list[Any]:
-    """Os proximos da fila automatica: aprovados, ainda nao enviados, nota mais alta antes.
+# em que ordem os aprovados saem (publish.order; Ajustes > Publicacao)
+QUEUE_ORDERS = {
+    "nota": "COALESCE(c.score,0) DESC, c.created_at ASC",
+    "novos": "c.created_at DESC",
+    "antigos": "c.created_at ASC",
+}
+
+
+def queue_order(cfg: Any) -> str:
+    """A ordem da fila no config; valor estranho ou ausente volta para a nota."""
+    order = (_data(cfg).get("publish") or {}).get("order")
+    return order if order in QUEUE_ORDERS else "nota"
+
+
+def next_in_line(db: DB, limit: int = 1, order: str = "nota") -> list[Any]:
+    """Os proximos da fila automatica: aprovados, ainda nao enviados, na ordem escolhida
+    (nota mais alta, mais novos ou mais antigos antes).
 
     Pula clipe sem titulo de verdade ("Corte 200215", que o worker poe quando o juiz nao
     deu titulo): no YouTube ele sairia publico com esse nome. Fica nos prontos, para
@@ -203,7 +218,7 @@ def next_in_line(db: DB, limit: int = 1) -> list[Any]:
             " ('done','queued','uploading')"
             " AND c.id NOT IN (SELECT clip_id FROM publish_queue"
             "                  WHERE state IN ('queued','uploading'))"
-            " ORDER BY COALESCE(c.score,0) DESC, c.created_at ASC"
+            " ORDER BY " + QUEUE_ORDERS.get(order, QUEUE_ORDERS["nota"])
         )
     )
     # titulo ruim (vazio, "Corte 200215", ":") fica fora: a mesma regra do painel
@@ -239,7 +254,7 @@ def auto_tick(db: DB, cfg: dict[str, Any], marker: Path, now: float | None = Non
         marker.parent.mkdir(parents=True, exist_ok=True)
         marker.write_text(json.dumps({"slot": slot}), encoding="utf-8")
         return None
-    nxt = next_in_line(db)
+    nxt = next_in_line(db, 1, queue_order(cfg))
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text(json.dumps({"slot": slot}), encoding="utf-8")
     if not nxt:

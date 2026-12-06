@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { postJson, useLanceState, usePublish } from "../api";
+import { ORDER_TEXT, postJson, useLanceState, usePublish } from "../api";
 import type { PubJob, Publish } from "../api";
 import { Identity } from "../Identity";
 import { Card, Empty, Page, Score } from "../ui";
@@ -61,7 +61,7 @@ function Header({ d }: { d: Publish }) {
       <Stat
         label="Publicar sozinho"
         value={d.auto.on ? `${d.auto.daily_max} por dia` : "desligado"}
-        note={d.auto.on ? "só aprovados, nota mais alta antes" : "tudo passa por você"}
+        note={d.auto.on ? `só aprovados, ${ORDER_TEXT[d.auto.order] ?? ORDER_TEXT.nota}` : "tudo passa por você"}
       />
       <Stat
         label="Próximo horário"
@@ -452,7 +452,7 @@ export function Publicacao() {
                 <a href="#/configuracoes" className="underline">
                   Ajustes
                 </a>{" "}
-                e eles saem um por horário, nota mais alta antes.
+                e eles saem um por horário, na ordem que você escolher lá.
               </p>
             )}
           </Card>
@@ -470,7 +470,7 @@ export function Publicacao() {
                 readyList(rest)
               ) : (
                 <p className="text-fg-muted">
-                  Saem depois dos próximos, na ordem da nota.
+                  Saem depois dos próximos, na mesma ordem ({ORDER_TEXT[d.auto.order] ?? ORDER_TEXT.nota}).
                   {rest.some((c) => c.needs_title) && " Os sem título ficam de fora até ganharem um."}
                 </p>
               )}

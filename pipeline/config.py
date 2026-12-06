@@ -179,8 +179,10 @@ DEFAULTS: dict[str, Any] = {
     },
     "publish": {
         # publicar sozinho: fila de aprovados, 1 por horario de schedule_hours (vazio =
-        # 9, 12, 15, 18, 20 e 22h), nota mais alta antes, ate daily_max por dia
+        # 9, 12, 15, 18, 20 e 22h), ate daily_max por dia
         "auto": False,
+        # ordem da fila: "nota" (mais alta antes), "novos" ou "antigos"
+        "order": "nota",
         "daily_max": 6,
         "privacy": "unlisted",
         "category_id": "20",

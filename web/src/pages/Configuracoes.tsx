@@ -56,6 +56,7 @@ const BASIC = new Set([
   "publish.auto",
   "publish.daily_max",
   "publish.privacy",
+  "publish.order",
   "publish.schedule_hours",
   "pricing.daily_budget_usd",
   "pricing.daily_alert_usd",
@@ -164,7 +165,7 @@ const SECTIONS: Section[] = [
   {
     id: "publicacao",
     title: "Publicação",
-    hint: "Publicar sozinho só usa clipe que você aprovou: em cada horário sai o de nota mais alta. Sem horário marcado: 9, 12, 15, 18, 20 e 22h. O YouTube aceita uns 6 envios por dia.",
+    hint: "Publicar sozinho só usa clipe que você aprovou: em cada horário sai o primeiro na ordem escolhida. Sem horário marcado: 9, 12, 15, 18, 20 e 22h. O YouTube aceita uns 6 envios por dia.",
     fields: [
       { p: "publish.auto", l: "Publicar sozinho", t: "bool" },
       { p: "publish.daily_max", l: "Máximo por dia", t: "num", min: 1, max: 6 },
@@ -173,6 +174,12 @@ const SECTIONS: Section[] = [
         l: "Privacidade",
         t: "sel",
         opts: [["unlisted", "não listado"], ["public", "público"], ["private", "privado"]],
+      },
+      {
+        p: "publish.order",
+        l: "Ordem da fila",
+        t: "sel",
+        opts: [["nota", "maior nota primeiro"], ["novos", "mais novos primeiro"], ["antigos", "mais antigos primeiro"]],
       },
       { p: "publish.schedule_hours", l: "Horários de postagem", t: "hours" },
       { p: "publish.max_attempts", l: "Tentativas em caso de erro", t: "num", min: 1, max: 20 },

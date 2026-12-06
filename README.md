@@ -169,7 +169,7 @@ por ambiente: `LANCE_MOMENTS__PEAK_Z=1.7`. As três que mais importam:
 |---|---|---|
 | `moments.peak_z` | 1.3 | sensibilidade do gate. Mais alto = menos candidatos e menos custo |
 | `classify.min_score` | 7.0 | nota mínima do clipe. 8+ é seco, 6 é spam |
-| `publish.auto` / `daily_max` | `false` / 6 | publica sozinho os aprovados, um por horário de `schedule_hours`, nota mais alta antes |
+| `publish.auto` / `daily_max` | `false` / 6 | publica sozinho os aprovados, um por horário de `schedule_hours`, na ordem de `publish.order` (nota, novos ou antigos) |
 
 Todas as chaves, os modelos e como trocar, custo e CPU estão em
 [docs/CONFIGURACAO.md](docs/CONFIGURACAO.md). Para publicar no YouTube, siga
