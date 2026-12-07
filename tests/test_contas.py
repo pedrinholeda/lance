@@ -80,7 +80,7 @@ def test_aba_do_google_fechada_nao_trava_o_conectar(db, stream_id, tokens, monke
 
     calls, release = [], threading.Event()
 
-    def fake_authorize(account=None, timeout=None):
+    def fake_authorize(account=None, timeout=None, on_url=None):
         calls.append(timeout)
         release.wait(5)
         raise RuntimeError("ninguem autorizou")
@@ -108,3 +108,52 @@ def test_aba_do_google_fechada_nao_trava_o_conectar(db, stream_id, tokens, monke
             t.join(5)
     assert len(calls) == 2 and calls[0] == accounts.CONNECT_TIMEOUT
     assert state()["connecting"] is False  # a ultima tentativa terminou (com erro)
+
+
+def test_abriu_no_navegador_errado_da_para_tentar_de_novo_na_hora(
+    db, stream_id, tokens, monkeypatch
+):
+    """Esperar 5 min para tentar de novo nao faz sentido: o painel mostra o link e recomeca."""
+    import threading
+
+    from pipeline.config import DEFAULTS
+
+    release = threading.Event()
+    calls = []
+
+    def fake_authorize(account=None, timeout=None, on_url=None):
+        n = len(calls) + 1
+        calls.append(n)
+        on_url(f"https://accounts.google.com/o/oauth2/auth?try={n}")
+        if n == 1:
+            release.wait(5)
+            raise RuntimeError("ninguem autorizou")
+        _token(yt.token_path(account))  # a segunda tentativa autoriza
+
+    monkeypatch.setattr(yt, "client_secret_ok", lambda: True)
+    monkeypatch.setattr(yt, "authorize", fake_authorize)
+    monkeypatch.setattr(accounts, "_connecting", {})
+
+    def state():
+        return {a["id"]: a for a in accounts.summary(DEFAULTS, db)}["principal"]
+
+    def wait_threads():
+        for t in threading.enumerate():
+            if t.name.startswith("yt-auth-") and t is not threading.current_thread():
+                t.join(0.2 if not release.is_set() else 5)
+
+    accounts.start_connect("principal")
+    wait_threads()
+    first = state()
+    assert first["connecting"] is True and first["auth_url"].endswith("try=1")
+    after = []
+    accounts.start_connect("principal", restart=True, after=lambda: after.append(1))
+    wait_threads()
+    assert after == [1]  # autorizou: busca as views na hora
+    assert state()["connected"] is True and state()["connecting"] is False
+    release.set()  # a primeira acaba depois, com erro: nao estraga a conta conectada
+    wait_threads()
+    assert len(calls) == 2
+    done = state()
+    assert done["connected"] and not done["connecting"] and not done["error"]
+    assert not done["auth_url"]

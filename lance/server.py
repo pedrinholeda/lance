@@ -1149,7 +1149,14 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                             "error": f"painel na rede: no servidor, rode python lance.py youtube auth --conta {acc}",
                         },
                     )
-                accounts.start_connect(acc)
+                try:
+                    restart = bool(json.loads(body or b"{}").get("restart"))
+                except (ValueError, AttributeError):
+                    restart = False
+                from .views import refresh as refresh_views
+
+                # as views aparecem logo depois de conectar, sem esperar o ciclo de 6h
+                accounts.start_connect(acc, restart=restart, after=lambda: refresh_views(db))
                 return reply(202, {"ok": True, "id": acc})
             except ValueError as exc:
                 return reply(400, {"ok": False, "error": str(exc)})

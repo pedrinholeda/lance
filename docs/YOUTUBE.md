@@ -155,8 +155,11 @@ Ler views pede a permissão `youtube.readonly`. Token autorizado antes desta ver
 python lance.py youtube auth
 ```
 
-Conectar pelo painel espera a volta do Google por até 5 minutos. Se você fechar a aba sem
-autorizar, o botão volta depois desse tempo e abre uma autorização nova.
+Conectar pelo painel abre o Google no navegador padrão. Enquanto espera, a conta mostra
+"Abrir neste navegador", "Copiar link" e "Recomeçar": se abriu no navegador errado ou a aba
+fechou, dá para seguir na hora. Sem resposta em 5 minutos, a tentativa acaba sozinha. Assim
+que a conta autoriza, o lance busca as views (sem esperar o ciclo de 6 horas); elas aparecem
+em Canal, na lista Publicados.
 
 ## Numa VPS / Docker
 

@@ -247,6 +247,7 @@ export type Publish = {
     connected: boolean;
     reads?: boolean;
     connecting: boolean;
+    auth_url?: string | null;
     error: string | null;
     lives: string[];
   }[];
@@ -274,7 +275,9 @@ export function usePublish() {
   return useQuery({
     queryKey: ["publish"],
     queryFn: () => getJson<Publish>("/api/publish"),
-    refetchInterval: () => (liveOnline ? 60000 : 5000),
+    // conectando uma conta: atualiza rápido para o link e o "conectada" aparecerem na hora
+    refetchInterval: (q) =>
+      q.state.data?.accounts.some((a) => a.connecting) ? 2000 : liveOnline ? 60000 : 5000,
   });
 }
 

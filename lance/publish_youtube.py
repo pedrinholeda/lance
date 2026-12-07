@@ -129,11 +129,16 @@ def _credentials(account: str | None = None):
 
 
 def authorize(
-    port: int = 0, account: str | None = None, timeout: int | None = None
+    port: int = 0,
+    account: str | None = None,
+    timeout: int | None = None,
+    on_url: Any = None,
 ) -> dict[str, Any]:
     """Abre o navegador, autoriza e salva o token. Precisa rodar uma vez.
 
     timeout: segundos esperando o Google voltar; sem ele, aba fechada = espera eterna.
+    on_url: recebe o link da autorizacao, para o painel mostrar quando o navegador que
+    abriu nao e o certo.
     """
     if not client_secret_ok():
         raise YouTubeError(
@@ -142,8 +147,15 @@ def authorize(
         )
     from google_auth_oauthlib.flow import InstalledAppFlow
 
+    class Flow(InstalledAppFlow):
+        def authorization_url(self, **kwargs: Any) -> Any:
+            url, state = super().authorization_url(**kwargs)
+            if on_url:
+                on_url(url)
+            return url, state
+
     secret_file = client_secret_path()
-    flow = InstalledAppFlow.from_client_secrets_file(str(secret_file), SCOPES_AUTH)
+    flow = Flow.from_client_secrets_file(str(secret_file), SCOPES_AUTH)
     creds = flow.run_local_server(
         port=port,
         open_browser=True,
