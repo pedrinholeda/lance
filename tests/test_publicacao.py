@@ -39,6 +39,23 @@ def test_relatorio_separa_prontos_fila_e_publicados(db, stream_id):
     assert out["account"]["token_path"] is None and out["account"]["client_secret_path"] is None
 
 
+def test_publicados_vem_todos_para_o_painel_paginar(db, stream_id):
+    """So vinham os 30 ultimos: com 45 publicados, 15 sumiam da tela (o painel pagina)."""
+    now = time.time()
+    for i in range(45):
+        db.add_clip(
+            stream_id,
+            score=8.0,
+            title=f"clipe {i}",
+            path=f"{i}.mp4",
+            review="approved",
+            published={"state": "done", "at": now - i * 3600},
+        )
+    out = report(_cfg(), db)
+    assert len(out["published"]) == 45
+    assert out["published"][0]["title"] == "clipe 0"  # o mais novo primeiro
+
+
 def test_tirar_da_fila_volta_para_revisao_e_desfazer_devolve(db, stream_id):
     """Canal > Tirar da fila manda "pending"; o Desfazer manda "approve" de novo."""
     a = db.add_clip(stream_id, score=8.0, title="a", path="a.mp4", review="approved")
