@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { ORDER_TEXT, postJson, useLanceState, usePublish } from "../api";
 import type { PubJob, Publish } from "../api";
 import { Identity } from "../Identity";
@@ -69,6 +70,40 @@ function Header({ d }: { d: Publish }) {
         note={d.auto.on ? d.auto.hours.map((h) => `${h}h`).join(" · ") : "ligue o publicar sozinho"}
       />
     </div>
+  );
+}
+
+// lista longa em páginas: "1–10 de 45" e anterior/próxima
+function Paged<T>({ items, per, children }: { items: T[]; per: number; children: (page: T[]) => ReactNode }) {
+  const [page, setPage] = useState(0);
+  const pages = Math.max(1, Math.ceil(items.length / per));
+  const cur = Math.min(page, pages - 1);
+  const start = cur * per;
+  const nav = "rounded-lg px-2.5 py-1 hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent";
+  return (
+    <>
+      {children(items.slice(start, start + per))}
+      {pages > 1 && (
+        <div className="mt-2 flex items-center justify-between text-footnote text-fg-muted">
+          <span className="tabular-nums">
+            {start + 1}–{Math.min(start + per, items.length)} de {items.length}
+          </span>
+          <span className="flex gap-1">
+            <button className={nav} disabled={cur === 0} onClick={() => setPage(cur - 1)} aria-label="página anterior">
+              ‹ Anterior
+            </button>
+            <button
+              className={nav}
+              disabled={cur >= pages - 1}
+              onClick={() => setPage(cur + 1)}
+              aria-label="próxima página"
+            >
+              Próxima ›
+            </button>
+          </span>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -524,29 +559,38 @@ export function Publicacao() {
             {d.published.length === 0 ? (
               <Empty>Nada publicado ainda.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
-                {d.published.map((c) => (
-                  <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
-                    <span className="min-w-0 flex-1 truncate">{c.title}</span>
-                    <span className="text-fg-subtle">{c.slug}</span>
-                    {c.views != null && (
-                      <span className="text-footnote tabular-nums text-fg-muted">
-                        {c.views.toLocaleString("pt-BR")} views
-                      </span>
-                    )}
-                    <time className="text-footnote text-fg-muted">
-                      {c.scheduled_for && c.scheduled_for * 1000 > Date.now()
-                        ? `agendado ${when(c.scheduled_for)}`
-                        : when(c.at)}
-                    </time>
-                    {c.url && /^https:\/\//.test(c.url) && (
-                      <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-footnote underline">
-                        abrir
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <Paged items={d.published} per={10}>
+                {(page) => (
+                  <ul className="divide-y divide-line">
+                    {page.map((c) => (
+                      <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
+                        <span className="min-w-0 flex-1 truncate">{c.title}</span>
+                        <span className="text-fg-subtle">{c.slug}</span>
+                        {c.views != null && (
+                          <span className="text-footnote tabular-nums text-fg-muted">
+                            {c.views.toLocaleString("pt-BR")} views
+                          </span>
+                        )}
+                        <time className="text-footnote text-fg-muted">
+                          {c.scheduled_for && c.scheduled_for * 1000 > Date.now()
+                            ? `agendado ${when(c.scheduled_for)}`
+                            : when(c.at)}
+                        </time>
+                        {c.url && /^https:\/\//.test(c.url) && (
+                          <a
+                            href={c.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-footnote underline"
+                          >
+                            abrir
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Paged>
             )}
           </Card>
 

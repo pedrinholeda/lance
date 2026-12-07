@@ -114,10 +114,11 @@ def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
             continue
         ready.append(_clip(r))
 
+    # ate 200: o painel pagina (antes eram so os 30 ultimos e os mais velhos sumiam)
     done_rows = conn.execute(
         "SELECT c.*, s.slug FROM clips c LEFT JOIN streams s ON s.id = c.stream_id"
         " WHERE c.published IS NOT NULL AND json_extract(c.published,'$.state') = 'done'"
-        " ORDER BY json_extract(c.published,'$.at') DESC LIMIT 30"
+        " ORDER BY json_extract(c.published,'$.at') DESC LIMIT 200"
     ).fetchall()
     published = []
     used_today = 0
