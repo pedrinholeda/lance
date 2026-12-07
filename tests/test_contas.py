@@ -70,3 +70,41 @@ def test_conectar_sem_client_secret_explica(tokens, monkeypatch):
     monkeypatch.setattr(yt, "client_secret_ok", lambda: False)
     with pytest.raises(ValueError, match="client_secret"):
         accounts.start_connect("principal")
+
+
+def test_aba_do_google_fechada_nao_trava_o_conectar(db, stream_id, tokens, monkeypatch):
+    """Fechar a aba sem autorizar deixava "autorize no navegador..." para sempre."""
+    import threading
+
+    from pipeline.config import DEFAULTS
+
+    calls, release = [], threading.Event()
+
+    def fake_authorize(account=None, timeout=None):
+        calls.append(timeout)
+        release.wait(5)
+        raise RuntimeError("ninguem autorizou")
+
+    monkeypatch.setattr(yt, "client_secret_ok", lambda: True)
+    monkeypatch.setattr(yt, "authorize", fake_authorize)
+    monkeypatch.setattr(accounts, "_connecting", {})
+    now = [1000.0]
+    monkeypatch.setattr(accounts, "_now", lambda: now[0])
+
+    def state():
+        return {a["id"]: a for a in accounts.summary(DEFAULTS, db)}["principal"]
+
+    accounts.start_connect("principal")
+    accounts.start_connect("principal")  # clique duplo enquanto espera: uma janela so
+    assert state()["connecting"] is True
+    now[0] += accounts.CONNECT_TIMEOUT + 1
+    late = state()
+    assert late["connecting"] is False and "de novo" in late["error"]
+    accounts.start_connect("principal")  # o botao volta e abre outra autorizacao
+    assert state()["connecting"] is True
+    release.set()
+    for t in threading.enumerate():
+        if t.name.startswith("yt-auth-"):
+            t.join(5)
+    assert len(calls) == 2 and calls[0] == accounts.CONNECT_TIMEOUT
+    assert state()["connecting"] is False  # a ultima tentativa terminou (com erro)
