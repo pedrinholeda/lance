@@ -18,6 +18,19 @@ from . import publish_youtube as yt
 _lock = threading.Lock()
 _connecting: dict[str, dict[str, Any]] = {}
 
+# quem fecha a aba do Google sem autorizar deixava o botao preso em "autorize no
+# navegador..." ate reiniciar o lance: depois deste tempo a tentativa morre e o botao volta
+CONNECT_TIMEOUT = 300
+EXPIRED = "a autorizacao nao terminou no navegador; clique para conectar de novo"
+
+
+def _now() -> float:
+    return time.time()
+
+
+def _waiting(conn: dict[str, Any]) -> bool:
+    return conn.get("state") == "waiting" and _now() - conn.get("at", 0) < CONNECT_TIMEOUT
+
 
 def _data(cfg: Any) -> dict[str, Any]:
     return getattr(cfg, "data", cfg) or {}
@@ -49,8 +62,10 @@ def summary(cfg: Any, db: Any) -> list[dict[str, Any]]:
                 "connected": yt.authorized(acc),
                 # conectada so com upload: publica, mas as views nao voltam
                 "reads": yt.can_read(acc),
-                "connecting": conn.get("state") == "waiting",
-                "error": conn.get("error"),
+                "connecting": _waiting(conn),
+                "error": EXPIRED
+                if conn.get("state") == "waiting" and not _waiting(conn)
+                else conn.get("error"),
                 "lives": sorted(lives.get(acc, [])),
             }
         )
@@ -140,19 +155,23 @@ def start_connect(account: str) -> str:
         raise ValueError(
             "falta o client_secret.json do Google Cloud na raiz do lance (veja docs/YOUTUBE.md)"
         )
+    attempt = object()
     with _lock:
-        if (_connecting.get(acc) or {}).get("state") == "waiting":
+        if _waiting(_connecting.get(acc) or {}):
             return acc
-        _connecting[acc] = {"state": "waiting", "at": time.time()}
+        _connecting[acc] = {"state": "waiting", "at": _now(), "attempt": attempt}
 
     def run() -> None:
         try:
-            yt.authorize(account=acc)
-            state = {"state": "done"}
+            yt.authorize(account=acc, timeout=CONNECT_TIMEOUT)
+            state: dict[str, Any] = {"state": "done"}
         except Exception as exc:
-            state = {"state": "error", "error": str(exc)[:200]}
+            timed_out = type(exc).__name__ == "WSGITimeoutError"
+            state = {"state": "error", "error": EXPIRED if timed_out else str(exc)[:200]}
         with _lock:
-            _connecting[acc] = state
+            # uma tentativa velha que acaba tarde nao apaga a nova
+            if (_connecting.get(acc) or {}).get("attempt") is attempt:
+                _connecting[acc] = state
 
     threading.Thread(target=run, daemon=True, name=f"yt-auth-{acc}").start()
     return acc

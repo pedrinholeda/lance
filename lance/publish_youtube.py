@@ -128,8 +128,13 @@ def _credentials(account: str | None = None):
     return creds
 
 
-def authorize(port: int = 0, account: str | None = None) -> dict[str, Any]:
-    """Abre o navegador, autoriza e salva o token. Precisa rodar uma vez."""
+def authorize(
+    port: int = 0, account: str | None = None, timeout: int | None = None
+) -> dict[str, Any]:
+    """Abre o navegador, autoriza e salva o token. Precisa rodar uma vez.
+
+    timeout: segundos esperando o Google voltar; sem ele, aba fechada = espera eterna.
+    """
     if not client_secret_ok():
         raise YouTubeError(
             "client_secret.json nao encontrado. Coloque na raiz do projeto ou em work/. "
@@ -144,6 +149,7 @@ def authorize(port: int = 0, account: str | None = None) -> dict[str, Any]:
         open_browser=True,
         authorization_prompt_message="Autorize no navegador que abrir...",
         success_message="Autorizado. Pode fechar esta aba.",
+        timeout_seconds=timeout,
     )
     path = token_path(account)
     path.parent.mkdir(parents=True, exist_ok=True)

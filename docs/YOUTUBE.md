@@ -155,6 +155,9 @@ Ler views pede a permissão `youtube.readonly`. Token autorizado antes desta ver
 python lance.py youtube auth
 ```
 
+Conectar pelo painel espera a volta do Google por até 5 minutos. Se você fechar a aba sem
+autorizar, o botão volta depois desse tempo e abre uma autorização nova.
+
 ## Numa VPS / Docker
 
 O token fica em `work/`, que é volume do container. **Autorizar na sua máquina basta**:
