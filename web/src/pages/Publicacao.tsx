@@ -72,6 +72,43 @@ function Header({ d }: { d: Publish }) {
   );
 }
 
+// esperando o Google: se abriu no navegador errado, abre aqui, copia o link ou recomeça na hora
+function ConnectWaiting({ url, onRestart }: { url: string | null; onRestart: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const link = "font-semibold text-accent hover:underline";
+  return (
+    <div className="w-full rounded-lg bg-muted px-3 py-2 text-footnote">
+      <p className="font-semibold">Autorize no Google para terminar.</p>
+      <p className="text-fg-muted">
+        Abri a página no navegador padrão. Abriu no lugar errado ou fechou a aba?
+      </p>
+      <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+        {url && (
+          <>
+            <a href={url} target="_blank" rel="noreferrer" className={link}>
+              Abrir neste navegador
+            </a>
+            <button
+              className={link}
+              onClick={() =>
+                navigator.clipboard?.writeText(url).then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                })
+              }
+            >
+              {copied ? "Link copiado" : "Copiar link"}
+            </button>
+          </>
+        )}
+        <button className={link} onClick={onRestart}>
+          Recomeçar
+        </button>
+      </p>
+    </div>
+  );
+}
+
 // contas do YouTube: cada live publica pela sua; conectar abre o Google neste computador
 function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
   const state = useLanceState();
@@ -122,26 +159,32 @@ function Accounts({ d, onChange }: { d: Publish; onChange: () => void }) {
                   desconectar
                 </button>
               ) : (
-                <button
-                  onClick={() => call(`/api/accounts/${a.id}/connect`)}
-                  disabled={a.connecting}
-                  className="rounded-lg bg-accent px-3 py-1 text-footnote font-semibold text-[#141414] disabled:opacity-60"
-                >
-                  {a.connecting ? "autorize no navegador…" : "Conectar"}
-                </button>
+                !a.connecting && (
+                  <button
+                    onClick={() => call(`/api/accounts/${a.id}/connect`)}
+                    className="rounded-lg bg-accent px-3 py-1 text-footnote font-semibold text-[#141414]"
+                  >
+                    Conectar
+                  </button>
+                )
               )}
             </span>
-            {a.connected && a.reads === false && (
+            {a.connected && a.reads === false && !a.connecting && (
               <p className="w-full text-footnote text-warn">
                 Esta conta foi conectada antes de o lance ler as views: ela publica, mas as views não aparecem.{" "}
                 <button
                   onClick={() => call(`/api/accounts/${a.id}/connect`)}
-                  disabled={a.connecting}
-                  className="font-semibold underline disabled:opacity-60"
+                  className="font-semibold underline"
                 >
-                  {a.connecting ? "autorize no navegador…" : "Conectar de novo"}
+                  Conectar de novo
                 </button>
               </p>
+            )}
+            {a.connecting && (
+              <ConnectWaiting
+                url={a.auth_url ?? null}
+                onRestart={() => call(`/api/accounts/${a.id}/connect`, { restart: true })}
+              />
             )}
             {a.error && <p className="w-full text-footnote text-danger">{a.error}</p>}
             {editing === a.id && <Identity acc={a} onSaved={onChange} />}

@@ -536,6 +536,22 @@ def test_contas_pelo_painel(panel, db, stream_id):
     assert status == 403
 
 
+def test_conectar_de_novo_pelo_painel_recomeca(panel, monkeypatch):
+    from lance import accounts
+
+    seen = []
+    monkeypatch.setattr(
+        accounts,
+        "start_connect",
+        lambda acc, restart=False, after=None: seen.append((restart, after)),
+    )
+    req = panel["request"]
+    assert req("POST", "/api/accounts/principal/connect", {}, JSON)[0] == 202
+    assert req("POST", "/api/accounts/principal/connect", {"restart": True}, JSON)[0] == 202
+    assert [r for r, _ in seen] == [False, True]
+    assert seen[0][1]() == 0  # depois de conectar busca as views (nada publicado aqui)
+
+
 def test_identidade_pelo_painel(panel):
     import base64
 
