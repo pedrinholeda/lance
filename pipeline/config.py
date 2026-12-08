@@ -212,6 +212,8 @@ DEFAULTS: dict[str, Any] = {
         "enabled": True,
         "clip_retention_days": 30,
         "keep_unpublished_days": 0,
+        # rejeitado perde o video depois de N dias (o voto fica); 0 = nunca
+        "rejected_days": 7,
         "db_retention_days": 90,
         "run_every_hours": 6,
     },

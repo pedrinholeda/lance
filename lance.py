@@ -683,6 +683,12 @@ def cmd_enviar(cfg: Config, args: argparse.Namespace) -> int:
             refresh(db)
     except Exception as exc:
         print(f"views do YouTube: {exc}")
+    try:  # com o lance quase sempre fechado, a limpeza de disco roda aqui tambem
+        from lance.maintenance import purge
+
+        purge(cfg, db)
+    except Exception as exc:
+        print(f"limpeza: {exc}")
     return 1 if out["failed"] and not out["sent"] else 0
 
 

@@ -79,7 +79,13 @@ def _published(raw: Any) -> bool:
 
 
 def _rejected_ids(db: Any) -> list[int]:
-    return [int(r["id"]) for r in db.clips_by("rejeitados", limit=100000)]
+    """Rejeitados que ainda tem o video no disco (a limpeza automatica tira o video e deixa
+    o registro, que guarda o voto)."""
+    return [
+        int(r["id"])
+        for r in db.clips_by("rejeitados", limit=100000)
+        if r["path"] and Path(r["path"]).exists()
+    ]
 
 
 def _published_sources(db: Any) -> list[Path]:
