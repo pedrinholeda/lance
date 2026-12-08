@@ -3,6 +3,9 @@
 Vale ler antes de mandar qualquer coisa: o lance roda sozinho por horas em várias lives ao
 mesmo tempo, então "não derrubar nada" e "não gastar API à toa" fazem parte de estar correto.
 
+Usa um agente de IA (Claude Code, Codex, Cursor)? O [AGENTS.md](AGENTS.md) tem o resumo
+do projeto, os comandos e as armadilhas que ele precisa saber.
+
 ## Reportar bug
 
 Abra uma issue com o modelo **Bug**: o que você fez, o que esperava, o que aconteceu, a
