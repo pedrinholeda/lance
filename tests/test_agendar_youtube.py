@@ -112,6 +112,36 @@ def test_envio_agendado_sobe_privado_com_publish_at(db, stream_id, tmp_path, mon
     assert slot in publish.taken_slots(db, now)
 
 
+def test_enviar_uma_vez_agenda_sobe_tudo_e_termina(db, stream_id, tmp_path, monkeypatch):
+    """Ligar o PC: o lance abre, envia o que tiver ja agendado e fecha."""
+    for score in (9.0, 8.0):
+        _clip(db, stream_id, tmp_path, score)
+    sent = []
+
+    def fake_upload(path, **kw):
+        sent.append(kw["publish_at"])
+        return {"id": f"v{len(sent)}", "url": "https://youtu.be/x", "title": "t", "account": None}
+
+    monkeypatch.setattr(publish.yt, "upload", fake_upload)
+    out = publish.send_once(db, _cfg())
+    assert out == {"scheduled": 2, "sent": 2, "failed": 0}
+    assert all(sent)  # os dois subiram agendados
+    left = db.conn().execute("SELECT COUNT(*) n FROM publish_queue WHERE state='queued'")
+    assert left.fetchone()["n"] == 0
+
+
+def test_enviar_uma_vez_para_quando_o_envio_falha(db, stream_id, tmp_path, monkeypatch):
+    _clip(db, stream_id, tmp_path, 9.0)
+
+    def broken(path, **kw):
+        raise RuntimeError("sem internet")
+
+    monkeypatch.setattr(publish.yt, "upload", broken)
+    out = publish.send_once(db, _cfg())
+    # falhou uma vez: fica na fila para a proxima abertura, sem ficar tentando sem fim
+    assert out == {"scheduled": 1, "sent": 0, "failed": 1}
+
+
 def test_canal_mostra_os_horarios_livres_quando_agenda(db, stream_id, tmp_path):
     _clip(db, stream_id, tmp_path, 9.0)
     publish.schedule_ahead(db, _cfg(daily_max=1), now=_at(10))

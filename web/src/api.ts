@@ -266,7 +266,7 @@ export type Publish = {
     next_ids: number[];
     next_at: number[];
   };
-  system: { windows: boolean; autostart: boolean };
+  system: { windows: boolean; autostart: boolean; autostart_mode?: "iniciar" | "enviar" | null };
   quota: { used_today: number; limit: number };
   queue: PubJob[];
   ready: PubClip[];

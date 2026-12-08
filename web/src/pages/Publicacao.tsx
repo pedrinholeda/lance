@@ -400,11 +400,11 @@ export function Publicacao() {
       ) : (
         <>
           <Header d={d} />
-          {d.auto.on && d.system.windows && !d.system.autostart && (
+          {d.auto.on && d.system.windows && !d.auto.ahead && !d.system.autostart && (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3">
               <p className="min-w-0 flex-1">
-                O publicar sozinho só funciona com o lance aberto nos horários. Abra o lance junto com o Windows para não
-                perder nenhum.
+                Sem agendar no YouTube, o publicar sozinho só funciona com o lance aberto nos horários. Com privacidade
+                pública, o lance agenda e o PC pode ficar desligado.
               </p>
               <button
                 className={`${btn} bg-accent text-[#141414]`}
@@ -415,17 +415,32 @@ export function Publicacao() {
               </button>
             </div>
           )}
-          {d.system.autostart && (
-            <p className="text-footnote text-fg-subtle">
-              O lance abre junto com o Windows.{" "}
-              <button
-                className="underline"
-                disabled={busy !== null}
-                onClick={() => act("autostart", "/api/system/autostart", { on: false })}
-              >
-                não abrir mais
-              </button>
-            </p>
+          {d.system.windows && (
+            <div className="flex flex-wrap items-center gap-2 text-footnote text-fg-muted">
+              <span>Ao ligar o PC:</span>
+              {(
+                [
+                  [null, "nada"],
+                  ["enviar", "enviar a fila e fechar"],
+                  ["iniciar", "abrir o lance"],
+                ] as const
+              ).map(([mode, label]) => {
+                const cur = d.system.autostart_mode ?? null;
+                return (
+                  <button
+                    key={label}
+                    aria-pressed={cur === mode}
+                    disabled={busy !== null || cur === mode}
+                    onClick={() =>
+                      act("autostart", "/api/system/autostart", mode ? { on: true, mode } : { on: false })
+                    }
+                    className={`rounded-full px-3 py-1 ${cur === mode ? "bg-surface font-semibold text-fg" : "hover:bg-muted"}`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           )}
 
           {!d.account.ready && (

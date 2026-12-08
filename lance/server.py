@@ -600,7 +600,10 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
 
                 try:
                     payload = json.loads(body or b"{}")
-                    code, out = 200, {"ok": True, "on": set_autostart(bool(payload.get("on")))}
+                    # "enviar": ao ligar o PC so agenda e envia a fila e fecha
+                    mode = str(payload.get("mode") or "iniciar")
+                    on = set_autostart(bool(payload.get("on")), mode=mode)
+                    code, out = 200, {"ok": True, "on": on}
                 except (ValueError, OSError) as exc:
                     code, out = 400, {"ok": False, "error": str(exc)}
                 self._send(code, json.dumps(out).encode(), "application/json; charset=utf-8")

@@ -48,7 +48,8 @@ marca. Se você quiser, publica no YouTube.
 **Publica**
 - Você aprova na Revisão; o canal publica sozinho os aprovados, um por horário, até 6 por dia
 - Título, legenda e hashtags pela IA quando o juiz não deu; nova tentativa com espera crescente
-- Abre com o Windows e não deixa o PC suspender, para não perder horário
+- Público sai agendado no YouTube: o PC pode ficar desligado no horário. Ao ligar o PC, o
+  lance pode só enviar a fila e fechar
 - Ou pegue os arquivos (`.mp4`, `.txt`, `.json`) e use o seu postador
 
 **Painel**
@@ -152,6 +153,7 @@ trocar o gancho e a chamada depois.
 | `compilado --live X [--dia AAAA-MM-DD] [--top 5] [--tema bug] [--dias 7]` | junta os melhores clipes do dia num vídeo só; `--tema` só um tipo (bug, acidente, susto, raiva, risada, jogada), `--dias` mais dias para trás, `--live todas` todas as lives |
 | `editar ID [--gancho T] [--chamada T] [--sem-chamada]` | troca as frases e refaz o clipe |
 | `publish --clip ID` · `queue [--drain]` | publica e mostra a fila do YouTube |
+| `enviar` | agenda e envia a fila no YouTube uma vez e fecha (o que roda ao ligar o PC) |
 | `facecam live` | testa a detecção da facecam |
 | `purge [--dry-run]` | limpeza de disco |
 | `doctor` · `selftest` | confere o ambiente · teste de ponta a ponta sem rede |

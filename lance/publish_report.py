@@ -63,9 +63,14 @@ def _clip(row: Any) -> dict[str, Any]:
 
 
 def _system() -> dict[str, Any]:
-    from .desktop import autostart_enabled, is_windows
+    from .desktop import autostart_enabled, autostart_mode, is_windows
 
-    return {"windows": is_windows(), "autostart": autostart_enabled()}
+    return {
+        "windows": is_windows(),
+        "autostart": autostart_enabled(),
+        # "iniciar" (abre tudo), "enviar" (envia a fila e fecha) ou None
+        "autostart_mode": autostart_mode(),
+    }
 
 
 def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:

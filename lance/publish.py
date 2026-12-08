@@ -373,6 +373,29 @@ def schedule_ahead(db: DB, cfg: Any, now: float | None = None) -> list[tuple[int
     return out
 
 
+def send_once(db: DB, cfg: Any) -> dict[str, int]:
+    """Uma rodada so: agenda os proximos e envia tudo que esta vencido. Para `lance.py
+    enviar`, que o Windows roda ao ligar o PC e termina sozinho.
+
+    Cada job tenta uma vez: o que falhar fica na fila, com a espera do retry, para a
+    proxima abertura (sem internet, nao fica tentando sem fim).
+    """
+    scheduled = len(schedule_ahead(db, cfg))
+    sent = failed = 0
+    seen: set[int] = set()
+    while True:
+        jobs = [j for j in db.due_publish_jobs(50) if int(j["id"]) not in seen]
+        if not jobs:
+            break
+        seen.update(int(j["id"]) for j in jobs)
+        for res in run_queue(db, cfg, limit=len(jobs)):
+            if res["ok"]:
+                sent += 1
+            else:
+                failed += 1
+    return {"scheduled": scheduled, "sent": sent, "failed": failed}
+
+
 def _iso(ts: float) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 

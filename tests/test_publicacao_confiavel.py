@@ -139,6 +139,20 @@ def test_abrir_com_o_windows_liga_e_desliga(tmp_path):
     assert not desktop.autostart_enabled(tmp_path)
 
 
+def test_ao_ligar_o_pc_so_envia_e_fecha(tmp_path):
+    """Sem deixar o lance aberto: o Windows roda `lance.py enviar`, que termina sozinho."""
+    assert desktop.autostart_mode(tmp_path) is None
+    desktop.set_autostart(True, tmp_path, root=tmp_path, mode="enviar")
+    script = (tmp_path / desktop.STARTUP_NAME).read_text(encoding="utf-8")
+    assert "lance.py enviar" in script and "iniciar" not in script
+    assert "/min" in script and "chcp 65001" in script
+    assert desktop.autostart_mode(tmp_path) == "enviar"
+    desktop.set_autostart(True, tmp_path, root=tmp_path)  # o padrao continua abrindo tudo
+    assert desktop.autostart_mode(tmp_path) == "iniciar"
+    with pytest.raises(ValueError):
+        desktop.set_autostart(True, tmp_path, root=tmp_path, mode="outro")
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="so o cmd do Windows le o atalho")
 def test_abrir_com_o_windows_acha_pasta_com_acento(tmp_path):
     """Em C:\\Users\\Usuário o cmd lia o atalho em cp850 e nao achava o iniciar.bat."""
