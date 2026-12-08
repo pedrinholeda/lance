@@ -19,7 +19,8 @@ corta, você revisa no painel e o canal publica sozinho os aprovados.
       tela estreita (fase 6)
 - [x] Publicar sozinho como fila de aprovados: um por horário, até 6 por dia, título pela IA
       quando o juiz não deu, views de volta para a nota
-- [x] Lance sempre aberto nos horários: abre com o Windows e o PC não suspende
+- [x] Lance sempre aberto nos horários: abre com o Windows e o PC não suspende (depois da
+      1.0 dá para escolher só enviar e fechar)
 - [x] Disco sob controle: VOD apagado depois de cortar, aba Armazenamento, limpeza automática
 - [x] Juiz com o seu gosto: exemplos dos seus votos e escala de nota
 
@@ -35,6 +36,9 @@ Já saiu (vai na próxima versão):
       o PC o lance pode só enviar e fechar (`lance.py enviar`)
 - [x] Conectar a conta do YouTube de novo na hora (link para abrir em outro navegador) e
       views logo depois de autorizar
+- [x] Ao ligar o PC: nada, só enviar a fila e fechar, ou abrir o lance (em Canal)
+- [x] Assistir o clipe na lista dos próximos a sair, sem abrir a edição
+- [x] Limpeza automática também de clipes rejeitados (7 dias) e capturas de lives paradas
 
 **Visual novo do painel** (em andamento, [#162](https://github.com/pedrinholeda/lance/issues/162),
 um PR por etapa)
@@ -73,6 +77,7 @@ para usar.
 - [ ] Painel fora de casa: guia com Tailscale (`iniciar --host` com senha já funciona na rede
       de casa)
 - [ ] `faster-whisper` opcional documentado
+- [ ] Enviar a fila num horário fixo (Agendador de Tarefas do Windows), além de ao ligar o PC
 
 **Problema conhecido do ambiente**
 - Antivírus ou rede que inspeciona HTTPS troca o certificado e a chamada ao openrouter.ai
