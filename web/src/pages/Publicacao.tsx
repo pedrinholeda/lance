@@ -325,6 +325,8 @@ export function Publicacao() {
 
   const btn = "rounded-lg px-3 py-1.5 text-footnote font-semibold disabled:opacity-50";
   const [showRest, setShowRest] = useState(false);
+  // assistir na propria lista: decide se fica ou sai da fila sem abrir o clipe
+  const [watching, setWatching] = useState<number | null>(null);
   // com publicar sozinho: os proximos na ordem da fila; o resto fica recolhido
   const order = d?.auto.on ? d.auto.next_ids : [];
   const upNext = d
@@ -356,6 +358,15 @@ export function Publicacao() {
                 <span className="rounded-md bg-warn/15 px-1.5 py-0.5 text-caption text-warn">sem título</span>
               )}
               <span className="text-fg-subtle">{c.slug}</span>
+              {c.has_file && (
+                <button
+                  className={`${btn} ${watching === c.id ? "bg-accent text-[#141414]" : "hover:bg-muted"}`}
+                  aria-expanded={watching === c.id}
+                  onClick={() => setWatching(watching === c.id ? null : c.id)}
+                >
+                  {watching === c.id ? "Fechar" : "▶ Assistir"}
+                </button>
+              )}
               <a href={`#/clipes?clip=${c.id}&aba=aprovados`} className={`${btn} hover:bg-muted`}>
                 Editar
               </a>
@@ -375,6 +386,18 @@ export function Publicacao() {
               >
                 {busy === `p${c.id}` ? "Pondo na fila…" : "Publicar agora"}
               </button>
+              {watching === c.id && (
+                <div className="w-full">
+                  <video
+                    key={c.id}
+                    src={`/media/${c.id}.mp4?v=${Math.round(c.created_at)}`}
+                    controls
+                    autoPlay
+                    playsInline
+                    className="mx-auto max-h-[70vh] rounded-xl bg-black"
+                  />
+                </div>
+              )}
             </li>
           );
         })}

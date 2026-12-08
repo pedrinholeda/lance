@@ -106,6 +106,7 @@ até 1h depois: com o PC desligado às 12h, o das 12h não sai às 17h.
 
 Em **Canal**, "Próximos a sair" lista os 6 seguintes com o horário de
 cada um ("hoje 18:00", "amanhã 09:00"); os outros aprovados ficam recolhidos logo abaixo.
+**▶ Assistir** abre o vídeo ali mesmo na lista, para decidir se ele fica ou sai.
 **Publicar agora** manda um na hora, fora da fila. **Editar** abre o clipe (gancho, legenda,
 corte, título) e **Tirar da fila** devolve o clipe para "Para revisar", com Desfazer. O Início mostra quantos saíram hoje e o
 próximo. O YouTube aceita uns 6

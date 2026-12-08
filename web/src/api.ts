@@ -212,6 +212,7 @@ export type PubClip = {
   hook: string | null;
   score: number | null;
   created_at: number;
+  has_file?: boolean;
   needs_title?: boolean;
 };
 
