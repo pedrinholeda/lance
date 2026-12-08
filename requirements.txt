@@ -1,10 +1,10 @@
-numpy>=2.0
-requests>=2.31
-yt-dlp>=2026.1.1
-streamlink>=6.0
+numpy>=2.2.6
+requests>=2.34.2
+yt-dlp>=2026.10.21
+streamlink>=8.6.3
 chat-downloader>=0.2.8
-opencv-python-headless>=4.10
+opencv-python-headless>=5.1.0.95
 
 # publicacao no YouTube
-google-api-python-client>=2.100
-google-auth-oauthlib>=1.2
+google-api-python-client>=2.203.0
+google-auth-oauthlib>=1.5.0
