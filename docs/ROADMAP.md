@@ -1,7 +1,7 @@
 # Roadmap do lance
 
-Plano de melhorias sobre o cortai original. Cada item vira um ou mais commits e uma
-entrada no [CHANGELOG](../CHANGELOG.md). A ordem prioriza: primeiro o que está quebrado,
+Plano de melhorias sobre o cortai original, com as ideias que ele deixou anotadas. Cada
+item vira um ou mais commits e uma entrada no [CHANGELOG](../CHANGELOG.md). A ordem prioriza: primeiro o que está quebrado,
 depois o que baixa custo, depois o que melhora o clipe, por último o que faz o sistema
 aprender.
 
@@ -25,7 +25,28 @@ corta, você revisa no painel e o canal publica sozinho os aprovados.
 
 ## Depois da 1.0
 
-Fica para quando o lance voltar a ser o projeto principal. Nada aqui é preciso para usar.
+Já saiu (vai na próxima versão):
+
+- [x] Canal: editar e tirar da fila os próximos a sair; quantos dias a fila leva; ordem da
+      fila (maior nota, mais novos ou mais antigos); publicados em páginas
+- [x] Título com quem fez o quê; slogan que serve para qualquer clipe não entra na fila
+- [x] Corte que já mostra algo acontecendo nos 2 primeiros segundos
+- [x] Conectar a conta do YouTube de novo na hora (link para abrir em outro navegador) e
+      views logo depois de autorizar
+
+**Visual novo do painel** (em andamento, [#162](https://github.com/pedrinholeda/lance/issues/162),
+um PR por etapa)
+- [x] Base: cores, Inter, escala de texto, cartões sem borda, botões em pílula
+- [x] Início começando pelo que precisa de você
+- [ ] Revisão de clipe com motivo de rejeição, usado no gosto do juiz
+- [ ] Grade de clipes, Canal e Lives
+- [ ] Estilo do vídeo e Ajustes em listas agrupadas
+- [ ] Textos: um nome por coisa, sem jargão, estados vazios
+- [ ] Código: separar `server.py`, `worker.py` e `ClipParts.tsx` por área, sem mudar
+      comportamento
+
+O resto fica para quando o lance voltar a ser o projeto principal. Nada aqui é preciso
+para usar.
 
 **App de verdade** (fase 8: o mesmo painel numa casca, sem reescrever)
 - [ ] Tauri em volta do painel web, com o Python empacotado (PyInstaller) como sidecar
@@ -43,15 +64,18 @@ Fica para quando o lance voltar a ser o projeto principal. Nada aqui é preciso 
 **Sinais e juiz**
 - [ ] Chat: pessoas únicas, reações BR/Twitch, compensação de atraso
 - [ ] Juiz que ordena melhor: hoje acerta ~60% sozinho (medido nos votos); a Revisão decide
+- [ ] Prompt por canal ou por jogo: o de hoje foi afinado para GTA
+- [ ] Duas ou três opções de gancho e título por clipe, medidas pelas views (do cortai)
 
 **Acesso**
 - [ ] Painel fora de casa: guia com Tailscale (`iniciar --host` com senha já funciona na rede
       de casa)
 - [ ] `faster-whisper` opcional documentado
 
-**Ambiente, não código**
-- Certificado HTTPS trocado de vez em quando nesta máquina ("self-signed certificate in
-  certificate chain" para o openrouter.ai): provável antivírus ou rede inspecionando HTTPS
+**Problema conhecido do ambiente**
+- Antivírus ou rede que inspeciona HTTPS troca o certificado e a chamada ao openrouter.ai
+  falha com "self-signed certificate in certificate chain". Não é o lance; libere o
+  domínio no antivírus.
 
 Os itens com nome entre parênteses vêm do levantamento de ferramentas parecidas no GitHub
 (novembro de 2026): a ideia é daquele projeto, a implementação aqui é nossa.
