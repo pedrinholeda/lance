@@ -7,7 +7,7 @@ COPY web/ ./
 RUN npm run build
 
 # estagio 2: o lance, so Python e ffmpeg
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
