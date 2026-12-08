@@ -16,10 +16,10 @@ def test_canal_e_link_do_credito_por_plataforma():
         "https://www.twitch.tv/cellbit",
     )
     assert vod.channel_of({"uploader_id": "facada"}, "kick")[1] == "https://kick.com/facada"
-    yt = {"uploader_id": "@zeroufoinada", "uploader_url": "https://www.youtube.com/@zeroufoinada"}
+    yt = {"uploader_id": "@canalexemplo", "uploader_url": "https://www.youtube.com/@canalexemplo"}
     assert vod.channel_of(yt, "youtube") == (
-        "zeroufoinada",
-        "https://www.youtube.com/@zeroufoinada",
+        "canalexemplo",
+        "https://www.youtube.com/@canalexemplo",
     )
 
 
