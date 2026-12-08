@@ -183,6 +183,9 @@ DEFAULTS: dict[str, Any] = {
         "auto": False,
         # ordem da fila: "nota" (mais alta antes), "novos" ou "antigos"
         "order": "nota",
+        # com privacy "public": envia antes, ja agendado no YouTube (publishAt), e o PC nao
+        # precisa estar ligado no horario; false = envia so na hora de cada horario
+        "ahead": True,
         "daily_max": 6,
         "privacy": "unlisted",
         "category_id": "20",

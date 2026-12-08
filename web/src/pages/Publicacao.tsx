@@ -62,7 +62,13 @@ function Header({ d }: { d: Publish }) {
       <Stat
         label="Publicar sozinho"
         value={d.auto.on ? `${d.auto.daily_max} por dia` : "desligado"}
-        note={d.auto.on ? `só aprovados, ${ORDER_TEXT[d.auto.order] ?? ORDER_TEXT.nota}` : "tudo passa por você"}
+        note={
+          !d.auto.on
+            ? "tudo passa por você"
+            : d.auto.ahead
+              ? "agendado no YouTube: sai com o PC desligado"
+              : `só aprovados, ${ORDER_TEXT[d.auto.order] ?? ORDER_TEXT.nota}`
+        }
       />
       <Stat
         label="Próximo horário"
