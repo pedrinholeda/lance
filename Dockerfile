@@ -1,5 +1,5 @@
 # estagio 1: compila o painel novo (web/) com Node; a imagem final nao leva Node
-FROM node:22-slim AS web
+FROM node:26-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
