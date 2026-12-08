@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# o CI so le o codigo: nenhum job precisa escrever no repositorio
+permissions:
+  contents: read
+
 jobs:
   python:
     runs-on: ubuntu-latest
