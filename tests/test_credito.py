@@ -13,7 +13,7 @@ from lance.branding import build, credit_text
         ("https://www.twitch.tv/Cellbit", "twitch.tv/cellbit"),
         ("twitch.tv/tioorochitwitch?referrer=raid", "twitch.tv/tioorochitwitch"),
         ("https://kick.com/facada/videos", "kick.com/facada"),
-        ("https://www.youtube.com/@zeroufoinada/live", "youtube.com/@zeroufoinada"),
+        ("https://www.youtube.com/@canalexemplo/live", "youtube.com/@canalexemplo"),
         ("https://youtube.com/channel/UC123", "youtube.com/channel/UC123"),
         ("https://www.youtube.com/watch?v=abc", ""),
         ("", ""),
@@ -58,18 +58,18 @@ def test_nome_do_canal_embaixo_da_imagem_e_sem_o_arroba(tmp_path):
         "logo_width": 140,
         "logo_position": "tr",
         "logo_opacity": 0.6,
-        "handle": "@zeroufoinada",
-        "end_name": "Zerou Foi Nada",
+        "handle": "@canalexemplo",
+        "end_name": "Canal Exemplo",
         "handle_style": "logo",
         "end_card": False,
     }
     chain = _filtro(marca)
     assert "colorchannelmixer=aa=0.60" in chain
-    assert "text='Zerou Foi Nada'" in chain and "y=40+78" in chain  # 140x70 + 8 de folga
-    assert "@zeroufoinada" not in chain
+    assert "text='Canal Exemplo'" in chain and "y=40+78" in chain  # 140x70 + 8 de folga
+    assert "@canalexemplo" not in chain
     # no estilo faixa, segue como era: @ na faixa e imagem sem nome
     faixa = _filtro({**marca, "handle_style": "faixa"})
-    assert "Zerou Foi Nada" not in faixa and "zeroufoinada" in faixa
+    assert "Canal Exemplo" not in faixa and "canalexemplo" in faixa
 
 
 def test_foto_e_nome_centralizados_embaixo_com_fonte_propria(tmp_path):
@@ -93,7 +93,7 @@ def test_foto_e_nome_centralizados_embaixo_com_fonte_propria(tmp_path):
             "logo": str(png),
             "logo_width": 140,
             "logo_position": "bc",
-            "end_name": "Zerou Foi Nada",
+            "end_name": "Canal Exemplo",
             "handle_style": "logo",
             "logo_label_font": "Bebas Neue",
             "end_card": False,
@@ -110,8 +110,8 @@ def test_tela_final_centrada_sem_arroba_e_com_fonte_propria():
     from pipeline.fonts import font_file
 
     marca = {
-        "end_name": "Zerou Foi Nada",
-        "handle": "@zeroufoinada",
+        "end_name": "Canal Exemplo",
+        "handle": "@canalexemplo",
         "end_card_text": "SEGUE NÓIS AÍ PFVZINHO",
         "end_card_font": "Bebas Neue",
         "end_card_size": 96,
@@ -120,11 +120,11 @@ def test_tela_final_centrada_sem_arroba_e_com_fonte_propria():
     }
     _inputs, chain = build("v0", "vout", 1, marca, "bottom", end_card_at=20.0)
     fim = [f for f in chain.split(";") if "gte(t,20.00)" in f]
-    assert fim and not any("zeroufoinada" in f for f in fim)  # o @ nao aparece no fim
+    assert fim and not any("canalexemplo" in f for f in fim)  # o @ nao aparece no fim
     bebas = font_file("Bebas Neue").replace("\\", "/").split("/")[-1]
     bangers = font_file("Bangers").replace("\\", "/").split("/")[-1]
     frase = next(f for f in chain.split(";") if "PFVZINHO" in f)
-    nome = next(f for f in chain.split(";") if "Zerou Foi Nada" in f)
+    nome = next(f for f in chain.split(";") if "Canal Exemplo" in f)
     assert bebas in frase and "fontsize=96" in frase
     assert bangers in nome  # o nome na mesma fonte da marca
     # nome e frase no mesmo bloco centrado: (h/2) menos metade da altura do bloco
