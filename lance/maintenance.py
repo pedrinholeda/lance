@@ -88,12 +88,17 @@ def purge(cfg: Any, db: DB, dry_run: bool = False) -> dict[str, Any]:
     clip_days = float(m.get("clip_retention_days") or 30)
     keep_unpublished = float(m.get("keep_unpublished_days") or 0)
     db_days = float(m.get("db_retention_days") or 90)
+    # rejeitado: o video sai depois deste prazo (da tempo de desfazer); 0 = nunca
+    raw_rejected = m.get("rejected_days")
+    rejected_days = float(7 if raw_rejected is None else raw_rejected)
     out_dir = Path(cfg.out_dir)
 
     report: dict[str, Any] = {
         "dry_run": dry_run,
         "clips_removed": 0,
         "clips_kept_unpublished": 0,
+        "rejected_removed": 0,
+        "captures_removed": 0,
         "orphans_removed": 0,
         "log_rows": 0,
         "usage_rows": 0,
@@ -111,6 +116,26 @@ def purge(cfg: Any, db: DB, dry_run: bool = False) -> dict[str, Any]:
             known.add(str(path.with_suffix(".src.mp4").resolve()))
 
         state = _published_state(row["published"])
+        if (
+            rejected_days > 0
+            and path
+            and row["review"] == "rejected"
+            and state not in ("done", "uploading", "queued")
+            and _age_days(row["created_at"]) >= rejected_days
+        ):
+            # rejeitado: sai o video, fica o registro (o voto ensina o gosto do juiz)
+            files = [f for f in clip_files(path) if f.exists()]
+            if files:
+                report["rejected_removed"] += 1
+                report["bytes_freed"] += sum(_size(f) for f in files)
+                if not dry_run:
+                    for f in files:
+                        try:
+                            f.unlink()
+                        except OSError:
+                            pass
+                    db.update_clip(row["id"], status="purged")
+            continue
         old = _age_days(row["created_at"]) >= clip_days
         if not old or not path:
             continue
@@ -184,15 +209,37 @@ def purge(cfg: Any, db: DB, dry_run: bool = False) -> dict[str, Any]:
             except OSError:
                 pass
 
+    # capturas de lives paradas ha mais de 6h: o buffer de uma live no ar se renova sozinho
+    from .storage import _captures
+
+    for f in _captures(Path(cfg.work_dir)):
+        report["captures_removed"] += 1
+        report["bytes_freed"] += _size(f)
+        if not dry_run:
+            try:
+                f.unlink()
+            except OSError:
+                pass
+
     if not dry_run:
         msg = (
-            f"{report['clips_removed']} clipes, {report['orphans_removed']} orfaos, "
+            f"{report['clips_removed']} clipes, {report['rejected_removed']} rejeitados, "
+            f"{report['captures_removed']} capturas, {report['orphans_removed']} orfaos, "
             f"{report['vod_files_removed']} arquivos de VOD, "
             f"{report['log_rows']} logs, {report['usage_rows']} custos, "
             f"{report['bytes_freed'] / 1e6:.1f} MB"
         )
         log(f"[purge] {msg}")
-        if report["clips_removed"] or report["orphans_removed"] or report["vod_files_removed"]:
+        if any(
+            report[k]
+            for k in (
+                "clips_removed",
+                "rejected_removed",
+                "captures_removed",
+                "orphans_removed",
+                "vod_files_removed",
+            )
+        ):
             db.log(None, "info", f"limpeza: {msg}")
 
     return report

@@ -608,19 +608,22 @@ de meia CPU.
 
 ## Limpeza automática
 
-`out/` cresce ~15 MB por clipe. A limpeza roda a cada `maintenance.run_every_hours` e no
-start do supervisor.
+`out/` cresce ~15 MB por clipe. A limpeza roda a cada `maintenance.run_every_hours`, no
+start do supervisor e no `lance.py enviar` (o que roda ao ligar o PC).
 
 | chave | padrão | efeito |
 |---|---|---|
 | `clip_retention_days` | 30 | apaga arquivos de clipe **publicado** com mais de N dias |
-| `keep_unpublished_days` | 0 | clipe **não publicado**: `0` = nunca apaga |
+| `rejected_days` | 7 | clipe **rejeitado** perde o vídeo depois de N dias; o registro e o voto ficam. `0` = nunca |
+| `keep_unpublished_days` | 0 | clipe **não publicado** (aprovado ou na Revisão): `0` = nunca apaga |
 | `db_retention_days` | 90 | apaga linhas de `log` e `usage` mais velhas que N dias |
 | `run_every_hours` | 6 | intervalo entre limpezas |
 
-**Clipe que você não publicou nunca é apagado** por padrão: é o único artefato que não
-dá para regenerar. A linha do banco fica (status `purged`), então histórico, nota e custo
-continuam contando. Também apaga arquivos órfãos em `out/`.
+**Clipe aprovado ou na Revisão nunca é apagado** por padrão: é o único artefato que não
+dá para regenerar. O rejeitado perde só o vídeo depois de `rejected_days`, porque o voto é
+o que ensina o gosto do juiz. A linha do banco fica (status `purged`), então histórico,
+nota e custo continuam contando. Também apaga arquivos órfãos em `out/` e as capturas de
+lives paradas há mais de 6 horas (o buffer de uma live no ar se renova sozinho).
 
 ```bash
 python lance.py purge --dry-run   # mostra o que sairia
