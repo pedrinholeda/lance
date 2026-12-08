@@ -12,6 +12,8 @@ Abra uma issue com o modelo **Bug**: o que você fez, o que esperava, o que acon
 saída do `python lance.py doctor` e o trecho do log. Para problema de corte, diga a live,
 o horário e, se possível, mande o `.json` do clipe.
 
+Achou uma falha de segurança? Não abra issue: siga o [SECURITY.md](SECURITY.md).
+
 ## Setup
 
 Precisa de Python 3.10+ e, para o selftest e para rodar de verdade, ffmpeg com libass.
@@ -91,9 +93,8 @@ e um parágrafo `BREAKING CHANGE:` explicando a migração.
 ## Branches e releases
 
 - Uma branch por mudança: `feat/media-longa`, `fix/anuncio-twitch`, `docs/...`.
-- PR para `main`; merge **só com o CI verde** (`python` e `selftest`). O repositório é
-  privado no plano Free do GitHub, que não tem proteção de branch nem auto-merge: nada
-  impede um merge no vermelho, então confira os checks antes.
+- PR para `main`; merge **só com o CI verde**: `python (3.12)`, `python (3.13)`,
+  `selftest`, `web` e `docker`. Confira os checks antes do merge.
 - Merge com **merge commit**, não squash: assim cada commit convencional do PR chega à
   `main` e o release-please lista todos no changelog. A branch é apagada sozinha depois.
 - **Corpo do merge vazio.** A mensagem padrão do GitHub repete o título do PR no corpo do
