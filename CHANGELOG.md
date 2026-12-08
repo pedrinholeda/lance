@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.1.0](https://github.com/pedrinholeda/lance/compare/v1.0.0...v1.1.0) (2026-12-08)
+
+
+### Novidades
+
+* **canal:** ao ligar o PC, so enviar a fila e fechar ([c783bab](https://github.com/pedrinholeda/lance/commit/c783bab2b295902c1ff19033b0efc07b45abb292))
+* **canal:** assistir o clipe na fila sem sair da lista ([3183945](https://github.com/pedrinholeda/lance/commit/3183945a3af70b067f4b5839bcdfaf8138b5aa39))
+* **canal:** editar e tirar da fila os proximos a sair ([64139e8](https://github.com/pedrinholeda/lance/commit/64139e80e72f4b0a958cd6fd5bab6a74ad019603))
+* **canal:** escolher a ordem da fila (maior nota, mais novos ou mais antigos) ([9a093bc](https://github.com/pedrinholeda/lance/commit/9a093bc08edf16ecea132d09a3b40bb44b5f322e))
+* **canal:** fila publica sobe ja agendada no YouTube ([79caf84](https://github.com/pedrinholeda/lance/commit/79caf84918d9d1174e340237d4e933bfc6baa4be))
+* **canal:** publicados em paginas de 10, com todos os publicados ([d8d9765](https://github.com/pedrinholeda/lance/commit/d8d976569ea001d79d3dcefb93569d62fdd062a6))
+* **canal:** relatorio diz quantos dias a fila leva para sair ([ceccc0c](https://github.com/pedrinholeda/lance/commit/ceccc0ca70b053d69c57e1841dad2192327360e1))
+* **contas:** conectar de novo na hora e views logo depois de autorizar ([bdea77f](https://github.com/pedrinholeda/lance/commit/bdea77f13097b4da86ab10ce15bc1dd311d2dd9e))
+* **corte:** algo na tela já nos 2 primeiros segundos do clipe ([6e84e7f](https://github.com/pedrinholeda/lance/commit/6e84e7f207859404f500b7b83cbbdc2ac2a998df)), closes [#167](https://github.com/pedrinholeda/lance/issues/167)
+* **limpeza:** rejeitados e capturas antigas saem sozinhos ([0243dbd](https://github.com/pedrinholeda/lance/commit/0243dbd0ac3a773bfb36ec137250547aef2fbac3))
+* **painel:** base do visual novo ([c371cf0](https://github.com/pedrinholeda/lance/commit/c371cf07dafc790d3262f0feea21e34f827fc8bf))
+* **painel:** Inicio novo, comecando pelo que precisa de voce ([5fc8a6d](https://github.com/pedrinholeda/lance/commit/5fc8a6d60001021d1d7e3de97d6c7ad6490038e4))
+* **titulo:** título com quem fez o quê e slogan fora da fila ([5c3dce7](https://github.com/pedrinholeda/lance/commit/5c3dce7f46801d2ca49c2ee8e02944e511b2dc88)), closes [#169](https://github.com/pedrinholeda/lance/issues/169)
+
+
+### Correções
+
+* **contas:** aba do Google fechada nao trava mais o conectar ([daf33cb](https://github.com/pedrinholeda/lance/commit/daf33cb02456ee7d1a08e3715d4e536fc5582c1c))
+* **inicio:** próximo horário com o dia certo ([f208913](https://github.com/pedrinholeda/lance/commit/f208913b2f9ebfbae8644004ab6e2cd5c439ab10))
+* legenda num idioma aceita as outras formas da resposta do modelo ([572d825](https://github.com/pedrinholeda/lance/commit/572d8253f18fd369841c68d369009b992bd46a82))
+
+
+### Documentação
+
+* AGENTS.md para quem contribui com agente de IA ([ca58f4f](https://github.com/pedrinholeda/lance/commit/ca58f4fd2e5f0ed12f74d1942fac138320f3ab47))
+* roadmap com o que saiu depois da 1.0 e o visual novo ([37fb510](https://github.com/pedrinholeda/lance/commit/37fb5104c26ca1b4d9e6603a3757241481fcec55))
+* **roadmap:** o que saiu em dezembro e o envio em horário fixo ([9b28f03](https://github.com/pedrinholeda/lance/commit/9b28f03d31e6d2257879617754e472d3dce7f5ce))
+* SECURITY.md e CONTRIBUTING pronto para repositorio publico ([29503f1](https://github.com/pedrinholeda/lance/commit/29503f1cbac2d5c64145acb0d88d2bd3315f588c))
+
 ## [1.0.0](https://github.com/pedrinholeda/lance/compare/v0.25.2...v1.0.0) (2026-12-01)
 
 
