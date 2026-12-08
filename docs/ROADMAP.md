@@ -31,6 +31,8 @@ Já saiu (vai na próxima versão):
       fila (maior nota, mais novos ou mais antigos); publicados em páginas
 - [x] Título com quem fez o quê; slogan que serve para qualquer clipe não entra na fila
 - [x] Corte que já mostra algo acontecendo nos 2 primeiros segundos
+- [x] Publicar com o PC desligado: a fila pública sobe já agendada no YouTube, e ao ligar
+      o PC o lance pode só enviar e fechar (`lance.py enviar`)
 - [x] Conectar a conta do YouTube de novo na hora (link para abrir em outro navegador) e
       views logo depois de autorizar
 

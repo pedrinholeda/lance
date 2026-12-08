@@ -17,7 +17,9 @@ from .post_suggest import needs_title
 from .publish import (
     QUEUE_ORDERS,
     _data,
+    ahead_on,
     auto_hours,
+    free_slots,
     next_in_line,
     next_slot,
     queue_order,
@@ -61,9 +63,14 @@ def _clip(row: Any) -> dict[str, Any]:
 
 
 def _system() -> dict[str, Any]:
-    from .desktop import autostart_enabled, is_windows
+    from .desktop import autostart_enabled, autostart_mode, is_windows
 
-    return {"windows": is_windows(), "autostart": autostart_enabled()}
+    return {
+        "windows": is_windows(),
+        "autostart": autostart_enabled(),
+        # "iniciar" (abre tudo), "enviar" (envia a fila e fecha) ou None
+        "autostart_mode": autostart_mode(),
+    }
 
 
 def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
@@ -156,8 +163,12 @@ def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
             # a ordem em que os aprovados vao sair: nota, novos ou antigos (publish.order)
             "order": queue_order(data),
             "next_ids": [int(r["id"]) for r in next_in_line(db, 6, queue_order(data))],
-            # o horario de cada um de next_ids, na mesma ordem
-            "next_at": upcoming_slots(data, sent_today(db, now), 6, now),
+            # agendando no YouTube: o lance so precisa abrir para enviar, nao em cada horario
+            "ahead": ahead_on(data),
+            # o horario de cada um de next_ids, na mesma ordem (agendando, pula os ocupados)
+            "next_at": free_slots(db, data, 6, now)
+            if ahead_on(data)
+            else upcoming_slots(data, sent_today(db, now), 6, now),
         },
         "system": _system(),
         "quota": {

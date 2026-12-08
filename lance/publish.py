@@ -272,6 +272,130 @@ def auto_tick(db: DB, cfg: dict[str, Any], marker: Path, now: float | None = Non
     return clip_id
 
 
+# -- agendar no YouTube (publicar com o PC desligado) ----------------------
+# o horario precisa estar longe o bastante para o envio terminar antes dele
+AHEAD_MIN_S = 20 * 60
+AHEAD_DAYS = 3
+
+
+def ahead_on(cfg: Any) -> bool:
+    """Agendar no YouTube vale? So com o publicar sozinho ligado e privacidade publica: o
+    YouTube publica o agendado como publico, entao nao listado ou privado sai na hora."""
+    pub = _data(cfg).get("publish") or {}
+    return bool(pub.get("auto") and pub.get("ahead", True) and pub.get("privacy") == "public")
+
+
+def taken_slots(db: DB, now: float) -> set[float]:
+    """Horarios futuros que ja tem clipe: na fila com horario ou enviado agendado."""
+    conn = db.conn()
+    queued = conn.execute(
+        "SELECT publish_at FROM publish_queue WHERE state IN ('queued','uploading')"
+        " AND publish_at IS NOT NULL AND publish_at > ?",
+        (now,),
+    ).fetchall()
+    done = conn.execute(
+        "SELECT json_extract(published,'$.scheduled_for') s FROM clips"
+        " WHERE json_extract(published,'$.state')='done'"
+        " AND json_extract(published,'$.scheduled_for') > ?",
+        (now,),
+    ).fetchall()
+    return {float(r[0]) for r in queued} | {float(r[0]) for r in done}
+
+
+def _sent_now_today(db: DB, now: float) -> int:
+    """Publicados hoje na hora (sem agendamento): contam no maximo de hoje."""
+    return int(
+        db.conn()
+        .execute(
+            "SELECT COUNT(*) n FROM clips WHERE json_extract(published,'$.state')='done'"
+            " AND json_extract(published,'$.at') >= ?"
+            " AND COALESCE(json_extract(published,'$.scheduled_for'),0) <= ?",
+            (_day_start(now), now),
+        )
+        .fetchone()["n"]
+        or 0
+    )
+
+
+def free_slots(db: DB, cfg: Any, n: int, now: float | None = None, days: int = 30) -> list[float]:
+    """Os proximos `n` horarios livres, sem passar de publish.daily_max em nenhum dia."""
+    from datetime import timedelta
+
+    data = _data(cfg)
+    hours = auto_hours(data)
+    if not hours or n <= 0:
+        return []
+    now = time.time() if now is None else now
+    daily_max = int((data.get("publish") or {}).get("daily_max") or len(hours))
+    taken = taken_slots(db, now)
+    base = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0)
+    out: list[float] = []
+    for day in range(days):
+        start = base + timedelta(days=day)
+        stamps = [start.replace(hour=h).timestamp() for h in hours]
+        room = daily_max - sum(1 for ts in stamps if ts in taken)
+        if day == 0:
+            room -= _sent_now_today(db, now)
+        for ts in stamps:
+            if room <= 0 or len(out) >= n:
+                break
+            if ts in taken or ts <= now + AHEAD_MIN_S:
+                continue
+            out.append(ts)
+            room -= 1
+        if len(out) >= n:
+            break
+    return out
+
+
+def schedule_ahead(db: DB, cfg: Any, now: float | None = None) -> list[tuple[int, float]]:
+    """Manda para a fila, ja com horario, os proximos aprovados: o YouTube publica sozinho.
+
+    Assim o lance so precisa estar aberto para enviar, nao em cada horario. O limite de
+    envios por dia (cota do Google) e publish.daily_max: abrir o lance uma vez por dia
+    cobre os horarios do dia seguinte. Devolve (clipe, horario) do que entrou.
+    """
+    if not ahead_on(cfg):
+        return []
+    now = time.time() if now is None else now
+    room = int((_data(cfg).get("publish") or {}).get("daily_max") or 6) - sent_today(db, now)
+    if room <= 0:
+        return []
+    slots = free_slots(db, cfg, room, now, days=AHEAD_DAYS)
+    clips = next_in_line(db, len(slots), queue_order(cfg))
+    out = []
+    for row, slot in zip(clips, slots):
+        clip_id = int(row["id"])
+        job = db.enqueue_publish(clip_id, "public", slot)
+        _mark(db, clip_id, {"state": "queued", "job": job, "scheduled_for": slot, "at": now})
+        out.append((clip_id, slot))
+        log(f"[publish] clipe {clip_id} agendado para {datetime.fromtimestamp(slot):%d/%m %H:%M}")
+    return out
+
+
+def send_once(db: DB, cfg: Any) -> dict[str, int]:
+    """Uma rodada so: agenda os proximos e envia tudo que esta vencido. Para `lance.py
+    enviar`, que o Windows roda ao ligar o PC e termina sozinho.
+
+    Cada job tenta uma vez: o que falhar fica na fila, com a espera do retry, para a
+    proxima abertura (sem internet, nao fica tentando sem fim).
+    """
+    scheduled = len(schedule_ahead(db, cfg))
+    sent = failed = 0
+    seen: set[int] = set()
+    while True:
+        jobs = [j for j in db.due_publish_jobs(50) if int(j["id"]) not in seen]
+        if not jobs:
+            break
+        seen.update(int(j["id"]) for j in jobs)
+        for res in run_queue(db, cfg, limit=len(jobs)):
+            if res["ok"]:
+                sent += 1
+            else:
+                failed += 1
+    return {"scheduled": scheduled, "sent": sent, "failed": failed}
+
+
 def _iso(ts: float) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 

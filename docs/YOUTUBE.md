@@ -53,6 +53,7 @@ card mostra o progresso e depois o link.
 ```json
 "publish": {
   "auto": true,
+  "ahead": true,
   "daily_max": 6,
   "order": "nota",
   "schedule_hours": [9, 12, 15, 18, 20, 22],
@@ -75,11 +76,35 @@ com IA** (em Canal) escreve título, legenda e hashtags de todos a partir da fal
 clipe; no clipe, aba Post, **Sugerir com IA** faz o mesmo para um só, e você revisa antes de
 salvar. Quando o juiz falha num clipe novo, o lance já pede o título assim na hora.
 
-O publicar sozinho só funciona com o lance aberto nos horários. Em Canal, **Abrir com o
-Windows** põe um atalho na pasta Inicializar (o lance abre minimizado, sem o navegador), e
-enquanto o lance roda o PC não suspende (`system.keep_awake`, ligado por padrão; a tela
-ainda apaga). O horário vale até 1h depois: com o PC desligado às 12h, o
-das 12h não sai às 17h. Em **Canal**, "Próximos a sair" lista os 6 seguintes com o horário de
+### Com o PC desligado (agendar no YouTube)
+
+Com privacidade `public`, o lance **não espera o horário para enviar**: ele sobe os
+próximos aprovados antes, como privados com horário de publicação (`publishAt`), e o
+YouTube publica cada um sozinho no horário. O PC pode estar desligado. É o padrão
+(`"ahead": true`; Ajustes > Publicação > Agendar no YouTube).
+
+- O limite de envios por dia é o `daily_max` (a cota do Google dá uns 6). Abrir o lance
+  uma vez por dia agenda os horários seguintes; os outros aprovados esperam a próxima vez.
+- Agenda até 3 dias à frente e pula horário a menos de 20 minutos (o envio precisa
+  terminar antes dele).
+- Clipe já enviado e agendado está no YouTube: para desistir dele, apague ou deixe privado
+  no YouTube Studio.
+- Com `unlisted` ou `private`, ou `"ahead": false`, vale o jeito antigo abaixo: o envio só
+  acontece no horário, com o lance aberto.
+
+**Ao ligar o PC** (em Canal): "enviar a fila e fechar" põe um atalho na pasta Inicializar
+que roda `python lance.py enviar`, minimizado. Ele espera a internet (até 2 minutos),
+agenda e envia o que couber, atualiza as views e fecha. Abra o lance quando quiser revisar
+ou cortar uma live; ele não fica rodando. "abrir o lance" deixa tudo aberto, como antes.
+
+### Com o lance aberto nos horários
+
+Sem agendar no YouTube, o publicar sozinho só funciona com o lance aberto nos horários.
+"Ao ligar o PC: abrir o lance" abre o lance minimizado, sem o navegador, e enquanto ele roda o
+PC não suspende (`system.keep_awake`, ligado por padrão; a tela ainda apaga). O horário vale
+até 1h depois: com o PC desligado às 12h, o das 12h não sai às 17h.
+
+Em **Canal**, "Próximos a sair" lista os 6 seguintes com o horário de
 cada um ("hoje 18:00", "amanhã 09:00"); os outros aprovados ficam recolhidos logo abaixo.
 **Publicar agora** manda um na hora, fora da fila. **Editar** abre o clipe (gancho, legenda,
 corte, título) e **Tirar da fila** devolve o clipe para "Para revisar", com Desfazer. O Início mostra quantos saíram hoje e o

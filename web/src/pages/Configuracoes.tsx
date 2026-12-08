@@ -54,6 +54,7 @@ type Section = { id: string; title: string; hint?: string; fields: Field[] };
 // o que aparece de cara; o resto fica em "Mostrar todos os ajustes"
 const BASIC = new Set([
   "publish.auto",
+  "publish.ahead",
   "publish.daily_max",
   "publish.privacy",
   "publish.order",
@@ -165,9 +166,10 @@ const SECTIONS: Section[] = [
   {
     id: "publicacao",
     title: "Publicação",
-    hint: "Publicar sozinho só usa clipe que você aprovou: em cada horário sai o primeiro na ordem escolhida. Sem horário marcado: 9, 12, 15, 18, 20 e 22h. O YouTube aceita uns 6 envios por dia.",
+    hint: "Publicar sozinho só usa clipe que você aprovou: em cada horário sai o primeiro na ordem escolhida. Sem horário marcado: 9, 12, 15, 18, 20 e 22h. O YouTube aceita uns 6 envios por dia. Público e agendado: o lance envia antes e o YouTube publica no horário, com o PC desligado.",
     fields: [
       { p: "publish.auto", l: "Publicar sozinho", t: "bool" },
+      { p: "publish.ahead", l: "Agendar no YouTube (público)", t: "bool" },
       { p: "publish.daily_max", l: "Máximo por dia", t: "num", min: 1, max: 6 },
       {
         p: "publish.privacy",

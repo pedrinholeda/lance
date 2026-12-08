@@ -653,6 +653,39 @@ def cmd_youtube(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_enviar(cfg: Config, args: argparse.Namespace) -> int:
+    """Agenda e envia a fila no YouTube uma vez e termina (o que roda ao ligar o PC)."""
+    import socket
+    import time as _t
+
+    from lance.publish import send_once
+
+    # logo depois de ligar o PC a rede ainda nao subiu: espera ate 2 min pela internet
+    for _ in range(24):
+        try:
+            socket.create_connection(("www.googleapis.com", 443), timeout=5).close()
+            break
+        except OSError:
+            _t.sleep(5)
+    db = db_for(cfg)
+    out = send_once(db, cfg)
+    print(
+        f"{out['scheduled']} agendado(s), {out['sent']} enviado(s), {out['failed']} com erro"
+        " (tenta de novo na proxima vez)"
+        if out["failed"]
+        else f"{out['scheduled']} agendado(s), {out['sent']} enviado(s)"
+    )
+    try:  # as views tambem voltam, ja que a conexao esta aberta
+        from lance import publish_youtube as yt
+        from lance.views import refresh
+
+        if yt.authorized():
+            refresh(db)
+    except Exception as exc:
+        print(f"views do YouTube: {exc}")
+    return 1 if out["failed"] and not out["sent"] else 0
+
+
 def cmd_queue(cfg: Config, args: argparse.Namespace) -> int:
     """Mostra/processa a fila de publicacao."""
     import json as _json
@@ -981,6 +1014,10 @@ def main(argv: list[str] | None = None) -> int:
     p_purge = sub.add_parser("purge", help="apaga clipes antigos e limpa o banco")
     p_purge.add_argument("--dry-run", action="store_true", help="so mostra o que sairia")
 
+    sub.add_parser(
+        "enviar", help="agenda e envia a fila no YouTube uma vez e fecha (ao ligar o PC)"
+    )
+
     p_queue = sub.add_parser("queue", help="fila de publicacao")
     p_queue.add_argument("--drain", action="store_true", help="processa os vencidos agora")
     p_queue.add_argument("--limit", type=int, default=10)
@@ -1013,6 +1050,7 @@ def main(argv: list[str] | None = None) -> int:
         "editar": cmd_edit,
         "purge": cmd_purge,
         "queue": cmd_queue,
+        "enviar": cmd_enviar,
     }
     return handlers[args.cmd](cfg, args)
 

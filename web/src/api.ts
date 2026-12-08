@@ -258,13 +258,15 @@ export type Publish = {
     waiting: number;
     queue_days: number;
     privacy: string;
+    // sobe antes, ja agendado no YouTube: o PC nao precisa estar ligado no horario
+    ahead?: boolean;
     order: QueueOrder;
     hours: number[];
     next_slot: number | null;
     next_ids: number[];
     next_at: number[];
   };
-  system: { windows: boolean; autostart: boolean };
+  system: { windows: boolean; autostart: boolean; autostart_mode?: "iniciar" | "enviar" | null };
   quota: { used_today: number; limit: number };
   queue: PubJob[];
   ready: PubClip[];
