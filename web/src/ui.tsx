@@ -1,6 +1,17 @@
 import type { ReactNode } from "react";
 import { useTask } from "./api";
 
+// "hoje 18:00", "amanhã 09:00" ou "10/12 15:00"
+export function when(ts: number) {
+  const d = new Date(ts * 1000);
+  const today = new Date();
+  const tomorrow = new Date(today.getTime() + 86400000);
+  const hm = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === today.toDateString()) return `hoje ${hm}`;
+  if (d.toDateString() === tomorrow.toDateString()) return `amanhã ${hm}`;
+  return `${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} ${hm}`;
+}
+
 export function Card({ title, children, right }: { title?: string; children: ReactNode; right?: ReactNode }) {
   return (
     <section className="rounded-[20px] bg-surface">

@@ -4,19 +4,9 @@ import type { ReactNode } from "react";
 import { ORDER_TEXT, postJson, useLanceState, usePublish } from "../api";
 import type { PubJob, Publish } from "../api";
 import { Identity } from "../Identity";
-import { Card, Empty, Page, Score } from "../ui";
+import { Card, Empty, Page, Score, when } from "../ui";
 
 const PRIVACY: Record<string, string> = { unlisted: "não listado", public: "público", private: "privado" };
-
-function when(ts: number) {
-  const d = new Date(ts * 1000);
-  const today = new Date();
-  const tomorrow = new Date(today.getTime() + 86400000);
-  const hm = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  if (d.toDateString() === today.toDateString()) return `hoje ${hm}`;
-  if (d.toDateString() === tomorrow.toDateString()) return `amanhã ${hm}`;
-  return `${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} ${hm}`;
-}
 
 function Stat({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: string }) {
   return (

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLanceState, usePublish, useSetup } from "../api";
 import type { Clip, Publish } from "../api";
-import { Page } from "../ui";
+import { Page, when } from "../ui";
 
 const LINKS: Record<string, string> = {
   live: "#/ao-vivo?add",
@@ -15,11 +15,6 @@ const SECONDS_PER_CLIP = 10;
 // fila maior que isso: os clipes chegam velhos ao canal
 const QUEUE_WARN_DAYS = 7;
 
-function hm(ts: number) {
-  const d = new Date(ts * 1000);
-  const time = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  return d.toDateString() === new Date().toDateString() ? time : `amanhã ${time}`;
-}
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -125,7 +120,7 @@ function Summary({ pub }: { pub: Publish | undefined }) {
       : !a?.on
         ? "Publicar sozinho desligado"
         : a.next_at[0]
-          ? `Próximo às ${hm(a.next_at[0])}`
+          ? `Próximo: ${when(a.next_at[0])}`
           : "Nenhum aprovado na fila";
 
   return (
@@ -190,7 +185,7 @@ function NextUp({ pub }: { pub: Publish | undefined }) {
         {rows.map(({ clip, at }) => (
           <li key={clip!.id}>
             <a href="#/publicacao" className="flex min-h-14 items-center gap-4 py-2 pl-5 pr-4 sm:gap-5 sm:pl-6 sm:pr-5 hover:bg-muted/50">
-              <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums sm:w-28">{hm(at!)}</span>
+              <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums sm:w-28">{when(at!)}</span>
               <span className="min-w-0 flex-1 truncate">{clip!.title}</span>
               <span className="hidden text-footnote text-fg-muted sm:inline">{clip!.slug}</span>
               <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 opacity-35">
