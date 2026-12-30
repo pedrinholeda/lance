@@ -76,3 +76,20 @@ def test_simulacao_nao_apaga_nada(db, stream_id, tmp_path):
     _, path = _clip(db, stream_id, cfg, "rejected", 30)
     assert purge(cfg, db, dry_run=True)["rejected_removed"] == 1
     assert path.exists()
+
+
+def test_clipe_guardado_nao_perde_capa_nem_dados_de_edicao(db, stream_id, tmp_path):
+    """A capa e o .json do aprovado contavam como orfaos e saiam aos 30 dias; sem o .json
+    nao da mais para editar o clipe."""
+    cfg = Cfg(tmp_path)
+    _, path = _clip(db, stream_id, cfg, "approved", 40)
+    partes = [path.with_suffix(s) for s in (".jpg", ".json", ".txt", ".ass")]
+    sobra = cfg.out_dir / "de-ninguem.json"
+    velho = time.time() - 40 * DAY
+    for f in [*partes, sobra]:
+        f.write_bytes(b"x")
+        os.utime(f, (velho, velho))
+    report = purge(cfg, db)
+    assert all(f.exists() for f in partes)
+    # o que nao e de clipe nenhum continua saindo
+    assert not sobra.exists() and report["orphans_removed"] == 1
