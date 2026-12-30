@@ -150,3 +150,35 @@ def test_canal_mostra_os_horarios_livres_quando_agenda(db, stream_id, tmp_path):
         _at(12, 0, days=1),
         _at(12, 0, days=2),
     ]
+
+
+def test_horario_perdido_vai_para_o_proximo_livre(db, stream_id, tmp_path, monkeypatch):
+    """PC desligado por dias: os atrasados saiam todos publicos de uma vez, ao ligar."""
+    sent = []
+
+    def fake_upload(path, **kw):
+        sent.append((kw["privacy"], kw["publish_at"]))
+        return {"id": f"v{len(sent)}", "url": "https://youtu.be/x", "title": "t", "account": None}
+
+    monkeypatch.setattr(publish.yt, "upload", fake_upload)
+    now = time.time()
+    for days in (1, 2, 3):
+        clip = _clip(db, stream_id, tmp_path, 9.0)
+        db.enqueue_publish(clip, "public", now - days * 86400)
+    publish.run_queue(db, _cfg())
+    assert [p for p, _ in sent] == ["private"] * 3
+    horarios = [at for _, at in sent]
+    assert len(set(horarios)) == 3 and min(horarios) > publish._iso(now)
+
+
+def test_publicar_a_mao_continua_saindo_na_hora(db, stream_id, tmp_path, monkeypatch):
+    sent = []
+
+    def fake_upload(path, **kw):
+        sent.append((kw["privacy"], kw["publish_at"]))
+        return {"id": "v", "url": "https://youtu.be/x", "title": "t", "account": None}
+
+    monkeypatch.setattr(publish.yt, "upload", fake_upload)
+    publish.enqueue(db, _cfg(), _clip(db, stream_id, tmp_path, 9.0))
+    publish.run_queue(db, _cfg())
+    assert sent == [("public", None)]

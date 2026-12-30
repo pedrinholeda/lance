@@ -128,6 +128,11 @@ Publicar não é imediato: vai para uma fila que o supervisor processa a cada 30
 - Se o upload falha (rede, cota, token), volta para a fila com espera crescente: 5, 10,
   20, 40, 80 minutos, até `max_attempts`. Depois o clipe fica em `error` com o motivo e
   o botão **reenviar** no painel.
+- Horário que passou sem o envio sair (PC desligado, falha) não publica na hora: o clipe vai
+  para o próximo horário livre.
+- Se o lance fecha no meio de um envio, o clipe aparece em **Canal** como "parou no meio" uma
+  hora depois, e nada é reenviado sozinho: o vídeo pode já estar no YouTube. Confira no YouTube
+  Studio e escolha **Já subiu** ou **Tentar de novo**.
 
 ```bash
 python lance.py queue            # o que está na fila

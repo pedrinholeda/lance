@@ -643,17 +643,18 @@ def _handler(cfg: Any, db: DB, auth: Any = None, cookie_secure: bool = False):
                     )
                 return
 
-            mjob = re.match(r"^/api/publish/job/(\d+)/(cancel|retry)$", path)
+            mjob = re.match(r"^/api/publish/job/(\d+)/(cancel|retry|sent)$", path)
             if mjob:
                 job_id, action = int(mjob.group(1)), mjob.group(2)
-                clip = db.cancel_job(job_id) if action == "cancel" else db.retry_job(job_id)
+                run, refused = {
+                    "cancel": (db.cancel_job, "envio ja comecou ou nao existe"),
+                    "retry": (db.retry_job, "envio nao falhou"),
+                    "sent": (db.confirm_sent, "envio nao parou no meio"),
+                }[action]
+                clip = run(job_id)
                 out = {"ok": clip is not None, "clip": clip}
                 if clip is None:
-                    out["error"] = (
-                        "envio ja comecou ou nao existe"
-                        if action == "cancel"
-                        else "envio nao falhou"
-                    )
+                    out["error"] = refused
                 self._send(
                     200 if clip else 409,
                     json.dumps(out).encode(),

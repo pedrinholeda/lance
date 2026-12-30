@@ -39,10 +39,6 @@ def run(
         # lance.py iniciar: o painel esta no ar, a live entra por ele e o loop abaixo a pega
         log("[supervisor] nenhuma live ativa ainda: adicione uma no painel")
 
-    stuck = db.requeue_stuck_uploads()
-    if stuck:
-        log(f"[supervisor] {stuck} envio(s) interrompido(s) voltaram para a fila")
-
     router = router_from_config(cfg["llm"])
     asr = ASR(cfg["asr"])
     stop = threading.Event()

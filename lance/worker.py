@@ -189,7 +189,7 @@ def _duplicate_of(
         state = (json.loads(row["published"]) or {}).get("state") if row["published"] else None
     except ValueError:
         state = None
-    if state in ("done", "uploading") or float(row["score"] or 0) >= score:
+    if state in ("done", "uploading", "interrupted") or float(row["score"] or 0) >= score:
         return ("skip", int(old_id))
     return ("replace", int(old_id))
 

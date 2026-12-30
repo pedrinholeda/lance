@@ -380,26 +380,60 @@ class DB:
         )
 
     def claim_job(self, job_id: int) -> bool:
+        # next_try nao serve para nada durante o envio: guarda quando ele comecou, para
+        # interrupt_stale_uploads saber o que parou no meio
         cur = self.conn().execute(
-            "UPDATE publish_queue SET state='uploading' WHERE id=? AND state='queued'",
-            (job_id,),
+            "UPDATE publish_queue SET state='uploading', next_try=? WHERE id=? AND state='queued'",
+            (time.time(), job_id),
         )
         return cur.rowcount > 0
 
-    def requeue_stuck_uploads(self) -> int:
-        """Devolve para a fila os jobs que ficaram em 'uploading'.
-
-        So o supervisor sobe arquivo, e ao iniciar ele ainda nao comecou nenhum upload: o
-        que estiver em 'uploading' e de um processo que caiu no meio do envio. Sem isto o
-        job ficava preso para sempre e o clipe nunca era publicado. O envio e resumivel e
-        nao completado, entao nao ha video pela metade no YouTube.
-        """
-        cur = self.conn().execute(
-            "UPDATE publish_queue SET state='queued', next_try=?,"
-            " error='retomado: o processo caiu durante o envio' WHERE state='uploading'",
-            (time.time(),),
+    def reschedule_job(self, job_id: int, publish_at: float | None) -> None:
+        self.conn().execute(
+            "UPDATE publish_queue SET publish_at=? WHERE id=?", (publish_at, job_id)
         )
-        return cur.rowcount
+
+    def interrupt_stale_uploads(self, before: float) -> int:
+        """Marca como 'interrupted' os envios comecados antes de `before` e nao terminados.
+
+        O processo caiu no meio, e o video pode ou nao ter chegado ao YouTube: reenviar
+        sozinho arriscava publicar repetido. Fica esperando o usuario (retry_job ou
+        confirm_sent). O prazo existe porque o painel aberto e o `lance.py enviar` podem
+        estar enviando ao mesmo tempo.
+        """
+        c = self.conn()
+        msg = "o envio parou no meio: confira no YouTube Studio se o vídeo chegou"
+        rows = c.execute(
+            "SELECT id, clip_id FROM publish_queue WHERE state='uploading' AND next_try < ?",
+            (before,),
+        ).fetchall()
+        for row in rows:
+            c.execute(
+                "UPDATE publish_queue SET state='interrupted', error=? WHERE id=?",
+                (msg, row["id"]),
+            )
+            state = {"state": "interrupted", "job": row["id"], "error": msg}
+            c.execute(
+                "UPDATE clips SET published=? WHERE id=?", (json.dumps(state), row["clip_id"])
+            )
+        return len(rows)
+
+    def confirm_sent(self, job_id: int) -> int | None:
+        """O usuario conferiu: o envio interrompido chegou ao YouTube. Vira publicado (sem
+        link, que so o envio completo devolve). Devolve o clipe, ou None."""
+        c = self.conn()
+        row = c.execute(
+            "SELECT * FROM publish_queue WHERE id=? AND state='interrupted'", (job_id,)
+        ).fetchone()
+        if not row:
+            return None
+        c.execute("UPDATE publish_queue SET state='done', error=NULL WHERE id=?", (job_id,))
+        state = {"state": "done", "at": row["next_try"], "scheduled_for": row["publish_at"]}
+        c.execute(
+            "UPDATE clips SET published=?, status='published' WHERE id=?",
+            (json.dumps(state), row["clip_id"]),
+        )
+        return int(row["clip_id"])
 
     def finish_job(
         self, job_id: int, state: str, error: str | None = None, next_try: float | None = None
@@ -436,16 +470,17 @@ class DB:
         return int(row["clip_id"])
 
     def retry_job(self, job_id: int) -> int | None:
-        """Devolve para a fila um envio que desistiu, com as tentativas zeradas."""
+        """Devolve para a fila um envio que desistiu ou parou no meio, com as tentativas zeradas."""
         c = self.conn()
         row = c.execute(
-            "SELECT clip_id FROM publish_queue WHERE id=? AND state='failed'", (job_id,)
+            "SELECT clip_id FROM publish_queue WHERE id=? AND state IN ('failed','interrupted')",
+            (job_id,),
         ).fetchone()
         if not row:
             return None
         c.execute(
             "UPDATE publish_queue SET state='queued', attempts=0, next_try=?, error=NULL"
-            " WHERE id=? AND state='failed'",
+            " WHERE id=? AND state IN ('failed','interrupted')",
             (time.time(), job_id),
         )
         state = {"state": "queued", "job": job_id, "at": time.time()}
