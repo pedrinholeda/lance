@@ -39,6 +39,9 @@ Já saiu (vai na próxima versão):
 - [x] Ao ligar o PC: nada, só enviar a fila e fechar, ou abrir o lance (em Canal)
 - [x] Assistir o clipe na lista dos próximos a sair, sem abrir a edição
 - [x] Limpeza automática também de clipes rejeitados (7 dias) e capturas de lives paradas
+- [x] Limpeza não leva mais a capa e os dados de edição de clipe não publicado
+- [x] Horário perdido (PC desligado) vai para o próximo livre em vez de publicar na hora
+- [x] Envio que parou no meio espera você conferir (Já subiu ou Tentar de novo), sem repetir
 
 **Visual novo do painel** (em andamento, [#162](https://github.com/pedrinholeda/lance/issues/162),
 um PR por etapa)

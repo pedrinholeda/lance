@@ -21,6 +21,7 @@ function Stat({ label, value, note, tone }: { label: string; value: string; note
 function jobLine(j: PubJob) {
   if (j.state === "uploading") return "enviando agora";
   if (j.state === "failed") return "desistiu: resolva o erro e tente de novo";
+  if (j.state === "interrupted") return "espera você conferir";
   if (j.attempts > 0) return `tentativa ${j.attempts + 1} ${when(j.next_try)}`;
   if (j.publish_at && j.publish_at > Date.now() / 1000 + 90) return `sai ${when(j.publish_at)}`;
   return "sai no próximo ciclo";
@@ -30,8 +31,14 @@ const BADGE: Record<PubJob["state"], string> = {
   uploading: "bg-info/15 text-info",
   queued: "bg-muted text-fg-muted",
   failed: "bg-danger/15 text-danger",
+  interrupted: "bg-danger/15 text-danger",
 };
-const STATE: Record<PubJob["state"], string> = { uploading: "enviando", queued: "na fila", failed: "falhou" };
+const STATE: Record<PubJob["state"], string> = {
+  uploading: "enviando",
+  queued: "na fila",
+  failed: "falhou",
+  interrupted: "parou no meio",
+};
 
 function Header({ d }: { d: Publish }) {
   const full = d.quota.used_today >= d.quota.limit;
@@ -486,7 +493,10 @@ export function Publicacao() {
                     <span className={`rounded-md px-1.5 py-0.5 text-caption font-semibold ${BADGE[j.state]}`}>
                       {STATE[j.state]}
                     </span>
-                    <span className="min-w-0 flex-1 truncate font-medium">{j.title}</span>
+                    {/* parado no meio: o titulo inteiro, para achar o video no YouTube Studio */}
+                    <span className={`flex-1 font-medium ${j.state === "interrupted" ? "min-w-60" : "min-w-0 truncate"}`}>
+                      {j.title}
+                    </span>
                     <span className="text-fg-subtle">{j.slug}</span>
                     <span className="w-full text-footnote text-fg-muted sm:w-auto">{jobLine(j)}</span>
                     {j.state === "queued" && (
@@ -498,7 +508,17 @@ export function Publicacao() {
                         {busy === `c${j.job}` ? "Cancelando…" : "Cancelar"}
                       </button>
                     )}
-                    {j.state === "failed" && (
+                    {j.state === "interrupted" && (
+                      <button
+                        className={`${btn} bg-muted hover:bg-line`}
+                        disabled={busy !== null}
+                        title="o vídeo está no YouTube Studio: marca como publicado, sem enviar de novo"
+                        onClick={() => act(`s${j.job}`, `/api/publish/job/${j.job}/sent`)}
+                      >
+                        {busy === `s${j.job}` ? "Marcando…" : "Já subiu"}
+                      </button>
+                    )}
+                    {(j.state === "failed" || j.state === "interrupted") && (
                       <button
                         className={`${btn} bg-muted hover:bg-line`}
                         disabled={busy !== null}

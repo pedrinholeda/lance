@@ -103,7 +103,7 @@ o que o Jev aprovou. É isso que deixa 5 lives em ~US$ 1,80/dia.
 | [`lance/db.py`](../lance/db.py) | SQLite em WAL, uma conexão por thread: lives, clipes, log, custo, fila. Migrações leves por `ALTER TABLE`. |
 | [`lance/server.py`](../lance/server.py), [`lance/dashboard.py`](../lance/dashboard.py) | API do painel: estado, preview ao vivo, mídia, configurações; serve o `web/` em `/app`. |
 | [`lance/auth.py`](../lance/auth.py) | Senha PBKDF2, sessão assinada por HMAC, bloqueio por IP após 5 erros. |
-| [`lance/maintenance.py`](../lance/maintenance.py) | Retenção de clipes, log e custo; nunca apaga clipe não publicado. |
+| [`lance/maintenance.py`](../lance/maintenance.py) | Retenção de clipes, log e custo. Clipe não publicado fica com todos os arquivos (a não ser que `keep_unpublished_days` diga outra coisa); o rejeitado perde o vídeo depois de `rejected_days`. |
 | [`pipeline/config.py`](../pipeline/config.py) | Defaults + `config.json` + overrides `LANCE_*`. |
 
 ### Decisões que não são óbvias

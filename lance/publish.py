@@ -32,6 +32,8 @@ def _data(cfg: Any) -> dict[str, Any]:
 DEFAULT_HOURS = [9, 12, 15, 18, 20, 22]
 # o horario vale ate 1h depois: com o PC desligado as 12h, o das 12h nao sai as 17h
 SLOT_WINDOW_S = 3600
+# envio sem terminar depois disto: o processo caiu (um clipe sobe em minutos)
+STALE_UPLOAD_S = 3600
 
 
 def auto_hours(cfg: dict[str, Any]) -> list[int]:
@@ -215,7 +217,7 @@ def next_in_line(db: DB, limit: int = 1, order: str = "nota") -> list[Any]:
             "SELECT c.*, s.slug FROM clips c LEFT JOIN streams s ON s.id = c.stream_id"
             " WHERE c.review='approved' AND c.path IS NOT NULL"
             " AND COALESCE(json_extract(c.published,'$.state'),'') NOT IN"
-            " ('done','queued','uploading')"
+            " ('done','queued','uploading','interrupted')"
             " AND c.id NOT IN (SELECT clip_id FROM publish_queue"
             "                  WHERE state IN ('queued','uploading'))"
             " ORDER BY " + QUEUE_ORDERS.get(order, QUEUE_ORDERS["nota"])
@@ -289,7 +291,7 @@ def taken_slots(db: DB, now: float) -> set[float]:
     """Horarios futuros que ja tem clipe: na fila com horario ou enviado agendado."""
     conn = db.conn()
     queued = conn.execute(
-        "SELECT publish_at FROM publish_queue WHERE state IN ('queued','uploading')"
+        "SELECT publish_at FROM publish_queue WHERE state IN ('queued','uploading','interrupted')"
         " AND publish_at IS NOT NULL AND publish_at > ?",
         (now,),
     ).fetchall()
@@ -380,6 +382,8 @@ def send_once(db: DB, cfg: Any) -> dict[str, int]:
     Cada job tenta uma vez: o que falhar fica na fila, com a espera do retry, para a
     proxima abertura (sem internet, nao fica tentando sem fim).
     """
+    # antes de agendar: envio parado no meio ainda contava no limite do dia
+    _flag_stale(db)
     scheduled = len(schedule_ahead(db, cfg))
     sent = failed = 0
     seen: set[int] = set()
@@ -400,6 +404,12 @@ def _iso(ts: float) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
+def _flag_stale(db: DB) -> None:
+    n = db.interrupt_stale_uploads(time.time() - STALE_UPLOAD_S)
+    if n:
+        log(f"[publish] {n} envio(s) pararam no meio: confira na tela Canal")
+
+
 def run_queue(db: DB, cfg: dict[str, Any], limit: int = 3) -> list[dict[str, Any]]:
     """Processa jobs vencidos. Chamado pelo supervisor e pelo CLI."""
     cfg = _data(cfg)
@@ -408,6 +418,7 @@ def run_queue(db: DB, cfg: dict[str, Any], limit: int = 3) -> list[dict[str, Any
     retry_base = float(pub.get("retry_minutes") or 5)
     results: list[dict[str, Any]] = []
 
+    _flag_stale(db)
     with _lock:
         jobs = db.due_publish_jobs(limit)
 
@@ -430,9 +441,16 @@ def run_queue(db: DB, cfg: dict[str, Any], limit: int = 3) -> list[dict[str, Any
             meta["privacy"] = job["privacy"]
 
         publish_at = None
-        if job["publish_at"] and job["publish_at"] > time.time() + 90:
+        slot = job["publish_at"]
+        if slot and slot <= time.time() + 90 and meta["privacy"] == "public":
+            # o horario passou (PC desligado, envio que falhou): vai para o proximo livre.
+            # Sem isto os atrasados saiam todos publicos assim que o PC ligava
+            slot = next(iter(free_slots(db, cfg, 1)), None)
+            db.reschedule_job(job["id"], slot)
+            meta["privacy"] = "private"
+        if slot and slot > time.time() + 90:
             # YouTube exige private + publishAt agendado
-            publish_at = _iso(job["publish_at"])
+            publish_at = _iso(slot)
             meta["privacy"] = "private"
 
         _mark(db, row["id"], {"state": "uploading", "at": time.time()})
@@ -478,7 +496,7 @@ def run_queue(db: DB, cfg: dict[str, Any], limit: int = 3) -> list[dict[str, Any
             continue
 
         db.finish_job(job["id"], "done")
-        state = {"state": "done", "at": time.time(), "scheduled_for": job["publish_at"], **result}
+        state = {"state": "done", "at": time.time(), "scheduled_for": slot, **result}
         _mark(db, row["id"], state, status="published")
         log(f"[publish] ok: {result['url']}")
         results.append({"clip": row["id"], "ok": True, "url": result["url"]})

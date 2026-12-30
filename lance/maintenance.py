@@ -111,9 +111,9 @@ def purge(cfg: Any, db: DB, dry_run: bool = False) -> dict[str, Any]:
     for row in db.clips(limit=100000):
         path = Path(row["path"]) if row["path"] else None
         if path:
-            known.add(str(path.resolve()))
-            # fonte para editar as frases (lance/edit.py) vive e morre com o clipe
-            known.add(str(path.with_suffix(".src.mp4").resolve()))
+            # capa, dados de edicao e fonte vivem e morrem com o clipe: enquanto ele existe,
+            # nenhum deles e orfao (sem o .json, lance/edit.py nao refaz o video)
+            known.update(str(f.resolve()) for f in clip_files(path))
 
         state = _published_state(row["published"])
         if (

@@ -222,7 +222,7 @@ export type PubJob = {
   slug: string | null;
   title: string;
   score: number | null;
-  state: "queued" | "uploading" | "failed";
+  state: "queued" | "uploading" | "failed" | "interrupted";
   attempts: number;
   next_try: number;
   publish_at: number | null;

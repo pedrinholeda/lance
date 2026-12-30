@@ -84,7 +84,7 @@ def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
         "SELECT q.*, c.title, c.hook, c.score, c.path, c.created_at AS clip_created, s.slug"
         " FROM publish_queue q JOIN clips c ON c.id = q.clip_id"
         " LEFT JOIN streams s ON s.id = c.stream_id"
-        " WHERE q.state IN ('queued','uploading')"
+        " WHERE q.state IN ('queued','uploading','interrupted')"
         " OR (q.state = 'failed' AND q.created_at >= ?)"
         " ORDER BY CASE q.state WHEN 'uploading' THEN 0 WHEN 'queued' THEN 1 ELSE 2 END,"
         " COALESCE(q.publish_at, q.next_try)",
@@ -117,7 +117,7 @@ def report(cfg: Any, db: DB, now: float | None = None) -> dict[str, Any]:
     ready = []
     for r in rows:
         state = (_published(r["published"]) or {}).get("state")
-        if r["id"] in in_queue or state in ("done", "queued", "uploading"):
+        if r["id"] in in_queue or state in ("done", "queued", "uploading", "interrupted"):
             continue
         ready.append(_clip(r))
 
